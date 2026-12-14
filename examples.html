@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:">
+<title>Quorate · Split a booking</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152d27;background:#f6f6ef;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}main{max-width:1110px;width:91%;margin:auto;padding-bottom:48px}
+header,.bar,.end,.line,.label,.marker{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{border-bottom:1px solid #d4dbd1;padding:24px 0}
+.logo{font-weight:800;letter-spacing:-1.8px;font-size:31px;display:flex;align-items:center;gap:9px}
+.logo svg{width:36px;height:36px}
+.badge{display:flex;align-items:center;font-size:13px;font-weight:600;gap:8px;color:#425950}.dot{display:inline-block;background:#e09e28;width:8px;height:8px;border-radius:50%}
+.bar{margin:29px 0 23px;flex-wrap:wrap}nav{background:#e5e9df;padding:5px;border-radius:15px;display:flex;gap:3px}
+button,summary{cursor:pointer}button{font:inherit;font-size:15px;font-weight:650;color:inherit;border:0;background:transparent;padding:11px 17px;border-radius:11px}
+button:focus-visible,summary:focus-visible{outline:3px solid #e17625;outline-offset:2px}
+nav button[aria-pressed=true]{background:white;box-shadow:0 2px 4px #17372a15}
+button:hover{background:#132b2110}#reset{display:flex;align-items:center;gap:7px}#reset svg{width:18px;height:18px}
+.wrap{display:grid;grid-template-columns:1.34fr 1fr;gap:20px;align-items:stretch}
+.wrap>section{padding:clamp(22px,3vw,39px);border-radius:26px;min-width:0}
+.hero{background:#0b382f;color:#fff;display:flex;flex-direction:column}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#bbf485}.label{font-size:14px;color:#d4e6dc}
+h1{font-size:clamp(36px,4.2vw,54px);font-weight:640;line-height:1.03;letter-spacing:-.048em;margin:21px 0 13px;max-width:490px;text-wrap:balance}
+#story{font-size:17px;line-height:1.45;color:#d7e8df;min-height:75px;max-width:480px}
+#seats{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:19px 6px;border:1px solid #90bc9d61;border-radius:15px;position:relative;padding:16px 12px;isolation:isolate;margin:23px 0 19px;background:#135341}
+#seats.pitch{background:repeating-linear-gradient(90deg,#15543e 0%,#15543e 12.5%,#10503d 12.5%,#10503d 25%)}
+#seats.pitch:before,#seats.pitch:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #a4d9ad39;border-radius:50%;width:65px;height:65px;z-index:-1}
+#seats.pitch:after{width:100%;border:none;height:1px;background:#a4d9ad39;border-radius:0}
+.person{display:grid;place-items:center}.person b{display:grid;place-items:center;min-width:40px;height:40px;border-radius:50%;background:#e6f0e6;color:#0c3e30;font-size:13px;font-weight:700}
+.classroom .person b{border-radius:10px;width:68%}.person b.wait{background:transparent;border:1px dashed #bed4c5;color:white}
+.person b.new{background:#c0f985;color:#143827}
+.marker{font-size:14px;color:#d6e5dc;margin-bottom:24px}
+#go{margin-top:auto;width:100%;background:#c2fa86;color:#143626;font-size:16px;padding:16px;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:5px}
+#go:hover{background:#d6ffa7}#go svg{flex-shrink:0}
+.ledger{background:white;border:1px solid #dbe1d7;display:flex;flex-direction:column}
+.ledger .eyebrow{color:#516b5b}h2{font-size:27px;line-height:1.1;letter-spacing:-.8px;margin:12px 0 3px}
+.sub{font-size:14px;color:#53675f}
+.lines{margin:18px 0 15px;border-top:1px solid #e0e6df}
+.line{border-bottom:1px solid #e0e6df;padding:12px 0;line-height:1.32;font-size:15px;gap:8px}
+.line span{color:#425c53}.line b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.line.total{font-size:17px;border:none}.total b{font-size:22px}
+.note{background:#edf6e8;border-radius:15px;padding:17px;margin-top:auto;font-size:15px}.note p{color:#375444;margin-top:4px}
+details{border:1px solid #d4dcd2;border-radius:16px;margin-top:18px;padding:18px 22px}
+summary{font-weight:650;font-size:15px}details p{font-size:15px;max-width:800px;margin-top:10px;color:#40574b}
+.end{font-size:13px;margin-top:18px;color:#4a655a;align-items:start}.end span:first-child{max-width:650px}
+@media(max-width:830px){main{width:92%;max-width:630px}.wrap{grid-template-columns:1fr;gap:14px}#story{min-height:auto}.bar{margin:18px 0;gap:6px}.wrap>section{padding:25px}header{padding:15px 0}.hero h1{font-size:39px}button{padding:10px 13px}.line{padding:10px 0}.end{flex-direction:column;gap:5px}}
+@media(max-width:550px){main{width:93%}.logo{font-size:26px}.logo svg{width:30px}.bar{display:grid;grid-template-columns:1fr auto}.bar nav{grid-column:1/-1;grid-row:2;justify-content:space-between}.bar nav button{flex:1;padding:11px 6px;font-size:14px;line-height:1.1}.hero h1{font-size:34px}.wrap>section{padding:22px 20px}.badge{font-size:11px;gap:5px}#reset{grid-column:2;grid-row:1;padding:2px 5px;font-size:13px}.bar:before{content:"Choose a booking";font-size:14px;font-weight:650}.label{font-size:13px}.marker{font-size:13px;gap:3px}.person b{min-width:33px;height:33px;font-size:12px}#seats{margin:19px 0 12px;padding:13px 6px}.marker{margin-bottom:18px}.hero #story{font-size:16px}#go{font-size:15px;padding:15px 12px}.eyebrow{font-size:11px;letter-spacing:1.1px}}
+@media(max-width:370px){.badge{flex-wrap:wrap;max-width:114px;justify-content:end;row-gap:0}.label{flex-wrap:wrap}.marker{flex-wrap:wrap}#go{font-size:14px}.line{font-size:14px}.line.total{font-size:15px}.hero h1{font-size:31px}}
+</style></head>
+<body>
+<main>
+<header><div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" fill="#103f31" rx="10"/><circle cx="17" cy="17" r="7.5" fill="none" stroke="#c2fa86" stroke-width="4"/><path d="M22.5 22.5l4.5 4.5" stroke="#c2fa86" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="17" r="2.25" fill="#c2fa86"/></svg>Quorate</div>
+<div class="badge"><i class="dot"></i>Simulation<span>· No funds move</span></div></header>
+<div class="bar">
+<nav aria-label="Choose a booking"><button data-mode="a" aria-pressed="true">Football</button><button data-mode="b" aria-pressed="false">Paid game</button><button data-mode="d" aria-pressed="false">Group class</button></nav>
+<button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>Start over</button>
+</div>
+<div class="wrap">
+<section class="hero" aria-label="Booking">
+<div class="label"><span class="eyebrow" id="label"></span><span id="when"></span></div>
+<div aria-live="polite" aria-atomic="true"><h1 id="heading"></h1><p id="story"></p></div>
+<div id="seats" aria-hidden="true"></div>
+<div class="marker"><span id="attend"></span><span id="cost"></span></div>
+<button id="go"><span id="cta"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+</section>
+<section class="ledger" aria-labelledby="receipt" aria-live="polite" aria-atomic="true">
+<div class="eyebrow">Booking breakdown</div><h2 id="receipt"></h2><p class="sub">Illustrative amounts in test CKB</p>
+<div class="lines" id="lines"></div>
+<div class="note"><b id="question"></b><p id="answer"></p></div>
+</section>
+</div>
+<details><summary>How the split works</summary><p id="math"></p><p id="proof"></p><p>These are fictional participants. In a real group, each person sees their own limit. The same calculation runs for both bookings. A released hold frees unused capacity. A payment back is a separate transfer after collection.</p></details>
+<footer class="end"><span>Local example only. No wallet connection, live Fiber payments or actual reservations. All fees are set to zero.</span><span>Quorate</span></footer>
+<noscript>Enable JavaScript to run the two local examples.</noscript>
+</main>
+<script>
+'use strict'
+function assert(ok){if(!ok) throw new Error("Invalid booking input")}
+assert.equal = (a,b) => assert(a === b)
+const MAX = (1n << 128n) - 1n
+
+function planSteps(tiers, limit) {
+  assert(typeof limit === 'bigint' && limit > 0n && limit <= MAX)
+  assert(Array.isArray(tiers) && tiers.length > 0 && tiers.length <= 3)
+  let prior = 0n
+  const steps = []
+  for (const tier of tiers) {
+    assert(typeof tier === 'bigint' && tier > prior && tier <= MAX)
+    if (tier <= limit) steps.push(tier - prior)
+    prior = tier
+  }
+  return Object.freeze(steps)
+}
+
+function decideBundle(steps, due, states) {
+  assert(Array.isArray(steps) && steps.length > 0 && steps.length <= 3)
+  assert(steps.every(s => typeof s === 'bigint' && s > 0n && s <= MAX))
+  assert(steps.reduce((sum, n) => sum + n, 0n) <= MAX)
+  assert(typeof due === 'bigint' && due >= 0n && due <= MAX)
+  assert(states.length === steps.length && states.every(s => s === 'VERIFIED_HELD'))
+  let remain = due
+  const actions = steps.map(amount => {
+    if (remain === 0n) return 'CANCEL'
+    assert(remain >= amount, 'price must be an exact prefix')
+    remain -= amount
+    return 'SETTLE'
+  })
+  assert.equal(remain, 0n, 'cannot exceed a funded ceiling')
+  return Object.freeze(actions)
+}
+
+const football = {total: 7200n, counts: [8, 9, 10]}
+const tutor = {total: 6000n, counts: [4, 5, 6]}
+
+function prices({total, counts}) {
+  assert(typeof total === 'bigint' && total > 0n && total <= MAX)
+  assert(Array.isArray(counts) && counts.length > 0 && counts.length <= 3)
+  return counts.map((n, i) => {
+    assert(Number.isSafeInteger(n) && n > 0 && (!i || n > counts[i - 1]))
+    assert(total % BigInt(n) === 0n)
+    return total / BigInt(n)
+  }).reverse()
+}
+
+function choose(offer, limits) {
+  const tiers = prices(offer)
+  assert(limits.length <= offer.counts.at(-1))
+  assert(limits.every(c => typeof c === 'bigint' && c > 0n && c <= MAX))
+  for (const due of tiers) {
+    const size = Number(offer.total / due)
+    const eligible = limits.map((_, i) => i).filter(i => limits[i] >= due)
+    if (eligible.length >= size) return {due, selected: eligible.slice(0, size)}
+  }
+  return {due: 0n, selected: []}
+}
+
+function expand(offer, existing, joining) {
+  assert(existing.length && joining.length)
+  const old = choose(offer, existing)
+  const next = choose(offer, [...existing, ...joining])
+  assert(old.selected.length === existing.length)
+  assert(next.selected.length === existing.length + joining.length)
+  assert(next.due < old.due)
+  const incoming = next.due * BigInt(joining.length)
+  const credits = existing.map(() => old.due - next.due)
+  assert.equal(credits.reduce((a, b) => a + b, 0n), incoming)
+  return {due: next.due, incoming, credits}
+}
+const tiers = prices(football)
+const caps = (n, limit) => Array(n).fill(limit)
+const held = n => Array(n).fill('VERIFIED_HELD')
+const plus = (a, b) => a + b
+
+function fixture(limits, offer = football) {
+  const tiers = prices(offer)
+  const {due, selected} = choose(offer, limits)
+  const out = {legs: 0, settled: 0, released: 0, paid: 0n, freed: 0n}
+  for (const [index, limit] of limits.entries()) {
+    const steps = planSteps(tiers, limit)
+    if (!steps.length) continue
+    const share = selected.includes(index) ? due : 0n
+    const actions = decideBundle(steps, share, held(steps.length))
+    let thisPlayer = 0n
+    steps.forEach((amount, i) => {
+      out.legs++
+      if (actions[i] === 'SETTLE') {
+        out.settled++
+        out.paid += amount
+        thisPlayer += amount
+      } else {
+        out.released++
+        out.freed += amount
+      }
+    })
+    assert(thisPlayer === share && thisPlayer <= limit)
+  }
+  assert.equal(out.paid, due ? offer.total : 0n)
+  assert.equal(out.legs, out.released + out.settled)
+  const reserved = limits.flatMap(c => planSteps(tiers, c)).reduce(plus, 0n)
+  assert.equal(out.paid + out.freed, reserved)
+  return out
+}
+
+
+const $ = id => document.getElementById(id)
+const show = (id,value) => $(id).textContent = String(value)
+const format = x => String(x/100n) + '.' + String(x%100n).padStart(2,'0')
+const groupNames = ['Jo','Te','Lo','An','You','Mo']
+const pitchNames = ['Jo','Te','Lo','An','Mo','Zé','Li','Ki','Bo','You']
+let mode = 'a', stage = 0
+function view(){
+  const school=mode==='d', growth=mode==='b'
+  const offer=school?tutor:football
+  const payer=school?'Tutor':'Venue'
+  const name=school?'student':'player'
+  const roster=school?[...caps(3,1500n),1200n]:growth?caps(8,900n):[...caps(7,900n),720n,720n]
+  const booking=growth?roster:roster.concat(school?1200n:720n)
+  const next=school?[1000n]:[720n,720n]
+  const plan=fixture(booking,offer), amount=choose(offer,booking).due
+  const maximum=offer.counts.at(-1)
+  const booked=growth||stage>0, expanded=(growth&&stage>=1)||(school&&stage>=2)
+  const joined=expanded?maximum:booked?booking.length:roster.length
+  const finished=stage===(growth?2:school?3:1)
+  const e=expanded?expand(offer,booking,next):null
+  const paid=booked?plan.paid:0n, incoming=e?e.incoming:0n
+  const owed=expanded&&!finished?incoming:0n, credited=incoming-owed
+  const gross=paid+incoming
+  show('label',school?'Revision class':'Riverside pitch')
+  show('when',school?'Sat · 10 am':'Thu · 7 pm')
+  show('cost',format(offer.total)+' test CKB')
+  show('attend',joined+' of '+maximum+' '+(booked?'booked':'interested'))
+  const seats=$('seats')
+  seats.replaceChildren()
+  seats.className=school?'classroom':'pitch'
+  seats.style.setProperty('--cols',maximum/2)
+  for(let i=0;i<maximum;i++){
+    const x=document.createElement('div'), b=document.createElement('b')
+    x.className='person'
+    b.textContent=i<joined?(school?groupNames:pitchNames)[i]:'+'
+    b.className=i>=joined?'wait':i>=roster.length?'new':''
+    x.append(b); seats.append(x)
+  }
+  let title,story,cta,question,answer
+  if(!booked){
+    assert(choose(offer,roster).due===0n)
+    title=school?'One more student makes it affordable.':'One more player gets the game on.'
+    story=school?'The tutor charges 60 for the class. Jo can spend 12. With four students it would cost 15 each.':'Nine want to play. At 8 each, two can’t afford it, and seven isn’t enough to book. Join as the tenth and everyone can play for 7.20.'
+    cta='Join for '+format(amount)+' test CKB'
+    question=school?'Can Jo come too?':'Why can’t nine play?'
+    answer=school?'Yes, if you join. Five people can each pay 12, so Jo can take the class without spending more.':'Only seven can afford 8 or more. The venue needs at least eight players. Nobody has to cover a friend’s share.'
+  }else if(!expanded){
+    title=growth?'Eight have already paid.':school?'Five students are in.':'All ten can play.'
+    story=growth?'Two more friends can join at 7.20 each. Their payments will lower the price for the eight who paid 9.':school?'The tutor gets 60. All five paid 12, including you and Jo. One place is still open, and Mo wants it.':'The pitch is booked for 72. Everyone pays 7.20. The captain pays only their own share.'
+    cta=growth?'Admit two for 7.20 each':school?'Add Mo for 10.00':'See a paid game get cheaper'
+    question=growth?'What changes for Jo?':'What happened to the extra '+format(plan.freed)+'?'
+    answer=growth?'Jo already paid 9. With ten players the price falls to 7.20. The difference must go back to Jo’s wallet.':'The unused part of the group’s spending limits was released before collection. Nobody needs a refund for it.'
+  }else{
+    const n=e.credits.length, k=format(e.credits[0])
+    title=finished?(school?'Six students. Just 10 each.':'Ten players. Just 7.20 each.'):(school?'Mo has joined the class.':'Both friends are in.')
+    story=finished?'Each of the first '+n+' '+name+'s got '+k+' back. The '+payer.toLowerCase()+' keeps the original '+format(offer.total)+'.':'Each of the first '+n+' '+name+'s is owed '+k+'. Follow the money back to their wallets.'
+    cta=finished?(school?'Back to football':'Try a group class'):'Simulate '+n+' payments back'
+    question=finished?'Jo’s final receipt':'Jo’s return is pending'
+    answer='Jo paid '+format(amount)+'. '+(finished?'After receiving '+k+' back, Jo’s final cost is '+format(e.due)+'.':'Jo is owed '+k+'. The receipt stays open until the payment arrives.')
+  }
+  for(const [k,v] of Object.entries({heading:title,story,cta,question,answer}))show(k,v)
+  const rows=!booked?[
+    ['Fixed booking price',format(offer.total)],['People interested',roster.length],['Price if you join',format(amount)],['Collected so far',format(0n)],['Your limit if you join',format(amount)]
+  ]:expanded?[
+    ['Initial payments',format(paid)],['New payments','+ '+format(incoming)],['Paid back','− '+format(credited)],['Still owed back',format(owed)],[payer+' keeps',format(gross-credited-owed)]
+  ]:[
+    ['Group amount reserved',format(plan.paid+plan.freed)],['Released before collection',format(plan.freed)],['Paid per person',format(amount)],['Payments back',format(0n)],[payer+' receives',format(paid)]]
+  show('receipt',!booked?'Before you join':expanded?(finished?'Returns complete':'Money due back'):'Booking confirmed')
+  const div=$('lines')
+  div.replaceChildren()
+  rows.forEach(([a,b],i)=>{
+    const row=document.createElement('div'), x=document.createElement('span'),y=document.createElement('b')
+    row.className='line'+(i===rows.length-1?' total':'')
+    x.textContent=a;y.textContent=b;row.append(x,y);div.append(row)
+  })
+  show('math',school?'The tutor accepts 4, 5 or 6 students. Dividing 60 gives prices of 15, 12 or 10. Three students can pay up to 15 and Jo can pay 12.':growth?'The first eight agreed to 9 each. The newcomers can each pay up to 7.20. Nine would cost 8 each, so they join together.':'The pitch accepts 8, 9 or 10. Seven players can pay up to 9 and two can pay up to 7.20. Together their limits reach 77.40, but an equal split still needs a tenth player.')
+  show('proof',!booked?'This is a preview. No money has been reserved.':expanded?format(gross)+' collected − '+format(credited)+' paid back − '+format(owed)+' still due = '+format(offer.total)+' earned.':plan.legs+' planned holds. '+plan.settled+' settle and '+plan.released+' release. '+format(plan.paid+plan.freed)+' reserved − '+format(plan.freed)+' released = '+format(plan.paid)+' collected.')
+  document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===mode)))
+  $('go').onclick=()=>{
+    if(finished){mode=school?'a':growth?'d':'b'; stage=0}
+    else stage++
+    view()
+  }
+}
+document.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>{mode=x.dataset.mode;stage=0;view()})
+$('reset').onclick=()=>{stage=0;view()}
+view()
+</script></body></html>

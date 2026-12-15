@@ -1,0 +1,121 @@
+import { readFileSync } from 'node:fs'
+import { createServer } from 'node:https'
+import { isIPv4 } from 'node:net'
+import { isAbsolute } from 'node:path'
+import { Problem } from '../payments/booking.ts'
+import { type Profile, readProfile } from '../payments/config.ts'
+import { connect } from '../payments/store.ts'
+import { ownerOnly } from '../signer/config.ts'
+import { isPublicOrigin } from '../signer/request.ts'
+import { deskAccess } from './desk-access.ts'
+import { body, invitationPage, limitRequests } from './proxy.ts'
+
+type Settings = {
+  bind: string
+  certificate: string
+  key: string
+  profile: string
+  origin: string
+  webPort: number
+}
+
+function privateAddress(ip = '') {
+  const subnet = Number(ip.split('.')[1])
+  return isIPv4(ip) && (ip === '127.0.0.1' || (ip.startsWith('100.') && subnet >= 64 && subnet < 128))
+}
+
+export function deskOrigin(p: Profile, cfg: Pick<Settings, 'origin' | 'bind' | 'webPort'>) {
+  const { origin, bind, webPort } = cfg
+  if (!isPublicOrigin(origin) || !p.phoneOrigin || !p.walletOrigin ||
+    p.standing || !(p.operatorDesk || (p.inventory?.practice && p.practiceDigest)) ||
+    !privateAddress(bind) || !Number.isInteger(webPort) || webPort < 1024 || webPort > 65535)
+    throw new Error('Use a dedicated private practice or operator profile.')
+  const url = new URL(origin)
+  if (url.hostname !== new URL(p.phoneOrigin).hostname || (bind === '127.0.0.1' && url.hostname !== bind) ||
+    Number(url.port) < 1024 || Number(url.port) === webPort ||
+    [p.phoneOrigin, p.walletOrigin].some(other => new URL(other).port === url.port))
+    throw new Error('Choose a separate HTTPS port on the private invitation host.')
+  return url
+}
+
+export async function startDesk(path: string) {
+  if (process.env.QUORATE_ENABLE_TESTNET !== '1' || process.env.QUORATE_STANDING_NODE)
+    throw new Error('Private desk is disabled.')
+  ownerOnly(path)
+  const settings: Settings = JSON.parse(readFileSync(path, 'utf8'))
+  const { bind, certificate, key, profile, origin, webPort } = settings
+  ownerOnly(profile)
+  ownerOnly(key)
+  if (!isAbsolute(certificate)) throw new Error('Use an absolute certificate path.')
+  const p = readProfile(profile)
+  const url = deskOrigin(p, settings)
+  const tls = { cert: readFileSync(certificate), key: readFileSync(key) }
+  const db = connect(p.database)
+  const access = deskAccess(db, p, origin)
+  const limit = limitRequests()
+  const server = createServer({ ...tls, requestTimeout: 15_000, headersTimeout: 10_000 }, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('X-Frame-Options', 'DENY')
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const source = req.socket.remoteAddress
+      if (!privateAddress(source) || req.headers.host !== url.host || Object.keys(req.headers).some(k =>
+        k === 'forwarded' || k.startsWith('x-forwarded-'))) return res.writeHead(403).end()
+      limit(`all/${source}`, 500)
+      if (req.method === 'GET' && req.url === '/') return res.writeHead(303, { Location: '/dashboard/testnet' }).end()
+      const api = /^\/api\/testnet(?:\?id=([a-f0-9]{48}))?$/.exec(req.url ?? '')
+      if (!api || (req.method !== 'GET' && req.method !== 'POST')) {
+        await invitationPage(req, res, webPort, true)
+        return
+      }
+      if (req.headers['sec-fetch-site'] !== 'same-origin' || (req.headers.origin && req.headers.origin !== origin))
+        return res.writeHead(403).end()
+      let input: unknown
+      if (req.method === 'POST') {
+        limit(`post/${source}`, 60)
+        input = JSON.parse(await body(req, origin, 2048))
+        if (input && typeof input === 'object' && 'action' in input && input.action === 'login') limit(`login/${source}`, 12)
+      }
+      const actor = req.headers['x-quorate-actor']
+      const { view, setCookie } = await access(api[1] ?? null, req.headers.cookie, input, typeof actor === 'string' ? actor : undefined)
+      if (setCookie) res.setHeader('Set-Cookie', setCookie)
+      res.writeHead(200).end(JSON.stringify(view))
+    } catch (error) {
+      if (res.headersSent) return res.destroy()
+      const client = error instanceof Problem || error instanceof SyntaxError
+      res.writeHead(client ? 409 : 503).end(JSON.stringify({
+        error: error instanceof Problem ? error.message : 'Refresh the private desk and check the latest booking.',
+      }))
+    }
+  })
+  // Bound speculative TLS connections that never send an HTTP request.
+  server.setTimeout(30_000)
+  async function stop() {
+    if (server.listening) await new Promise<void>(done => server.close(() => done()))
+    await db.end()
+  }
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(Number(url.port), bind, resolve)
+    })
+  } catch (error) {
+    await stop()
+    throw error
+  }
+  return { stop }
+}
+
+if (import.meta.main) {
+  startDesk(process.argv[2]).then(({ stop }) => {
+    process.stdout.write('Private testnet desk ready.\n')
+    process.once('SIGINT', stop)
+    process.once('SIGTERM', stop)
+  }).catch(() => {
+    process.stderr.write('Desk unavailable. Check the private profile, TLS files, address and ports.\n')
+    process.exitCode = 1
+  })
+}

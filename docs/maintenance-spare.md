@@ -21,3 +21,17 @@ After an interruption, inspect the original hashes. Repeat the identical apply c
 ## Offline checks
 
 Run `node --test tests/maintenance-spare.integration.ts` with temporary PostgreSQL and simulated wallets. The tests cover a daily refusal, a reverse shortage, queue and spare selection, lost replies, operator stop, journal integrity and restart. Live evidence requires the actual testnet profiles and both wallets' observations.
+
+## Testnet record
+
+On 15 December 2026, the original pool was stopped at 26 of 26 charged resets and 1,872.00 of 1,872.00 test CKB for the UTC day. A further full run had no budget. The spare had a new venue, ten different funded player channels and its own practice resource. The initial selection queued while it awaited verification.
+
+| UTC | Both endpoints on Fiber testnet | Admission |
+| --- | --- | --- |
+| 20:58:26.903 | V held 7.20 for P01. Available reverse capacity fell from 23.40 to 16.20, below 18.00. | Queued |
+| 20:58:27.224 | V reported Failed and P01 reported Cancelled. The reverse balance recovered to 23.40. | Queued |
+| 20:58:27.623 | P01 held 7.20 for V under a new hash. | Queued |
+| 20:58:27.958 | P01 reported Failed and V reported Cancelled. Both balances returned to baseline. | Queued |
+| 20:58:27.985 | The journal recorded the final check of the probe and all ten channels. | Spare ready |
+
+Both cancelled holds cost zero in fees. The read-only audit selected the spare and left the primary stopped. These were deliberate cancellations. The test did not pay a new booking, restore the primary's spending allowance or reopen the public site.

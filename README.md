@@ -11,7 +11,7 @@
 | Recovery and receipts | Verified two worker restarts and an offline refund on testnet. Players can report a receipt line and follow the venue’s response in their private inbox. |
 | Weekly plans | [Both six-week outcomes](docs/standing.md#six-week-rehearsal) verified on Fiber testnet with managed test wallets and compressed booking windows. Phone payments require separate approval. |
 | Hosted wallet | [One routed return](docs/hosted-rehearsal.md) reached a native signer after reconnect. The receiver gained 1.80 test CKB. |
-| Test pool maintenance | [27 live fixtures](docs/maintenance.md#testnet-record) including 25 full games, one unfilled game and one late admission. All 260 maintenance credits verified. A live spare remains untested. |
+| Test pool maintenance | [27 live fixtures](docs/maintenance.md#testnet-record) including 25 full games, one unfilled game and one late admission. All 260 maintenance credits verified. [A separate spare](docs/maintenance-spare.md#testnet-record) recovered after a reverse liquidity shortfall. |
 
 Quorate combines private price limits, a venue booking and money back for earlier players when the game grows.
 

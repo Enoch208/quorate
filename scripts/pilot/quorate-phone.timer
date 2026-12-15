@@ -1,0 +1,10 @@
+[Unit]
+Description=Bring Quorate online after network approval and renew TLS
+
+[Timer]
+OnStartupSec=15s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target

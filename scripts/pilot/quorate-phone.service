@@ -1,0 +1,8 @@
+[Unit]
+Description=Check private network and maintain Quorate testnet HTTPS
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/bin/bash %h/.local/share/quorate-pilot/app/scripts/pilot/refresh.sh
+TimeoutStartSec=4min

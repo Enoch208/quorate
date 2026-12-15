@@ -1,0 +1,63 @@
+.captain :is(input,select) {font:400 16px/1.4 var(--type);letter-spacing:inherit;color:var(--ink)}
+.captain-field {display:grid;gap:8px;font-size:16px;font-weight:540;min-width:0;position:relative}
+.captain-field :is(input,select) {
+  background:white;min-height:48px;min-width:0;width:100%;padding:8px 13px;
+  border:1px solid #b6bdcd;border-radius:12px;scroll-margin-block:88px
+}
+.captain-field :is(input,select):focus {
+  outline:0;border-color:var(--blue);box-shadow:0 0 0 3px #375ed31f
+}
+.captain-field select {appearance:none;padding-right:38px;cursor:pointer}
+.captain-field .select-arrow {position:absolute;right:13px;bottom:14px;width:20px;height:20px;pointer-events:none;color:#465066}
+.captain-timing {display:grid;grid-template-columns:1.12fr 1fr;gap:14px;margin-top:20px}
+.captain fieldset {margin-bottom:20px}
+.captain legend {font-size:16px}
+.captain .options label {min-height:48px}
+.captain .options b {font-size:20px}
+.captain-field+.fine,.captain-timing+.fine,.captain-invite+.fine {margin-top:8px}
+.captain-error {margin-block:12px}
+.split-rates {margin-block:22px;padding-block:20px;border-block:1px solid var(--line)}
+.split-rates h3 {display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-weight:550}
+.split-rates h3 span {color:var(--muted);font-size:14px;font-weight:400}
+.captain .split-rates {margin-top:0;border-top:none;padding-top:0}
+.captain .split-rates+p+.fine {margin-top:12px}
+.captain-rates {display:flex;align-items:center}
+.captain-rates>div {flex:1;text-align:center}
+.captain-rates>:where(div + div) {border-left:1px solid var(--line)}
+.captain-rates dt {font-size:14px;color:var(--muted)}
+.captain-rates dd {font:530 22px/1.6 "Inter Variable",var(--type);font-variant-numeric:tabular-nums}
+.fixture-info .split-rates {margin-bottom:0;padding-bottom:0;border-bottom:0}
+.fixture-info .captain-rates dd {font-size:20px}
+.captain-invite,.captain-confirm {margin-top:22px}
+.captain-invite h3 {margin-bottom:10px}
+.captain-controls .actions {margin-top:22px}
+.captain-invite>div {background:var(--paper);display:flex;align-items:center;border-radius:12px;padding:4px 6px 4px 12px;gap:6px}
+.captain-invite input {border:0;background:none;min-width:0;flex:1;height:44px;color:var(--muted);text-overflow:ellipsis}
+.captain-invite input:focus {outline:none;color:var(--ink)}
+.captain-invite>div:has(input:focus) {box-shadow:inset 0 0 0 1px var(--blue),0 0 0 2px #375ed31a}
+.captain-invite button {
+  display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;
+  gap:6px;font-size:15px;color:#254abb;font-weight:540;padding-inline:8px;border-radius:9px
+}
+.captain-invite button:hover {background:#e8ecfb}
+.captain-confirm {border-top:1px solid var(--line);padding-top:18px}
+@container task (width < 505px) {
+  .captain-timing {grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+  .captain-field {gap:5px;font-size:15px}
+  .captain .options b {font-size:18px}
+  .captain fieldset {margin-bottom:14px}
+  .captain .split-rates {margin-bottom:14px;padding-bottom:14px}
+  .captain-invite button {padding-inline:5px;font-size:14px}
+}
+@container task (width < 355px) {
+  .captain-invite>div {flex-wrap:wrap;padding:4px 8px}
+  .captain-invite input {flex:1 0 100%;border-bottom:1px solid var(--line)}
+  .captain-invite button {flex:auto}
+}
+@container fixture (width < 348px) {
+  .captain-rates dt {font-size:13px}
+  .fixture-info .captain-rates dd {font-size:18px}
+}
+@media(forced-colors:active) {
+  .captain-field :is(input,select):focus,.captain-invite input:focus {outline:2px solid Highlight}
+}

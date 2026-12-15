@@ -35,6 +35,17 @@ QUORATE_STANDING_NODE="$DIR/private-node.json" pnpm fiber:worker
 6. In a separate terminal start the web app with `QUORATE_ENABLE_TESTNET=1`, the enrolled `QUORATE_FIBER_CONFIG` and the same origin. Leave `QUORATE_STANDING_NODE` unset. Restrict access to the private RPC and database. A path split alone does not isolate two processes running as the same OS user. The web profile still contains credentials for the other prepared accounts.
 7. Publish the invitation as captain. The venue operator blocks the calendar and grants the slot. In the enrolled browser open that invitation, expand **Weekly football** and review the venue, dates, time zone, cutoff, funded headcounts, per-game maximum, monthly gross cap and worst-case total. Select **Auto-join under my limits** only on the dedicated account. Confirm with the access code and browser signature. Creating the key alone never authorises a payment.
 
+## Use the managed wallet from a phone
+
+Reserve a dedicated HTTPS origin on the private network when you run `prepare`. Use the same hostname, port and normal browser profile through registration, signing and recovery. This gateway accepts only the enrolled player. Keep the operator and captain desks on loopback.
+
+1. Start a production build on loopback. Create a mode-600 settings file for `pnpm fiber:phone` with the private interface in `bind`, absolute TLS certificate and private key paths in `certificate` and `key`, and the loopback port in `webPort`. Set `profiles` to an array containing only the absolute path to `registration.json`. Omit `signerPort`. Never pass `QUORATE_STANDING_NODE` to the gateway or web app.
+2. Run `QUORATE_ENABLE_TESTNET=1 pnpm fiber:phone "$PHONE_FILE"`. On the phone open `/dashboard/testnet` at that HTTPS origin. Use the weekly code and select **Create approval key**. Verify the displayed public key separately on the operator machine. Keep the signing key on the phone.
+3. Stop the preview, register the public key and check the worker as above. Change the single path in `profiles` to `profile.json` and restart the gateway at the same origin. The registration preview cannot submit payments or schedules.
+4. The captain publishes an invitation. Open its `/dashboard/testnet/<game-id>` path at the private weekly origin. Check the registered key and venue before signing. Closing the tab leaves the worker responsible for eligible reservations. The host, database and Fiber nodes must stay available. Reopen the same URL to review the receipt, claim a refund or change the schedule.
+
+To exercise this path locally, point `QUORATE_TEST_WEB_PORT` at a loopback production build and run `pnpm test:weekly-browser`. It uses OpenSSL, Chromium, WebKit, a temporary PostgreSQL cluster and simulated wallets. The test creates a disposable key, signs a schedule, closes the tab, completes a practice game and returns to claim a refund. No real venue or phone is involved.
+
 ## What the worker can do
 
 - Match the signed captain, venue, field, counterparty, network, six local dates, kickoff window and 72 test CKB total. Reserve only after the venue grants the slot, inside the final two hours before the deadline. The inbox previews a matching rule up to 24 hours before its run when the invitation exists early enough. A late approval can run immediately.

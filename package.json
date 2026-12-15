@@ -35,6 +35,7 @@
     "fiber:device-audit": "node apps/web/server/device/audit.ts",
     "fiber:phone": "node apps/web/server/phone/index.ts",
     "test:signer-browser": "node --test tests/signer-browser.integration.ts",
+    "test:weekly-browser": "node --test tests/weekly-phone-browser.integration.ts",
     "fiber:profile": "node apps/web/server/payments/profile.ts",
     "test:replacement-browser": "node --test tests/replacement-browser.integration.ts",
     "test:booking-browser": "node --test tests/booking-browser.integration.ts"

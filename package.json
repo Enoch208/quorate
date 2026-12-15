@@ -13,7 +13,9 @@
     "lint": "biome lint apps/web/app apps/web/components apps/web/lib apps/web/server apps/web/art/film.mjs apps/web/next.config.ts packages tests playwright.config.ts",
     "test:e2e": "playwright test",
     "fiber:setup": "node apps/web/server/payments/setup.ts",
-    "fiber:channel": "node apps/web/server/fiber/channels.ts"
+    "fiber:channel": "node apps/web/server/fiber/channels.ts",
+    "fiber:signer": "node apps/web/server/signer/index.ts",
+    "test:signer-browser": "node --test tests/signer-browser.integration.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

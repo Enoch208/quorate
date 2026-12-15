@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-GB" data-wallet-origin="__WALLET_ORIGIN__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wallet approval · Quorate</title>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/wallet.css">
+  <script type="module" src="/client.js"></script>
+</head>
+<body>
+  <header>
+    <span class="brand"><i class="crest" aria-hidden="true"></i>Quorate</span>
+    <span>Fiber testnet</span>
+  </header>
+  <main>
+    <p class="caption">Test wallet · P10</p>
+    <h1 id="title" tabindex="-1">Checking wallet</h1>
+    <p id="message" role="status" aria-live="polite">Keep this window open while we check your browser and payment request.</p>
+    <p class="note" id="disclosure">This browser signs your decision. The team runs the Fiber node, controls the test funds and signs the payment.</p>
+    <noscript>Enable JavaScript in your browser to review this request.</noscript>
+    <section id="pair" hidden>
+      <form id="pairForm">
+        <label for="code">Pairing code</label>
+        <input type="password" required autocomplete="off" id="code" maxlength="32" spellcheck="false" aria-describedby="hint">
+        <p class="note" id="hint">Use the one-time code from the wallet operator. Never enter a wallet key or recovery phrase.</p>
+        <button class="pill" type="submit">Pair this browser</button>
+      </form>
+    </section>
+    <section id="payment" hidden>
+      <h2 id="venue">Pitch booking</h2>
+      <p class="note" id="when"></p>
+      <dl class="ledger">
+        <div><dt>Pitch fee</dt><dd id="cost"></dd></div>
+        <div><dt>Your limit</dt><dd id="limit"></dd></div>
+        <div id="reserved"><dt>Already held</dt><dd id="prior"></dd></div>
+        <div><dt>Maximum fee</dt><dd>0.00</dd></div>
+        <div class="total"><dt id="action">Hold now</dt><dd id="amount"></dd></div>
+      </dl>
+      <p id="expires" class="note"></p>
+      <details>
+        <summary>Check payment details</summary>
+        <dl class="technical">
+          <dt>Booking</dt><dd id="game"></dd>
+          <dt>Receiver</dt><dd id="payee"></dd>
+          <dt>Payment hash</dt><dd id="hash"></dd>
+          <dt>Testnet chain</dt><dd id="chain"></dd>
+        </dl>
+      </details>
+      <div class="actions">
+        <button id="approve" class="pill" type="button">Approve</button>
+        <button id="refuse" class="plain" type="button">Refuse</button>
+      </div>
+    </section>
+    <p class="note" id="receipt" hidden></p>
+    <p id="error" role="alert" hidden></p>
+    <button id="retry" type="button" hidden class="plain">Check again</button>
+  </main>
+</body>
+</html>

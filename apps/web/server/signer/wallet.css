@@ -1,0 +1,43 @@
+@font-face{font-family:"DM Sans Variable";src:url(/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Inter Variable";src:url(/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+main [hidden]{display:none}
+html{background:var(--paper)}
+body{color:var(--ink)}
+header{display:flex;align-items:center;padding:12px var(--space);background:white;border-bottom:1px solid var(--line)}
+header>span:last-child,.caption{font-weight:550;color:var(--muted);font-size:15px}
+.crest,.caption{color:var(--blue)}
+main{margin:clamp(24px,5vh,64px) auto;width:min(calc(100% - 36px),576px);padding:clamp(18px,4vw,36px);border-radius:20px;border:1px solid var(--line);background:white}
+h1{font-size:clamp(28px,4vw,38px);font-weight:520;letter-spacing:-.025em;margin:10px 0 16px}
+h1:focus{outline:0}
+h2{font-size:22px;font-weight:530;overflow-wrap:anywhere}
+#message{font-size:17px;line-height:1.5}
+section{margin-top:24px;border-top:1px solid var(--line);padding-top:24px}
+.note,.technical dt{color:var(--muted);font-size:14px;line-height:1.5;margin-top:6px;overflow-wrap:anywhere}
+#disclosure{margin-top:14px}
+label,summary{font-weight:550}
+input{display:block;width:100%;margin-top:8px;border:1px solid var(--muted);border-radius:12px;font:inherit;height:48px;padding:0 12px}
+button:disabled{cursor:wait;opacity:.6}
+#pair button{margin-top:24px}
+.ledger{margin:16px 0 10px}
+.ledger div{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:6px 0}
+.ledger dt{color:var(--muted)}
+.ledger dd{text-align:right;font-size:18px;font-weight:540;margin-left:auto;white-space:nowrap}
+.ledger .total{margin-top:10px;border-top:1px solid var(--line);padding-top:16px}
+.total dt{color:var(--ink);font-weight:540}
+.total dd{font-size:26px}
+details{margin-top:8px}
+summary,.plain{display:inline-flex;align-items:center;min-height:44px;color:#284fc4;font-size:15px;font-weight:540}
+summary:hover,.plain:hover{text-decoration:underline}
+summary::after{content:"+";margin-left:8px}
+details[open] summary::after{content:"−"}
+.technical dd{font:13px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;padding-bottom:6px}
+.actions{display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap;margin-top:14px}
+#error{margin-top:18px;color:#963821}
+#receipt{margin-top:16px}
+@media(max-width:510px){
+  main{margin-top:18px;margin-bottom:calc(26px + env(safe-area-inset-bottom))}
+  .pill,.plain{width:100%;justify-content:center}
+  #message{font-size:16px}
+  .ledger dd{font-size:16px}
+  .total dd{font-size:23px}
+}

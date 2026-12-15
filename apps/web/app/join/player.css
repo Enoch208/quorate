@@ -1,0 +1,10 @@
+.player-view p + p {margin-top:10px}
+.player-view .player-error {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.player-view .player-left {color:#2445a6;font-weight:500}
+.player-view .options input:disabled {cursor:wait}
+.player-view .options:has(:disabled) {opacity:.7}
+.player-view .player-back {align-self:start;margin-top:6px}
+.player-view .player-context {margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.player-view .ledger+.actions {margin-top:8px}
+.player-view details:has(.ledger) {border-top:1px solid var(--line);padding-top:8px;margin-top:14px}
+.player-view:has(details .ledger) .player-context {margin:6px 0 0;padding:0;border:none}

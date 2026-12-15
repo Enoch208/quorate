@@ -1,0 +1,41 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowImportingTsExtensions": true,
+    "allowJs": true
+  },
+  "include": [
+    "app/**/*.tsx",
+    "components/**/*.tsx",
+    "next-env.d.ts",
+    ".next-stage/types/**/*.ts",
+    ".next-stage/dev/types/**/*.ts",
+    "next.config.ts",
+    "../../tests/**/*.ts",
+    "../../playwright.config.ts",
+    "server/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

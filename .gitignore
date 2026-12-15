@@ -2,6 +2,7 @@ node_modules/
 dist/
 build/
 .next/
+.next-stage/
 out/
 coverage/
 playwright-report/
@@ -18,3 +19,7 @@ test-results/
 *-keypair.json
 
 next-env.d.ts
+
+apps/web/.data/
+apps/hosted-client/target/
+.reference/

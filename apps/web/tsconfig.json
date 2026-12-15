@@ -32,7 +32,8 @@
     ".next/dev/types/**/*.ts",
     "next.config.ts",
     "../../tests/**/*.ts",
-    "../../playwright.config.ts"
+    "../../playwright.config.ts",
+    "server/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -40,9 +40,10 @@ async function relay(res: ServerResponse, port: number, path: string, options: R
   res.writeHead(upstream.status).end(Buffer.from(await upstream.arrayBuffer()))
 }
 
-export function invitationPage(req: IncomingMessage, res: ServerResponse, port: number) {
+export function invitationPage(req: IncomingMessage, res: ServerResponse, port: number, weekly = false) {
   const path = req.url ?? ''
-  if (req.method !== 'GET' || !(/^\/dashboard\/testnet\/[a-f0-9]{48}$/.test(path) ||
+  if (req.method !== 'GET' || !((weekly && path === '/dashboard/testnet') ||
+    /^\/dashboard\/testnet\/[a-f0-9]{48}$/.test(path) ||
     /^\/_next\/image\?url=%2F_next%2Fstatic%2Fmedia%2Friverside\.[a-z0-9_-]+\.png&w=(384|640|750|828|1080|1200|1920|2048|3840)&q=75$/i.test(path) ||
     /^\/_next\/static\/(?:chunks|media)\/[a-z0-9_~-][a-z0-9_.~-]*\.(?:css|js|woff2)$/i.test(path))) {
     res.writeHead(404).end()

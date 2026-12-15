@@ -137,6 +137,7 @@ export type TestnetView = {
   phoneWalletOrigin?: string
   device?: boolean
   phone?: boolean
+  weeklyPhone?: true
   operatorDesk?: boolean
   offer?: string
   practiceDesk?: boolean

@@ -10,7 +10,7 @@ import { useWeeklyKey, WeeklyKey } from './weekly-key'
 import { MandateReceiptView, MandateReview } from './weekly-mandate'
 import './weekly.css'
 
-type Props = { weekly?: WeeklyView; busy: boolean; submit: Submit; offline?: boolean }
+type Props = { weekly?: WeeklyView; busy: boolean; submit: Submit; offline?: boolean; expanded?: boolean }
 type Change = (operation: WeeklyCommand['operation'], extra?: Pick<WeeklyCommand['data'], 'terms' | 'date'>) => void
 type Step = { kind: 'edit' | 'revoke'; version: number } |
   { kind: 'sign'; version: number; command: WeeklyCommand; rule: WeeklyRule; identity: string }
@@ -88,7 +88,7 @@ function Schedule({ view, rule, busy, change }: { view: WeeklyView; rule: Weekly
   )
 }
 
-export function WeeklyPanel({ weekly, busy, submit, offline }: Props) {
+export function WeeklyPanel({ weekly, busy, submit, offline, expanded }: Props) {
   const [step, setStep] = useState<Step | null>(null)
   const [notice, setNotice] = useState('')
   const summary = useRef<HTMLElement>(null)
@@ -132,7 +132,7 @@ export function WeeklyPanel({ weekly, busy, submit, offline }: Props) {
   const waiting = current?.status === 'active' && weekly.weeks.find(week => !week.past && !week.skipped &&
     week.matches.some(m => m.available && Date.parse(m.deadline) > Date.now()))
   return (
-    <details className="weekly">
+    <details className="weekly" open={expanded}>
       <summary ref={summary}><Icon icon={Calendar03Icon} />Weekly football
         <span>{waiting ? 'Game available' : status}</span><Icon icon={ArrowDown01Icon} />
       </summary>
@@ -172,7 +172,7 @@ export function WeeklyPanel({ weekly, busy, submit, offline }: Props) {
                 onClick={() => current.mode === 'auto' ? change('revoke') : enter('revoke')}>Revoke</button>
             </div>
           </>
-        ) : (
+        ) : expanded && !agent?.approvalKey ? null : (
           <>
             {rule?.status === 'revoked' && <p className="fine">Revoked · Version {rule.version} · {new Date(rule.recordedAt)
               .toLocaleString('en-GB', { timeZone: rule.timeZone, dateStyle: 'medium', timeStyle: 'short' })} · {rule.timeZone}</p>}

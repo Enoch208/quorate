@@ -7,8 +7,10 @@ import { Problem } from '../payments/booking.ts'
 import { type Profile, readProfile } from '../payments/config.ts'
 import { connect, type DB } from '../payments/store.ts'
 import { ownerOnly } from '../signer/config.ts'
+import { isPublicOrigin } from '../signer/request.ts'
 import { access, cookieName, deviceCookieName, phoneCommand } from './access.ts'
 import { body, invitationPage, limitRequests, walletPage } from './proxy.ts'
+import { weeklyAccess, weeklyCookieName } from './weekly.ts'
 
 type Settings = {
   bind: string
@@ -20,25 +22,37 @@ type Settings = {
 }
 
 async function invitation(req: IncomingMessage, res: ServerResponse, db: DB, profiles: Profile[], origin: string, port: number) {
-  const match = /^\/api\/testnet\?id=([a-f0-9]{48})$/.exec(req.url ?? '')
-  if (!match || !['GET', 'POST'].includes(req.method ?? '')) return invitationPage(req, res, port)
+  const [p] = profiles
+  const match = /^\/api\/testnet(?:\?id=([a-f0-9]{48}))?$/.exec(req.url ?? '')
+  if (!match || (!p.standing && !match[1]) || !['GET', 'POST'].includes(req.method ?? ''))
+    return invitationPage(req, res, port, Boolean(p.standing))
   const id = match[1]
-  const input = req.method === 'POST' ? phoneCommand(JSON.parse(await body(req, origin, 2048)), id) : undefined
-  const name = credential(req.headers.cookie, profiles[0]?.device)
-  const actor = req.headers['x-quorate-actor']
-  const { view, setCookie } = await access(db, profiles, id, name, input, typeof actor === 'string' ? actor : undefined)
+  const data = req.method === 'POST' ? JSON.parse(await body(req, origin, 2048)) : undefined
+  const name = p.standing ? weeklyCookieName : p.device ? deviceCookieName : cookieName
+  const token = credential(req.headers.cookie, name)
+  const header = req.headers['x-quorate-actor']
+  const actor = typeof header === 'string' ? header : undefined
+  const { view, setCookie } = p.standing
+    ? await weeklyAccess(db, p, id ?? null, token, data, actor)
+    : await access(db, profiles, id, token, data === undefined ? undefined : phoneCommand(data, id), actor)
   if (setCookie) res.setHeader('Set-Cookie', setCookie)
   res.writeHead(200).end(JSON.stringify(view))
 }
 
-function credential(cookies = '', device?: boolean) {
-  const prefix = `${device ? deviceCookieName : cookieName}=`
+function credential(cookies = '', name: string) {
+  const prefix = `${name}=`
   return cookies.split(/;\s*/).find(v => v.startsWith(prefix))?.slice(prefix.length) ?? ''
 }
 
 export function phoneOrigins(profiles: Profile[], webPort: number, signerPort?: number) {
   const [first] = profiles
   const port = (n?: number) => typeof n === 'number' && Number.isInteger(n) && n >= 1024 && n <= 65535
+  if (profiles.some(p => p.standing)) {
+    if (profiles.length !== 1 || !port(webPort) || signerPort !== undefined || !first.standing ||
+      !isPublicOrigin(first.standing.origin) || first.device || first.phoneOrigin || first.walletOrigin || first.practiceDigest)
+      throw new Error('Use one dedicated weekly profile and an HTTPS approval origin.')
+    return [first.standing.origin]
+  }
   if (!first || !port(webPort) || (!first.device && (!port(signerPort) || webPort === signerPort)))
     throw new Error('Check the private invitation and signer ports.')
   const { database, phoneOrigin, walletOrigin, device } = first
@@ -59,6 +73,8 @@ export async function startPhone(path: string) {
     throw new Error('Use a private network interface and a phone profile.')
   const profiles = files.map(file => readProfile(file))
   const origins = phoneOrigins(profiles, webPort, signerPort)
+  if (profiles[0].standing && process.env.QUORATE_STANDING_NODE)
+    throw new Error('Keep the managed node on the worker only.')
   ownerOnly(cfg.key)
   const tls = { cert: readFileSync(cfg.certificate), key: readFileSync(cfg.key) }
   const db = connect(profiles[0].database)

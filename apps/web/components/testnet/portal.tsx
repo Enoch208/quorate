@@ -46,7 +46,9 @@ function PracticeRoles({ actor, busy, submit, phoneOnly, substitute }: RoleProps
   )
 }
 
-function Access({ submit, busy, phone, device }: { submit: Submit; busy: boolean; phone: boolean; device?: boolean }) {
+function Access({ submit, busy, phone, device, weekly }: {
+  submit: Submit; busy: boolean; phone: boolean; device?: boolean; weekly?: boolean
+}) {
   const code = useRef<HTMLInputElement>(null)
   async function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -58,8 +60,9 @@ function Access({ submit, busy, phone, device }: { submit: Submit; busy: boolean
   return (
     <form className="fiber-access records-empty" onSubmit={connect}>
       <Icon icon={LockKeyholeIcon} />
-      <h2>{phone ? 'Open your invitation' : 'Connect your test profile'}</h2>
-      <p>{phone ? 'Enter your P10 access code to see the game and choose your limit in test CKB.' :
+      <h2>{weekly ? 'Weekly football' : phone ? 'Open your invitation' : 'Connect your test profile'}</h2>
+      <p>{weekly ? 'Enter your weekly wallet code. You’ll review the games and set a spending limit before any automatic payments.' :
+        phone ? 'Enter your P10 access code to see the game and choose your limit in test CKB.' :
         'Enter the access code for your role. The captain publishes the game, the venue approves the slot and each player reviews their share.'}</p>
       <label>
         Access code
@@ -68,7 +71,8 @@ function Access({ submit, busy, phone, device }: { submit: Submit; busy: boolean
       </label>
       <div className="fine" id="code-hint">Keep wallet keys and recovery phrases private.</div>
       <button type="submit" disabled={busy} className="pill">{busy ? 'Connecting…' : phone ? 'View invitation' : 'Connect profile'} <Arrow /></button>
-      {phone ? <p className="fine">{device ? deviceNotice : phoneNotice}</p> : <a className="text-link" href="/demo">Try the demo without a code</a>}
+      {weekly ? <p className="fine">This managed wallet uses test CKB. Your personal phone wallet stays separate.</p> :
+        phone ? <p className="fine">{device ? deviceNotice : phoneNotice}</p> : <a className="text-link" href="/demo">Try the demo without a code</a>}
     </form>
   )
 }
@@ -96,7 +100,7 @@ export function TestnetPortal({ id }: { id?: string }) {
   const wallet: ApprovalWallet | undefined = phone ? { kind: 'phone', origin: view.phoneWalletOrigin, device: view.device }
     : view?.wallet === 'interactive' ? { kind: 'local' } : undefined
   const blocked = !!(failure || view?.reason)
-  const restricted = phone || (!!id && !view)
+  const restricted = phone || !!view?.weeklyPhone || (!!id && !view)
   useEffect(() => {
     if (!restricted) return
     const stopSearch = (event: KeyboardEvent) => {
@@ -108,7 +112,7 @@ export function TestnetPortal({ id }: { id?: string }) {
   return (
     <div className="booking fiber" data-phone={restricted}>
       <div className="workspace-head">
-        <h1 tabIndex={-1}>{phone && <span className="crest" aria-hidden="true" />}Fiber testnet</h1>
+        <h1 tabIndex={-1}>{restricted && <span className="crest" aria-hidden="true" />}Fiber testnet</h1>
         {actor && (
           <button className="join-link" type="button" onClick={() => submit({ action: 'logout' })} disabled={busy}>
             Disconnect
@@ -145,16 +149,17 @@ export function TestnetPortal({ id }: { id?: string }) {
           {view.reason && <p className="fiber-warning" role="status">{view.reason}</p>}
           {phone && (!id || (actor && actor !== 'P10')) ? (
             <p role="status">Open the phone invitation from your captain and use your P10 access code.</p>
-          ) : !actor ? <Access busy={busy} submit={submit} phone={phone} device={view.device} /> : id ? (
+          ) : !actor ? <Access busy={busy} submit={submit} phone={phone} device={view.device} weekly={view.weeklyPhone} /> : id ? (
             view.game?.id === id ? (
               <TestnetGame key={`${actor}-${id}`} actor={actor} game={view.game} submit={submit}
                 blocked={blocked || checking} busy={busy} stale={!!failure} checking={checking}
                 practiceDesk={practiceDesk} phoneOrigin={phone ? undefined : view.phoneOrigin} wallet={wallet} />
             ) : <p role="status">This invitation isn’t available for your profile. Ask the captain for the current link.</p>
-          ) : <TestnetList view={view} submit={submit} busy={busy || blocked} />}
+          ) : view.weeklyPhone && !view.games.length ? null : <TestnetList view={view} submit={submit} busy={busy || blocked} />}
           {actor && view.support && <SupportPanel key={`support-${actor}-${id}`} support={view.support}
             submit={submit} busy={busy || !!failure} />}
-          {actor && view.weekly && <WeeklyPanel key={actor + (id ?? '')} weekly={view.weekly} offline={!!view.reason} busy={busy || !!failure} submit={submit} />}
+          {actor && view.weekly && <WeeklyPanel key={actor + (id ?? '')} weekly={view.weekly} expanded={view.weeklyPhone}
+            offline={!!view.reason} busy={busy || !!failure} submit={submit} />}
           {actor === 'V' && view.report && !phone && <ReportPanel report={view.report} current={id} stale={!!failure} />}
         </>
       )}

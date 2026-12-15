@@ -1,0 +1,111 @@
+.workspace:has(.fiber[data-phone=true]) {display:block;background:white}
+.workspace:has(.fiber[data-phone=true]) :is(aside.rail,.workspace-mobile) {display:none}
+.workspace:has(.fiber[data-phone=true]) .workspace-inner {max-width:1160px}
+.fiber[data-phone=true] .workspace-head h1 {display:flex;align-items:center;gap:9px}
+.fiber .workspace-head {margin-bottom:22px}
+.fiber .fiber-meta {
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin:-10px 0 20px;min-height:44px;color:var(--muted);font-size:15px
+}
+.fiber-meta>a.plain {margin-right:auto}
+.fiber-meta .icon-button {margin-left:-6px}
+.fiber-roles {
+  display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;
+  padding-left:22px;margin-left:4px;border-left:1px solid var(--line)
+}
+.fiber-roles select {
+  min-width:0;height:44px;padding-inline:10px;border:1px solid #b6bdcd;border-radius:12px;
+  color:var(--ink);background:white;font:inherit;font-size:16px;cursor:pointer
+}
+.fiber-proof-title span,.fiber-proofs dd {text-align:right}
+.fiber-meta span:first-child {margin-right:auto}
+.fiber-attestation input {flex:none;width:20px;height:20px;accent-color:var(--blue);margin:2px 0;cursor:pointer}
+.fiber :is(.fiber-access,.fiber-share,.fiber-offer) input,.fiber .fiber-grant input[type=text] {
+  color:var(--ink);font:inherit;background:white;min-height:48px;padding:0 12px;
+  border:1px solid #a9b2c5;border-radius:12px;width:100%;min-width:0
+}
+.fiber .fiber-grant input[type=text] {font-size:16px}
+.fiber .fiber-grant input[aria-invalid=true] {border-color:#903819}
+.fiber .fiber-share input {font-size:16px;min-height:44px}
+.fiber :is(.fiber-access,.fiber-share,.fiber-offer) input:focus,.fiber .fiber-grant input[type=text]:focus {
+  outline:2px solid transparent;outline-offset:2px;border-color:var(--blue);box-shadow:0 0 0 3px #375ed31f
+}
+.fiber .fiber-access {padding-block:clamp(32px,6svh,64px)}
+.fiber-access label,.fiber-access .pill {width:min(100%,360px)}
+.fiber-access label {display:grid;text-align:left;gap:8px;margin:14px 0 6px;font-weight:510}
+.fiber-access .fine {text-wrap:balance}
+.fiber-access .pill {margin:24px 0 8px}
+.fiber-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:16px;margin-top:16px}
+.fiber-fields label {display:grid;gap:6px;min-width:0;font-size:16px;font-weight:510}
+.fiber .records-empty {min-height:clamp(350px,60dvh,560px)}
+.fiber .records-empty .actions {margin-top:12px;justify-content:center}
+.fiber-grant p {margin-top:6px}
+.fiber-review .fine,.fiber-review p {margin-top:10px}
+.fiber-fields+.fine,.fiber-offer p+.fine {margin-top:18px}
+.fiber-share h3+.fine,.fiber .fiber-phone-note {margin-top:8px}
+.fiber-approval .actions+.fine {margin-top:16px;padding-top:0;border-top:0}
+.fiber .records-empty p+.fine {margin-top:0}
+.fiber-warning {color:#883816;background:#fff7ed;padding:12px 16px;border-radius:12px;margin:0 0 18px;overflow-wrap:anywhere}
+.fiber .booking-content .fiber-warning {margin:16px 0 0}
+.fiber-warning button {margin-left:8px}
+.fiber .fiber-roles button:disabled {color:var(--muted);cursor:default}
+.fiber-prices {margin:12px 0 18px;padding:12px 0;border-block:1px solid var(--line);display:flex;justify-content:space-between}
+.fiber-prices dt {font-size:14px;color:var(--muted)}
+.fiber-prices dd {font-size:22px;font-weight:520}
+.fiber-games h2 {margin-bottom:20px}
+.fiber-games .game-row p {overflow-wrap:anywhere}
+.fiber[data-phone=true] .fiber-access p {max-width:26em}
+.fiber-grant {margin:20px 0 0}
+.fiber-grant label:first-child {display:block;font-weight:540;margin-bottom:8px}
+.fiber-grant .fiber-attestation {
+  display:flex;align-items:flex-start;gap:12px;font-size:16px;margin-top:20px;min-height:44px;cursor:pointer
+}
+.fiber-approval {margin-top:12px}
+.fiber .fiber-approval+.actions,.fiber .fiber-grant+.actions {margin-top:6px}
+.fiber .fiber-grant+.actions {margin-bottom:8px}
+.fiber .fiber-prices dd,.fiber .fixture-info b,.fiber .fiber-proof-title b {
+  font-family:"Inter Variable",var(--type);font-variant-numeric:tabular-nums
+}
+.booking-layout+.fiber-games {margin-top:32px}
+.fiber-note {margin:18px 0 0}
+.fiber-note+.fiber-note {margin-top:4px}
+.fiber .fixture-info b {min-width:0;overflow-wrap:anywhere}
+.fiber-share {margin:20px 0 0;border-block:1px solid var(--line);padding:16px 0}
+.fiber-share+.fiber-share {margin:0;border-top:0}
+.fiber-share>div {display:flex;align-items:center;gap:8px;margin:10px 0}
+.fiber-share .fiber-share-actions {flex-wrap:wrap;gap:0 20px;margin:0}
+.fiber-share .icon-button {color:var(--blue)}
+.fiber .actions+.actions {margin-top:4px;gap:4px 16px}
+.fiber .actions+.actions .plain {text-align:left}
+.fiber-review {margin:20px 0}
+.fiber .fiber-review h3:focus {outline:0}
+.fiber-proofs {list-style:none}
+.fiber-proofs li {border-top:1px solid var(--line);padding:14px 0}
+.fiber-proofs dl {font-size:14px;color:var(--muted)}
+.fiber-proof-title,.fiber-proofs dl>div {display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+.fiber-proof-title {font-size:15px;margin-bottom:8px}
+.fiber-proofs dl>div {margin-top:5px}
+.fiber-proofs dt {flex:none}
+.fiber-proofs code {font-size:13px;user-select:all}
+@container task (width<410px) {
+  .fiber-proofs dl>div:has(code) {display:block}
+  .fiber-proofs dd:has(code) {text-align:left}
+}
+@container task (width<520px) {
+  .fiber-fields {grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+}
+@container booking (width<710px) {
+  .fiber-roles {margin:0;padding:0;border:0;width:100%}
+}
+@container booking (width<332px) {
+  .fiber[data-phone=true] .workspace-head h1 {font-size:22px}
+  .fiber-roles {gap:4px 12px;grid-template-columns:minmax(0,1fr) auto}
+  .fiber-roles label {grid-column:1/-1}
+}
+@media(max-width:510px) {
+  .fiber .workspace-head {margin-bottom:12px}
+  .fiber .fiber-meta {font-size:14px;gap:6px;margin:-4px 0 12px}
+  .fiber .records-empty {padding-inline:0;min-height:320px}
+  .fiber .records-empty .actions {width:100%;gap:4px}
+  .fiber .records-empty .actions .pill {width:100%}
+}

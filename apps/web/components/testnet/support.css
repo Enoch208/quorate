@@ -1,0 +1,24 @@
+.booking .receipt-support {border-block:1px solid var(--line);margin-top:26px;overflow-wrap:anywhere}
+.booking .receipt-support>summary {display:flex;justify-content:flex-start;min-height:60px;gap:10px;font-size:16px}
+.receipt-support>summary svg:last-child {margin-left:auto}
+.booking .receipt-support>summary svg:first-child,.booking .receipt-support details:not([open]) summary svg {rotate:none}
+.receipt-support>summary span {font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+.receipt-support form,.case-record {max-width:810px;padding:12px 0 20px}
+.case-record {border-top:1px solid var(--line);padding-top:20px}
+.case-record form {padding-bottom:0}
+.receipt-support :is(form,.case-record) p {margin-block:8px}
+.receipt-support :is(form,.case-record) .fine {font-size:14px;color:var(--muted)}
+.case-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.receipt-support label {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-weight:510;min-width:0}
+.receipt-support select {
+  width:100%;min-width:0;height:46px;padding-inline:12px;font:inherit;font-size:16px;color:var(--ink);
+  background:white;border:1px solid #a9b2c5;border-radius:12px;text-overflow:ellipsis
+}
+.receipt-support select:focus {outline:2px solid transparent;border-color:var(--blue);box-shadow:0 0 0 3px #375ed31f}
+.receipt-support .pill {margin-top:12px}
+.case-evidence {font-variant-numeric:tabular-nums;margin-block:16px}
+.case-record ol {margin:0;padding:0;list-style:none}
+.case-record li {border-top:1px solid var(--line);padding-block:6px}
+@container booking (width < 780px) {
+  .case-fields {grid-template-columns:minmax(0,1fr)}
+}

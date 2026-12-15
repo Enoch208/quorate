@@ -1,0 +1,41 @@
+.booking .weekly {margin-top:26px;border-block:1px solid var(--line)}
+.weekly-body details summary {min-height:44px;font-size:16px}
+.booking .weekly>summary {display:flex;justify-content:flex-start;gap:10px;min-height:60px;font-size:16px}
+.booking .weekly>summary svg:first-child {rotate:none}
+.weekly>summary span {margin-left:auto;color:var(--muted);font-size:14px}
+.weekly .weekly-body {max-width:810px;overflow-wrap:anywhere;padding:10px 0 20px}
+.weekly .weekly-body p {margin-block:8px}
+.weekly .weekly-body .fine {font-size:14px}
+.weekly-fields,.weekly-months {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.weekly-fields legend {margin-bottom:12px}
+.weekly-fields label {display:grid;gap:6px;font-weight:510;min-width:0}
+.weekly-fields :is(input,select) {
+  width:100%;min-width:0;height:46px;padding-inline:12px;font:inherit;font-size:16px;color:var(--ink);
+  background:white;border:1px solid #a9b2c5;border-radius:12px
+}
+.weekly-fields :is(input,select):focus {outline:2px solid transparent;border-color:var(--blue);box-shadow:0 0 0 3px #375ed31f}
+.weekly-preview,.weekly-weeks {padding:0;list-style:none;margin:18px 0}
+.weekly-preview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;font-size:14px}
+.weekly-months {margin-top:20px}
+.weekly .weekly-months .ledger {margin:8px 0 0}
+.weekly-weeks li {border-top:1px solid var(--line);padding:10px 0}
+.weekly-date {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+@container booking (width < 680px) {
+  .weekly-fields,.weekly-months {grid-template-columns:minmax(0,1fr)}
+  .booking .weekly>summary {gap:6px;font-size:15px}
+  .weekly>summary span {font-size:13px}
+}
+.weekly-key,.weekly-sign {padding-block:16px}
+.weekly-key label,.weekly-code {display:grid;gap:8px;margin-top:16px;font-weight:510}
+.weekly-key textarea,.weekly-code input {
+  font:inherit;font-size:16px;padding:10px 12px;min-height:46px;min-width:0;width:100%;color:var(--ink);
+  border:1px solid #a9b2c5;border-radius:12px;background:white
+}
+.weekly-code {max-width:376px}
+.weekly-key textarea {font-size:14px;overflow-wrap:anywhere;resize:vertical}
+.weekly-confirm {display:flex;align-items:flex-start;gap:12px;padding:10px 0;min-height:44px;cursor:pointer}
+.weekly-confirm input {width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--blue)}
+.weekly-key textarea:focus,.weekly-code input:focus {
+  outline:2px solid transparent;border-color:var(--blue);box-shadow:0 0 0 3px #375ed31f
+}
+.weekly-sign .ledger dd {font-variant-numeric:tabular-nums;text-align:right}

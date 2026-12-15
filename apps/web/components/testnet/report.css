@@ -1,0 +1,33 @@
+.booking .settlement {margin-top:26px;border-block:1px solid var(--line);overflow-wrap:anywhere}
+.booking .settlement>summary {display:flex;justify-content:flex-start;min-height:60px;gap:10px}
+.settlement>summary svg:last-child {margin-left:auto}
+.booking .settlement>summary svg:first-child,.booking .settlement .settlement-booking:not([open]) summary svg {rotate:none}
+.settlement-body {padding-bottom:18px;font-variant-numeric:tabular-nums}
+.settlement .settlement-body .fine,.settlement small {display:block;font-size:14px;color:var(--muted);font-weight:420}
+.settlement-filters,.settlement-summary {display:grid;gap:14px 22px;margin-block:18px}
+.settlement-filters {grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end}
+.settlement-filters label {display:grid;gap:6px;min-width:0;font-weight:510}
+.settlement-filters :is(input,select) {
+  width:100%;min-width:0;height:46px;padding-inline:12px;font:inherit;font-size:16px;color:var(--ink);
+  background:white;border:1px solid #a9b2c5;border-radius:12px
+}
+.settlement-filters :is(input,select):focus {outline:2px solid transparent;border-color:var(--blue);box-shadow:0 0 0 3px #375ed31f}
+.settlement-summary {grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));margin-top:28px}
+.settlement-summary .ledger>div {flex-wrap:wrap}
+.settlement-tools {display:flex;align-items:center;justify-content:space-between;gap:6px 20px;flex-wrap:wrap}
+.settlement .settlement-booking {border-top:1px solid var(--line)}
+.settlement .settlement-booking summary {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;color:var(--ink);padding-block:14px}
+.settlement-booking ul {list-style:none;padding:0;margin:12px 0}
+.settlement-booking li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border-top:1px solid var(--line);padding-block:12px}
+.settlement-booking li>small {grid-column:1/-1}
+@container booking (width < 750px) {
+  .settlement-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container booking (width < 520px) {
+  .settlement-filters {grid-template-columns:minmax(0,1fr)}
+  .settlement-filters button {justify-self:start}
+  .settlement .settlement-booking summary {grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .settlement-booking summary b {grid-row:2}
+  .settlement-booking li {grid-template-columns:minmax(0,1fr)}
+  .booking .settlement .ledger>div:last-child dd {font-size:20px}
+}

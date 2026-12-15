@@ -1,0 +1,69 @@
+@font-face{font-family:DM;src:url(/dm.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Inter;src:url(/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#171a29;--blue:#375ed3;--muted:#586074;--line:#e1e5ee;--paper:#f6f7fb;--deep:#244bb6}
+*{box-sizing:border-box}
+body [hidden]{display:none}
+body{margin:0;background:var(--paper);font:400 16px/1.5 DM,system-ui,sans-serif;color:var(--ink)}
+header,main{margin:auto;width:min(100% - 36px,600px)}
+header,.heading,strong,h2,:where(.code)>div,dl div{display:flex;align-items:center;gap:10px}
+header,.heading,dl div{justify-content:space-between}
+header{padding:18px 0 36px;min-height:98px}
+strong{font-size:24px;font-weight:650;letter-spacing:-.045em}
+strong:before{content:'';width:24px;height:24px;background:repeating-conic-gradient(var(--blue) 0deg 6deg,transparent 6deg 12deg);border-radius:50%;mask:radial-gradient(transparent 33%,black 35%)}
+.heading{margin:0 0 22px}
+h1,h2,p,dl,dd{margin:0}
+h1,h2{font-weight:520;letter-spacing:-.025em;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,38px)}
+h2{font-size:clamp(21px,3vw,24px);font-weight:570}
+p,footer,dt{color:var(--muted);overflow-wrap:anywhere}
+svg{flex:none}
+.network,h2 svg{color:var(--deep)}
+.network{font-size:14px;font-weight:560;margin-bottom:6px}
+.panel{padding:clamp(18px,4vw,30px);background:white;border:1px solid var(--line);border-radius:20px}
+.panel+.panel,nav+section,.panel p,.panel form,dl{margin-top:16px}
+.panel form{padding-top:18px;border-top:1px solid var(--line)}
+.panel form>p:first-child,form dl{margin-top:0}
+.hint,.checked,footer{font-size:14px}
+.checked,footer{margin-top:20px;text-align:center}
+footer{padding-bottom:32px}
+#notice{margin:0 0 18px;color:var(--deep)}
+#notice:empty{display:none}
+#notice[data-error]{color:#89351a}
+button,input,textarea,a{font:inherit;color:inherit;min-height:46px;min-width:0}
+input,textarea{display:block;width:100%;padding:10px 12px;border:1px solid #848ca1;border-radius:10px;background:white}
+textarea{resize:vertical;overflow-wrap:anywhere}
+label,summary{display:block;font-weight:550}
+label{margin:20px 0 7px;font-size:15px}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:550;color:white;background:var(--blue);border:1px solid transparent;border-radius:40px;padding:12px 18px;cursor:pointer}
+:where(.panel) button:where(:not(.quiet)),a{width:100%;margin-top:18px}
+a+a{margin-top:12px}
+:where(nav) button{background:none;color:var(--muted);font-size:15px;border-radius:0;border:0;border-bottom:2px solid transparent;padding:8px 12px}
+button:hover,a:hover{background:var(--deep)}
+.quiet,.secondary{color:var(--deep);background:transparent}
+.quiet{padding:8px;font-size:15px}
+.secondary{border-color:var(--line)}
+.quiet:hover,.secondary:hover{background:#e8edfc}
+button:disabled{cursor:wait;opacity:.72}
+nav{display:flex;align-items:center;gap:4px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+:where(nav) button:hover{background:none;color:var(--ink)}
+:where(nav) button[aria-current]{color:var(--deep);border-color:var(--blue)}
+:focus-visible{outline:2px solid var(--deep);outline-offset:3px}
+h1[tabindex="-1"]:focus{outline:none}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+summary{display:list-item;cursor:pointer;color:var(--deep);padding:11px 0;font-size:15px}
+.code label{margin-top:8px}
+.code input{font-family:Inter,system-ui,sans-serif}
+.code button{flex:none}
+dl div{padding:6px 0}
+dd{font:550 16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+footer,.checked{overflow-wrap:anywhere}
+@media(max-width:460px){
+  header{padding:12px 0 24px;min-height:82px}
+  nav button{padding:8px;flex:1;white-space:nowrap}
+  nav button:first-child{flex:1.6}
+  .heading{margin-bottom:16px}
+  dd{font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+  button,a{transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+}

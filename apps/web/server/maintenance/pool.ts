@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { gateSpare } from './spare-gate.ts'
 import { pitch, unit } from '@quorate/domain'
 import { createGame } from '../payments/booking.ts'
 import { digest } from '../payments/config.ts'
@@ -19,7 +20,7 @@ export async function limits(ctx: Context, sql: Tx | DB, spend: bigint) {
   return { remaining: room.toString(), runsLeft: m.dailyCount - used.count }
 }
 
-async function enrol(tx: Tx, ctx: Context) {
+export async function enrol(tx: Tx, ctx: Context) {
   const m = authorise(ctx)
   const hash = revisionKey(ctx)
   const [current] = await tx`SELECT * FROM q_demo_pools WHERE pool=${m.pool} FOR UPDATE`
@@ -62,6 +63,7 @@ export async function health(ctx: Context, scenario: Scenario = 'A') {
     requireSafe(!unknown && m.scenarios.includes(scenario), 'UNAVAILABLE_POOL')
     requireSafe(await operating(ctx.db, m.pool), 'PAYMENT_WORKER_STALE')
     const room = await limits(ctx, ctx.db, requested(ctx, scenario))
+    await gateSpare(ctx, ctx.db)
     await preflight(ctx)
     const minimum = (side: 'outbound' | 'reverse') => m.channels.map(c => BigInt(c[side])).reduce((a,b) => {
       if (a < b) return a
@@ -87,6 +89,8 @@ export async function selectPool(fleet: Context[], scenario: Scenario) {
 
 export async function reservePool(ctx: Context, request: string, scenario: Scenario, g: RecordGame): Promise<Lease> {
   const m = authorise(ctx)
+  if (m.abandon) requireSafe(ctx.abandon && ['F28-v1-quote', 'F28-v1-pending', 'F28-v1-committed'].includes(request) &&
+    scenario === 'A', 'INVALID_REQUEST')
   requireSafe(/^[a-zA-Z0-9_-]{12,80}$/.test(request) && m.scenarios.includes(scenario) &&
     g.pool === m.pool && g.inventory?.practice && g.inventory.resource === m.resource &&
     g.slot.inventory?.resource === m.resource && g.slot.inventory.practice &&
@@ -112,6 +116,7 @@ export async function reservePool(ctx: Context, request: string, scenario: Scena
         AND request=${seriesRequest(index - 1)} AND grant_hash=${revisionKey(ctx)}`
       requireSafe(prev, 'PREVIOUS_RUN_INCOMPLETE')
     }
+    await gateSpare(ctx, tx)
     await enrol(tx, ctx)
     await limits(ctx, tx, requested(ctx, scenario))
     const run = randomBytes(24).toString('hex')

@@ -10,7 +10,9 @@ export type Channel = {
   actor: string; key: string; channel: string; outpoint: string; outbound: string; reverse: string
 }
 export type Manifest = {
+  spare?: 'F30-hold-v1'
   rehearsal?: 'F26-F30-v1'
+  abandon?: 'F28-v1'
   version: 1
   revision: number
   purpose: 'isolated-team-test'
@@ -32,6 +34,7 @@ export type Manifest = {
 }
 
 export type Context = {
+  abandon?: true
   p: Profile
   db: DB
   port: ReturnType<typeof createFiber>
@@ -66,9 +69,15 @@ export function authorise(ctx: Context) {
     now(ctx) >= m.validFrom && now(ctx) < m.validUntil, 'INACTIVE_GRANT')
   requireSafe(Number.isInteger(m.dailyCount) && m.dailyCount > 0 && m.dailyCount <= 100 &&
     quantity(m.dailyPrincipal) && BigInt(m.dailyPrincipal) <= 100n * pitch, 'INVALID_BUDGET')
+  if (m.spare !== undefined) requireSafe(m.spare === 'F30-hold-v1' && !ctx.clock && m.independent === null &&
+    !m.rehearsal && !p.practiceDigest && !p.walletOrigin && m.scenarios.length === 1 && m.scenarios[0] === 'A',
+  'INVALID_SPARE_GRANT')
   if (m.rehearsal !== undefined) requireSafe(m.rehearsal === 'F26-F30-v1' && m.independent === null &&
     !p.practiceDigest && !p.walletOrigin && m.scenarios.length === 3 &&
     ['A','A0','B'].every(s => m.scenarios.includes(s as Scenario)), 'INVALID_REHEARSAL')
+  if (m.abandon !== undefined || ctx.abandon) requireSafe(m.abandon === 'F28-v1' &&
+    !m.rehearsal && !ctx.clock && m.independent === null && !p.practiceDigest && !p.walletOrigin &&
+    m.scenarios.length === 1 && m.scenarios[0] === 'A', 'INVALID_ABANDONMENT_GRANT')
   requireSafe(m.independent === (p.walletOrigin ? 'P10' : null) &&
     Array.isArray(m.scenarios) && m.scenarios.length && m.scenarios.every(s =>
       m.independent ? s === 'A' : ['A', 'A0', 'B', 'C'].includes(s)), 'INVALID_SCENARIO')

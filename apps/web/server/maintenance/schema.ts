@@ -1,4 +1,5 @@
 import type postgres from 'postgres'
+import { migrateSpare } from './spare-gate.ts'
 import { display, football } from '@quorate/domain'
 import { Problem } from '../payments/booking.ts'
 import { digest, players } from '../payments/config.ts'
@@ -13,6 +14,7 @@ export async function migrateMaintenance(tx: Tx) {
   await tx`CREATE TABLE IF NOT EXISTS q_demo_pools(
     pool text PRIMARY KEY, authority text NOT NULL, revision integer NOT NULL, grant_hash text NOT NULL,
     expires timestamptz NOT NULL, stopped boolean NOT NULL DEFAULT false, rotated timestamptz, checked timestamptz)`
+  await migrateSpare(tx)
   await tx`CREATE TABLE IF NOT EXISTS q_demo_bindings(
     identity text PRIMARY KEY, pool text REFERENCES q_demo_pools(pool))`
   await tx`CREATE TABLE IF NOT EXISTS q_demo_runs(

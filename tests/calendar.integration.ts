@@ -5,11 +5,97 @@ import { Problem } from '../apps/web/server/payments/booking.ts'
 import { players } from '../apps/web/server/payments/config.ts'
 import { service } from '../apps/web/server/payments/service.ts'
 import { load, tick } from '../apps/web/server/payments/store.ts'
+import { venueStatus } from '../apps/web/server/payments/venue-status.ts'
 import { db, reconnect } from './temporary-db.ts'
 import { profile, wallets } from './wallet-fixture.ts'
 
 const hold = 'Staff-Hold-031'
 const booking = 'Riverside-BOOK-871'
+
+for (const booked of [true, false]) test(`operator audit after a paid ${booked ? 'booking' : 'decline'}`, async () => {
+  const fixture = profile()
+  const p = { ...fixture, slot: null, operatorDesk: true }
+  const w = wallets()
+  const status = () => venueStatus(db, p)
+  const step = async () => (await status()).games[0]?.step
+  await assert.rejects(venueStatus(db, fixture))
+  await assert.rejects(venueStatus(db, { ...p, practiceDigest: 'practice' }))
+  assert.deepEqual(await status(), { calendar: 'manual', workerReady: false, offer: 'none', games: [] })
+  await db`INSERT INTO q_workers VALUES(${p.pool},now(),true)`
+  const { venue, deadline, startsAt } = fixture.slot
+  const propose = () => service(db, p, 'V', null, {
+    action: 'offer', venue, resource: booked ? 'Offline approve' : 'Offline decline', timeZone: 'UTC', startsAt, deadline,
+    endsAt: new Date(Date.parse(startsAt) + 3_600_000).toISOString(),
+  })
+  const { offer } = await propose()
+  assert(offer)
+  assert.equal((await status()).offer, 'awaiting-captain')
+  const { game } = await service(db, p, 'P01', null, { action: 'publish', offer })
+  assert(game)
+  const { id } = game
+  assert.equal((await status()).offer, 'published')
+  await propose()
+  assert.equal((await status()).offer, 'unavailable')
+  assert.equal(await step(), 'block-on-calendar')
+  const version = async () => (await load(db, p, id))[0].version
+  const drain = async () => {
+    for (let i = 0; i < 150; i++) if (!await tick(db, p, w.port, id)) return
+    assert.fail('Pending test receipts')
+  }
+  await service(db, p, 'V', id, {
+    id, action: 'grant', attested: true, version: game.version, calendarReference: hold,
+  })
+  assert.equal(await step(), 'joining-open')
+  await db`UPDATE q_venue_slots SET granted_at=granted_at-interval '1 second' WHERE game=${id}`
+  await assert.rejects(status(), Problem)
+  await assert.rejects(service(db, p, 'P01', id, { id, action: 'join', limit: '9.00', version: await version() }), Problem)
+  await db`UPDATE q_venue_slots SET granted_at=granted_at+interval '1 second' WHERE game=${id}`
+  for (const actor of players.slice(0, 8))
+    await service(db, p, actor, id, { id, action: 'join', limit: '9.00', version: await version() })
+  await drain()
+  await service(db, p, 'P01', id, { id, action: 'close', version: await version() })
+  assert.equal(await step(), 'await-reconciliation')
+  await drain()
+  assert.equal(await step(), 'start-calendar-check')
+  await db`UPDATE q_payments SET observed=observed-interval '1 second' WHERE game=${id}`
+  await assert.rejects(status(), Problem)
+  await assert.rejects(service(db, p, 'V', id, { id, action: 'confirm', version: await version() }), Problem)
+  await db`UPDATE q_payments SET observed=observed+interval '1 second' WHERE game=${id}`
+  const review = await service(db, p, 'V', id, { id, action: 'confirm', version: await version() })
+  const request = review.game?.inventory?.review?.request
+  assert(request)
+  await reconnect()
+  assert.equal(await step(), 'verify-original-hold')
+  await db`UPDATE q_workers SET ready=false WHERE pool=${p.pool}`
+  assert.equal((await status()).workerReady, false)
+  await service(db, p, 'V', id, {
+    id, action: 'confirm', version: await version(),
+    calendar: { request, hold, booking: booked ? booking : null, attested: true },
+  })
+  const before = await load(db, p, id)
+  const result = await status()
+  assert.equal(result.games[0].step, booked ? 'booking-recorded' : 'released')
+  assert.equal(result.games[0].review, booked ? 'booked' : 'declined')
+  for (const secret of [id, offer, request, hold, booking, p.pool, venue, 'P01'])
+    assert(!JSON.stringify(result).includes(secret))
+  assert.deepEqual(await load(db, p, id), before)
+  if (booked) {
+    await db`UPDATE q_workers SET ready=true, heartbeat=now() WHERE pool=${p.pool}`
+    for (const actor of ['P09', 'P10'])
+      await service(db, p, actor, id, { id, action: 'join', limit: '7.20', version: await version() })
+    await drain()
+    assert.equal(await step(), 'review-amendment')
+    await service(db, p, 'V', id, { id, action: 'confirm', version: await version() })
+    assert.equal(await step(), 'booking-recorded')
+    await service(db, p, 'V', id, { id, action: 'cancel', version: await version() })
+    assert.equal(await step(), 'cancelled')
+  }
+  await db`UPDATE q_payments SET principal=principal+1 WHERE game=${id}`
+  await assert.rejects(status())
+  await db`UPDATE q_payments SET principal=principal-1 WHERE game=${id}`
+  await db`UPDATE q_journal SET actor='P01' WHERE game=${id} AND command='confirm'`
+  await assert.rejects(status())
+})
 
 async function setup(resource: string, start = Date.now() + 7_200_000) {
   const p = profile()

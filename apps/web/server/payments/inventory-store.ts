@@ -91,12 +91,13 @@ export async function persistInventory(
   if (old.status === 'booked' && i.status !== 'booked' &&
     (i.status !== 'cancelled' || actor !== 'V' || event !== 'cancel')) throw mismatch()
   if (!changed && event === 'reserve' && !g.lease) return
-  if (!i.fence || !i.calendarReference || i.fence !== old.fence || i.calendarReference !== old.calendarReference) throw mismatch()
+  if (!i.fence || !i.calendarReference || !i.grantedAt || i.fence !== old.fence || i.grantedAt !== old.grantedAt ||
+    i.calendarReference !== old.calendarReference) throw mismatch()
   const [current] = await tx`SELECT game FROM q_venue_slots
     WHERE game=${g.id} AND fence=${i.fence} AND resource=${resourceId(i)}
     AND period=tstzrange(${g.slot.startsAt},${i.endsAt},'[)') AND price=${g.slot.total}
     AND local_zone=${i.timeZone} AND calendar_reference=${i.calendarReference} AND expires_at=${i.expiresAt}
-    AND status=${old.status} AND amendments=${old.amendments}
+    AND granted_at=${i.grantedAt} AND status=${old.status} AND amendments=${old.amendments}
     AND review IS NOT DISTINCT FROM ${old.review ? JSON.stringify(old.review) : null}::text::jsonb FOR UPDATE`
   if (!current) throw mismatch()
   if (!changed) return

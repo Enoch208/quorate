@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "fiber:check": "node apps/web/server/payments/worker.ts check",
     "fiber:probe": "node apps/web/server/payments/worker.ts probe",
+    "fiber:venue": "node apps/web/server/payments/venue-status.ts",
     "fiber:standing": "node apps/web/server/payments/standing-setup.ts",
     "fiber:abandon": "node apps/web/server/maintenance/abandon.ts",
     "fiber:mixed": "node apps/web/server/maintenance/mixed.ts",

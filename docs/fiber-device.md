@@ -1,0 +1,68 @@
+# Browser wallet on Fiber testnet
+
+Use this mode when the tenth player should control a Fiber node in their own browser. P10 generates the Fiber and CKB signing keys locally. The operator runs the venue, nine prepared players and, optionally, a separate substitute. The operator supplies the browser software and the test grant. The browser trusts the software served from that origin. Test CKB has no cash value.
+
+The [Mac signer](fiber-testnet.md#phone-invitations) uses a different profile. In that mode a phone signs an approval and a Mac node signs the transfer. An invite for one mode cannot migrate an existing payment to the other.
+
+## Run a practice booking
+
+1. Keep the laptop awake and both devices connected to the same private network. Scan the single-use pairing QR in a regular browser. Choose **Create device wallet**. Stay in that browser for the entire run.
+2. Wait for funding and select **Open channel**. The channel uses 300 test CKB, including a 100 test CKB reserve. The signer pays a separate opening transaction fee. Wait for **Ready** and check the 200.00 available balance. The venue contributes 150, including its own reserve.
+3. On the laptop sign in to the practice desk with its local practice code. Open the empty game after the practice calendar hold. As P01, choose **Review nine practice players**. Review seven limits of 9.00 and two of 7.20. Check the authorisation box only if entitled to operate those test wallets. Approving puts up to 77.40 test CKB on hold.
+4. On the phone select **Open practice invitation**, enter the player access code and refresh. Choose 7.20, review the hold and open the wallet request. If a second tab says the wallet is already open, switch back to the original wallet tab. The second tab only forwards the request. Check the venue, time, amount, limit and fee. Approve or decline. A higher limit can require separate approvals for 0.80 and 1.00.
+5. Keep the wallet available. On the laptop wait for ten verified players, close joining as P01, switch to V and confirm the reservation after the 72.00 collection verifies. The 12.60 of unused holds is released. A pass becomes available after confirmation.
+6. To test a refund, cancel the confirmed practice booking as V. On the phone claim 7.20, then bring the wallet to the foreground. Return to the receipt and refresh. Check that **Received** is backed by both wallets. Use the Mac role switcher to claim each prepared player's return.
+7. To test a replacement before cancelling, request a replacement from a paid place. Switch to P11 to join the queue and accept the exact amount. Confirm as V. Check that the original pass is invalid and the new holder can check in. The original holder claims the replacement refund. A later venue cancellation refunds the current holder once.
+
+To compare the nine-player outcome, close joining before P10 joins. The 23 holds should release without a debit. Allow all transfers to finish before using another practice slot.
+
+## Other workflows
+
+- **Inbox** shows game decisions and personal wallet actions. Turn on price alerts from a game. A refund due and the subsequent payment have separate entries. Dismissing a notice leaves the underlying obligation intact. Notifications stay inside Quorate.
+- **Report a problem** opens a case for one receipt line. Choose the issue and save the case reference. Venue staff can review that case and reply. The player can check the history and request another review after closure. The 24-hour review target is a display target. Support cannot send funds or overwrite a payment result.
+- **Weekly plans** show six dates with an in-app reminder or individual approval, a price ceiling, a monthly budget and skip, pause and revoke controls. Use the original invitation to edit a plan from the phone. Changing a plan invalidates earlier join reviews, including the nine-player practice shortcut. Previously approved holds still reconcile. This phone wallet always requires approval. [Managed weekly auto-join](standing.md) uses a different account and private worker.
+- **Combine two groups** starts on a separate empty invitation before any payment. Two captains confirm six and four places. All ten players separately approve the 7.20 split. Existing reservations stay with their original game.
+- **Venue settlement report** filters by service or settlement date and exports integer amounts to CSV. A mismatch between the booking and the ledger blocks export. At attendance, use a pass code if the browser lacks native camera detection. Provisional entries require reconciliation.
+- **Venue console** uses a separate profile. Only an authorised operator can block an actual field, record the corresponding calendar reference, and confirm or release it. Keep practice records separate. See [venue setup](fiber-testnet.md#venue-console).
+
+## Operator setup
+
+Use Node 24 with TypeScript stripping, pnpm, a private TLS certificate, PostgreSQL and the [prepared testnet environment](fiber-testnet.md#prepare-a-private-installation). Keep private files outside the checkout in a mode 0700 directory, with individual files set to 0600. Set `QUORATE_ENABLE_TESTNET=1` only for the private processes. The public demo defaults to simulation.
+
+The device configuration needs an HTTPS `origin` with an explicit port, a distinct HTTPS `phoneOrigin` on the same host, private Tailscale IPv4 `bind`, absolute paths `cert` and `key`, a loopback testnet venue node configuration in `venue`, its local peer WebSocket `peerPort`, an unused loopback `gatewayPort`, independent random hex values for `token` (32 bytes) and `code` (16 bytes), and a one-time pairing expiry `pairUntil` in Unix milliseconds. Pin the venue public key. Do not expose a native wallet RPC listener.
+
+1. Start `pnpm fiber:device "$DEVICE_FILE"`. Give the invited player a private QR encoding the wallet origin followed by `/#pair=` and the one-time code. Keep this distinct from the game invitation. The service strips the fragment, pairs one profile and stores the public binding in the adjacent SQLite file.
+2. An operator can read the public funding lock from the binding. Use a capped testnet grant of 400 test CKB in one cell. After confirmation, run `pnpm fiber:device-setup funded "$DEVICE_FILE"`. The command checks the lock, testnet genesis and confirmations. It cannot send funds.
+3. When the player opens the channel, the authorised operator can run `pnpm fiber:device-setup accept "$DEVICE_FILE" --approve-150-test-ckb`. This commits a venue contribution. The command checks both sides, the private native asset channel and the expected reserves. Preserve the acceptance journal on any failure. Wait for `pnpm fiber:device-setup check "$DEVICE_FILE"` to pass in both directions.
+4. Create fresh practice and operator profiles with distinct pool secrets and role codes. Set `device` to true. Use the registered browser public key, the loopback gateway URL and the gateway token for P10. Set the two origins to match the device configuration. A full roster substitute requires a distinct funded P11 and a separate code. Preserve previous profiles with open obligations.
+5. Start a worker and a loopback web process per profile. Run `pnpm fiber:phone "$PHONE_FILE"` with the invitation TLS settings, `webPort` and the profile paths. Device profiles omit the Mac signer port. Keep the wallet online for initial admission. An isolated preview uses `QUORATE_STAGE=1` at build and start.
+6. For the practice-wallet shortcut, publish and lease the practice slot, then run `pnpm fiber:device-setup invite "$DEVICE_FILE" "$PRACTICE_FILE" "$GAME_ID"`. Other games use **Copy phone link** on the captain or venue desk. Never include role codes in a shared link.
+7. With the original wallet connected and a completed run, set `QUORATE_FIBER_CONFIG` to its private profile and run `pnpm fiber:device-audit`. This read-only check compares original payment hashes against payer and recipient, verifies ledger postings and checks direct channel balances. It fails closed when a wallet is unavailable or a transfer remains open.
+
+## Recovery
+
+Reopen the same origin in the same browser profile, choose **Reconnect** and return to the original invitation. If a request has been submitted, verify that hash before considering any further action. A lost response is never an instruction to pay again. Keep the wallet open for refund delivery. A phone OS can suspend background tabs. Other participants may see a pending status until the wallet reconnects.
+
+For an interrupted claim, keep the original receipt. While evidence is incomplete the amount remains due and a second claim is blocked. If a send was reserved but never observed, recovery requires a missing payer session, the matching cancelled or expired invoice, and no locks on either end. A new claim requires an explicit player action. A previously observed transfer stays under review if its evidence conflicts.
+
+The device stores encrypted keys in IndexedDB using a non-exportable browser key. The node state and approval history also depend on persistent browser storage. Clearing site data or losing the profile can permanently remove access. There is no seed import, remote key backup or automated recovery after storage loss. Preserve the browser profile and operator journals while a channel remains funded.
+
+## Verification record
+
+On 15 December 2026, Chromium 151.0.7922.34 on macOS ran a browser node with a 390 by 844 viewport. Both the JS wallet package and native venue node used 0.11.0-rc2. The SDK package embeds the WASM worker. The served bundle SHA-256 was `2e2b6c319e24055aa73b46ea44bcf3ac2e4bdcf1aa5f487a60d017bb2f348421`. The browser key fingerprint was `a4a90680b203` and the funding outpoint fingerprint was `6aa6fd9e595b`. Identifiers below are truncated SHA-256 digests. These were private testnet runs with practice calendars.
+
+| Run | Result | Attempts |
+| --- | --- | ---: |
+| `ba9fa721712c` | The browser supplied the tenth 7.20. Of 84.60 held, 72.00 settled and 12.60 released. A subsequent cancellation returned all 72.00. | 34 |
+| `cff299ddf896` | Browser refused. No payer transfer, invoice cancelled and no charge. | 1 |
+| `3adb61050db4` | A 72.00 booking received a 7.20 replacement payment. The pass transferred, the first check-in succeeded and the repeat was recognised. Replacement and cancellation returns totalled 79.20. | 22 |
+| `de88dda39275` | Practice desk prepared nine players. The unfilled game released 77.40 and collected zero. | 23 |
+| `d57e79a959ef` | Eight players paid 9.00 each. The ninth joined at 8.00 and the tenth at 7.20. Earlier players received 8 × 1.00 and 9 × 0.80. Cancellation returned 10 × 7.20. | 53 |
+
+### Interrupted collection and refund
+
+In `d57e79a959ef` the isolated worker stopped twice after a successful Fiber settlement call and before the local result was recorded. The first interruption was the third collection. The second was a 1.00 return. After the 60-second job leases expired, both original hashes appeared exactly once in the payment journal. A separate P10 return remained due while the browser was closed. The browser lost its control connection during the reconnect test, showed **Reconnect**, and resumed with the same keys. The case for that refund could be closed once both wallets confirmed receipt.
+
+Before cancellation, 87.20 collected less 15.20 returned left 72.00. After cancellation the full 87.20 had been returned. The 375px HTTPS invitation test included an inbox read, the receipt case, and P10’s final 7.20 claim.
+
+All 133 attempts were read again from both endpoints. The audit matched after a cold restart of the paired browser. Each cancelled or unfilled game's postings netted to zero per account. P10 returned to 200.00 available with no outstanding locks. The Chromium wallet resumed the same identity after reload and excluded a second signing tab. WebKit connected a separate unfunded browser node and recovered its identity. Physical phone signing, native camera scanning and an external venue booking remain unverified. [Weekly testnet evidence](standing.md#live-check) uses managed test accounts.

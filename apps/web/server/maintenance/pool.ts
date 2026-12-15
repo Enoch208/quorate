@@ -4,6 +4,7 @@ import { pitch, unit } from '@quorate/domain'
 import { createGame } from '../payments/booking.ts'
 import { digest } from '../payments/config.ts'
 import { encode, type RecordGame } from '../payments/journal.ts'
+import { lockWalletUse } from '../payments/standing-log.ts'
 import { operating, publish, type DB } from '../payments/store.ts'
 import {
   authorise, type Context, fingerprint, now, preflight, Refusal, requireSafe, revisionKey, type Scenario,
@@ -20,6 +21,13 @@ export async function limits(ctx: Context, sql: Tx | DB, spend: bigint) {
   return { remaining: room.toString(), runsLeft: m.dailyCount - used.count }
 }
 
+const walletKeys = (ctx: Context) => Object.values(ctx.p.nodes).map(node => node.key).sort()
+
+async function checkWalletUse(sql: Tx | DB, wallets: string[]) {
+  const [shared] = await sql`SELECT 1 FROM q_standing_authority WHERE wallet IN ${sql(wallets)} LIMIT 1`
+  requireSafe(!shared, 'STANDING_WALLET')
+}
+
 export async function enrol(tx: Tx, ctx: Context) {
   const m = authorise(ctx)
   const hash = revisionKey(ctx)
@@ -31,6 +39,9 @@ export async function enrol(tx: Tx, ctx: Context) {
   const [outside] = await tx`SELECT g.id FROM q_games g WHERE g.pool=${m.pool} AND NOT EXISTS (
     SELECT 1 FROM q_demo_runs r WHERE r.pool=g.pool AND r.game=g.id AND r.state='retired') LIMIT 1`
   requireSafe(!outside, 'POOL_NOT_ISOLATED')
+  const wallets = walletKeys(ctx)
+  for (const wallet of wallets) await lockWalletUse(tx, wallet)
+  await checkWalletUse(tx, wallets)
   await tx`INSERT INTO q_demo_pools(pool,authority,revision,grant_hash,expires,checked)
     VALUES(${m.pool},${fingerprint(ctx)},${m.revision},${hash},${new Date(m.validUntil)},clock_timestamp())
     ON CONFLICT(pool) DO UPDATE SET revision=excluded.revision,grant_hash=excluded.grant_hash,
@@ -62,6 +73,7 @@ export async function health(ctx: Context, scenario: Scenario = 'A') {
       (SELECT 1 FROM q_demo_runs WHERE game=id AND state='retired') LIMIT 1`
     requireSafe(!unknown && m.scenarios.includes(scenario), 'UNAVAILABLE_POOL')
     requireSafe(await operating(ctx.db, m.pool), 'PAYMENT_WORKER_STALE')
+    await checkWalletUse(ctx.db, walletKeys(ctx))
     const room = await limits(ctx, ctx.db, requested(ctx, scenario))
     await gateSpare(ctx, ctx.db)
     await preflight(ctx)

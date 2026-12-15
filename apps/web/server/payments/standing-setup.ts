@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url'
 import { readProfile } from './config.ts'
 import { validApprovalKey } from './mandate-signature.ts'
 import { standingAgent, workerNodes } from './standing-config.ts'
+import { availableForRegistration } from './standing-log.ts'
+import { standingStatus } from './standing-status.ts'
 import { connect, migrate } from './store.ts'
 
 export async function prepare(source: string, destination: string, actor: string, origin: string) {
@@ -12,6 +14,14 @@ export async function prepare(source: string, destination: string, actor: string
     throw new Error('Choose an unused player wallet and a profile with a venue calendar.')
   const raw = JSON.parse(readFileSync(source, 'utf8'))
   const node = raw.nodes[actor]
+  const db = connect(p.database)
+  try {
+    await migrate(db)
+    if (!await availableForRegistration(db, node.key))
+      throw new Error('Use a fresh wallet. This key already belongs to a demo pool or a weekly registration.')
+  } finally {
+    await db.end()
+  }
   raw.nodes[actor] = { key: node.key, url: 'standing://private' }
   raw.standing = { actor, origin }
   mkdirSync(destination, { mode: 0o700 })
@@ -24,12 +34,6 @@ export async function prepare(source: string, destination: string, actor: string
   save('agent-registration.json', {
     ...agent, payee: next.nodes.V.key, url: node.url, token: node.token,
   })
-  const db = connect(next.database)
-  try {
-    await migrate(db)
-  } finally {
-    await db.end()
-  }
 }
 
 export function register(directory: string, publicFile: string) {
@@ -53,7 +57,22 @@ export function register(directory: string, publicFile: string) {
 
 async function main() {
   const [mode, dir, first, second, ...extra] = process.argv.slice(2)
-  if (!dir || !first || extra.length) throw new Error('Choose prepare or register and a private directory.')
+  if (mode === 'status' && dir === undefined) {
+    try {
+      const p = readProfile()
+      if (!p.standing) throw new Error()
+      const db = connect(p.database)
+      try {
+        process.stdout.write(`${JSON.stringify(await standingStatus(db, p))}\n`)
+      } finally {
+        await db.end()
+      }
+    } catch {
+      throw new Error('Check the private weekly profile and payment journal.')
+    }
+    return
+  }
+  if (!dir || !first || extra.length) throw new Error('Choose status or provide registration arguments.')
   if (mode === 'prepare' && second && process.env.QUORATE_FIBER_CONFIG) {
     await prepare(process.env.QUORATE_FIBER_CONFIG, dir, first, second)
     process.stdout.write('Prepared registration.json. Register the public approval key from the dedicated browser. No payments enabled.\n')

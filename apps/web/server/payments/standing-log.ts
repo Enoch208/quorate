@@ -27,10 +27,30 @@ export async function migrateStanding(tx: Tx) {
     PRIMARY KEY(game,actor,revision,reason))`
 }
 
+// Both registries must lock the wallet key before checking each other.
+// Callers use READ COMMITTED and retain the locks until commit.
+export async function lockWalletUse(tx: Tx, wallet: string) {
+  await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`wallet-use/${wallet}`},0))`
+}
+
+export async function availableForRegistration(db: DB, wallet: string) {
+  const [bound] = await db`SELECT 1 FROM q_demo_bindings WHERE identity=${wallet}
+    UNION ALL SELECT 1 FROM q_standing_authority WHERE wallet=${wallet} LIMIT 1`
+  return !bound
+}
+
 // Each dedicated wallet has one spending history, even if another operator
 // configuration points at the same node. Revocation keeps the pin and budget.
 export async function advanceAuthority(tx: Tx, agent: MandateAgent, rule: WeeklyRule) {
   if (!agent.approvalKey || !rule.mandate) return false
+  await lockWalletUse(tx, agent.wallet)
+  const [demo] = await tx`SELECT 1 FROM q_demo_bindings WHERE identity=${agent.wallet}`
+  if (demo) {
+    // An older, conflicting registration can still be paused or revoked.
+    if (rule.status === 'active') return false
+    const [prior] = await tx`SELECT 1 FROM q_standing_authority WHERE wallet=${agent.wallet}`
+    if (!prior) return false
+  }
   const rows = await tx`INSERT INTO q_standing_authority(wallet,pool,actor,approval_key,revision,digest)
     VALUES(${agent.wallet},${agent.pool},${agent.actor},${agent.approvalKey},${rule.version},${rule.mandate.digest})
     ON CONFLICT(wallet) DO UPDATE SET revision=excluded.revision,digest=excluded.digest
@@ -44,7 +64,8 @@ export async function activeAuthority(tx: Tx, agent: MandateAgent | undefined, r
   if (!agent?.approvalKey || !rule.mandate) return false
   const rows = await tx`SELECT wallet FROM q_standing_authority
     WHERE wallet=${agent.wallet} AND pool=${agent.pool} AND actor=${agent.actor}
-      AND approval_key=${agent.approvalKey} AND revision=${rule.version} AND digest=${rule.mandate.digest} FOR SHARE`
+      AND approval_key=${agent.approvalKey} AND revision=${rule.version} AND digest=${rule.mandate.digest}
+      AND NOT EXISTS(SELECT 1 FROM q_demo_bindings WHERE identity=${agent.wallet}) FOR SHARE`
   return rows.length === 1
 }
 

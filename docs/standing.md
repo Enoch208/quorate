@@ -4,6 +4,8 @@ This is an opt-in **managed wallet** for a private football pilot. The browser s
 
 The regular dashboard, practice role switcher and independent phone wallet never turn on automatic payments. P10 continues to approve each debit in its own wallet. Only one dedicated player from P02 through P09 can enrol per private configuration. Merges, late entry, substitutes, reduced prices and pool maintenance are outside this authority.
 
+Use a fresh managed wallet for the weekly player. Keep all registrations for a wallet in the same PostgreSQL database. The weekly and demo registries check one another there, including when both receive an enrolment request at the same time. Stopping a demo or revoking a schedule preserves its wallet history. Separate databases cannot detect reuse.
+
 ## Enrol a dedicated test account
 
 1. Prepare a separate [testnet installation](fiber-testnet.md#prepare-a-private-installation) with its own random profile key, distinct access codes and a limited test balance. Use a calendar-backed standard slot or the venue console. Do not use a shared practice login. Run the normal two-way probe on the underlying P01 and venue channel before preparing the profile. Never enrol a wallet used in another active profile.
@@ -44,6 +46,18 @@ QUORATE_STANDING_NODE="$DIR/private-node.json" pnpm fiber:worker
 For an interruption, restore the same profile, database and worker journal. Reconcile the original hash on both wallets before deciding whether money moved. If the approval key is lost, stop new dispatch and inspect existing obligations with the operator. Preserve the journal and funding identities. Never enrol a replacement key as authority for old transfers.
 
 ## Read-only verification
+
+Run `pnpm fiber:standing status` with `QUORATE_FIBER_CONFIG` pointing to `registration.json` before pinning or `profile.json` after pinning. This reads the local journal without the private node, a testnet flag or a wallet connection. It prints the player role, approval state, worker heartbeat and two counts.
+
+| Approval | What to do |
+| --- | --- |
+| `key-required` | Create the approval key in the owner's browser and register the public key. |
+| `signature-required` | Open the invitation on that same origin and review the six dates before signing. |
+| `active` | The signature matches the registered rule. Check the worker, venue hold, timing and remaining limits separately. |
+| `paused`, `revoked` or `expired` | New automatic payments are blocked. Keep reconciling previous attempts. |
+| `wallet-conflict` or `unverified` | Check the enrolled profile, original key and payment history before continuing. Preserve the existing records. |
+
+`workerOnline` requires a ready heartbeat in the last 45 seconds. `occurrences` counts reserved game dates across all revisions. `dispatches` counts attempted invoice payments, which can include several slices for one game. Neither count confirms settlement.
 
 After completing all outstanding claims, run `QUORATE_STANDING_NODE="$DIR/private-node.json" pnpm fiber:audit` in the worker environment with the same enrolled profile and testnet flag. For a standard prepared profile, omit the private standing node. Independent device profiles use `pnpm fiber:device-audit` instead.
 

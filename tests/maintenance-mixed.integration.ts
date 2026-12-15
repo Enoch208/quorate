@@ -124,6 +124,12 @@ test('F29 pauses for the independent player and retains the separate 7.20 after 
   await finish(id)
   const [booked] = await load(db,p,id)
   const calls = w.calls.size
+  const changed = {...ctx,port:{...ctx.port,observe:async (t:Parameters<typeof ctx.port.observe>[0]) => {
+    const receipt = await ctx.port.observe(t)
+    return t.from==='P01' && receipt.status==='released' ? {...receipt,fee:1n} : receipt
+  }}}
+  await assert.rejects(mixed(changed,ticket,'recycle'),/F29_TEAM_RECEIPT_CHANGED/)
+  assert.equal(w.calls.size,calls)
   const planned = await mixed(ctx,ticket,'plan')
   assert('controlled' in planned && 'targets' in planned)
   assert.equal(planned.controlled,'6480000000')
@@ -134,6 +140,7 @@ test('F29 pauses for the independent player and retains the separate 7.20 after 
   const result = await mixed(ctx,ticket,'recycle')
   assert('credits' in result && result.credits===9)
   assert.equal(result.status,'retired')
+  await assert.rejects(mixed(changed,ticket,'audit'),/F29_TEAM_RECEIPT_CHANGED/)
   assert.equal((await mixed(ctx,ticket,'audit')).status,'retired')
   assert.equal((await mixed(ctx,ticket,'recycle')).status,'retired')
   assert.deepEqual((await load(db,p,id))[0],booked)

@@ -53,11 +53,28 @@ async function independent(ctx:Context,{run,g,before}:Bound) {
   return {payment:digest(a.hash),position:digest(encode([before,after]))}
 }
 
+// A matching net balance can conceal a missing payment or a release on the
+// wrong hash. Re-read the individual wallet receipts before authorising resets.
+async function teamReceipts(ctx:Context,{g}:Bound) {
+  const roster = new Set(mixedGrant(ctx).channels.map(c => c.actor))
+  for (const leg of g.engine.legs) {
+    if (leg.player==='P10') continue
+    const a = latest(g,leg)
+    requireSafe(roster.has(leg.player) && leg.kind==='hold' && a?.verified && a.evidence &&
+      !a.approval && a.sent && a.stage==='done','F29_TEAM_RECEIPT_REQUIRED')
+    const receipt = await ctx.port.observe(transfer(leg,a))
+    requireSafe(receipt.fee===0n && receipt.status===a.evidence.status &&
+      receipt.sender===a.evidence.sender && receipt.receiver===a.evidence.receiver,
+    'F29_TEAM_RECEIPT_CHANGED')
+  }
+}
+
 async function evidence(ctx:Context,b:Bound,freeze:boolean) {
   const {run,g} = b
   const m = mixedGrant(ctx)
   requireSafe(terminal(g,now(ctx)) && g.engine.state==='booked','F29_NOT_TERMINAL')
   const proof = await independent(ctx,b)
+  await teamReceipts(ctx,b)
   const result = await ctx.db.begin(async tx=>{
     const [row] = await tx`SELECT r.*, g.data,p.stopped,p.grant_hash AS current_hash FROM q_demo_runs r
       JOIN q_games g ON g.id=r.game AND g.pool=r.pool JOIN q_demo_pools p ON p.pool=r.pool

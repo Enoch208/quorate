@@ -5,8 +5,13 @@
 | What you can check here | Status |
 |---|---|
 | Football and group class | Interactive local examples using the same price and repayment functions |
-| People, inventory, holds and receipts | Simulated with fictional participants and zero fees |
-| Testnet payments, venue confirmation and personal-wallet signing | Separate integration work. The example page never connects to a wallet or a venue |
+| Captain and player dashboard | Play through a shared booking with separate browser profiles or sample players |
+| Demo venue, holds, receipts and refunds | Simulated in test CKB with zero fees |
+| Fiber testnet | Disabled by default. Five [private practice runs](docs/fiber-device.md#verification-record) covered 133 attempts with a browser-controlled P10 wallet. A physical phone and real pitch still need separate checks. |
+| Recovery and receipts | Verified two worker restarts and an offline refund on testnet. Players can report a receipt line and follow the venue’s response in their private inbox. |
+| Weekly plans | [Both six-week outcomes](docs/standing.md#six-week-rehearsal) verified on Fiber testnet with managed test wallets and compressed booking windows. Phone payments require separate approval. |
+| Hosted wallet | [One routed return](docs/hosted-rehearsal.md) reached a native signer after reconnect. The receiver gained 1.80 test CKB. |
+| Test pool maintenance | [27 live fixtures](docs/maintenance.md#testnet-record) including 25 full games, one unfilled game and one late admission. All 260 maintenance credits verified. A live spare remains untested. |
 
 Quorate combines private price limits, a venue booking and money back for earlier players when the game grows.
 
@@ -20,6 +25,18 @@ pnpm dev
 ```
 
 Open [Quorate](http://localhost:5240/), go straight to the [Riverside invitation](http://localhost:5240/demo) or try the [separate paid game](http://localhost:5240/demo/returns). Both games simulate the booking and payments on your device. Refreshing keeps your place in the current tab. **Start over** resets the selected example.
+
+## Organise a shared game
+
+Open the [dashboard](http://localhost:5240/dashboard). **My games** lists your fixtures. **Receipts** shows your own holds and payments. **Refunds** separates money owed from money received. The Riverside example on the overview is separate from your totals.
+
+1. Choose **New game**, set the pitch fee and kick-off in London time, then review and publish the invitation. Use nine sample players for a one-player finish, eight for late arrivals or an empty group for your own team.
+2. Copy the link. Open it in a second browser profile on the same server. Choose a limit. Until the captain closes the invitation or the deadline passes, you can edit it or leave.
+3. In the original browser, choose **Close now** and check the proposed split. If the group falls short, all holds are released. Once booked, each player can open their receipt, export a CSV or download a demo calendar event.
+4. To try a refund, book eight players at 9 each. Joining one at a time, the ninth pays 8 and the tenth pays 7.20. After 15.20 in refunds, the venue keeps 72 of the 87.20 collected. The separate refund demo admits both players together.
+5. **Play again** prepares the next weekly game with a fresh invitation and empty roster. Review the new date and fee before publishing.
+
+This demo uses a browser cookie for identity and a writable SQLite database at `apps/web/.data/games.sqlite`. Clearing the cookie removes access to that profile. Visitors need to reach the same server. A localhost link only works on the host computer. Active pages refresh every five seconds. Deadlines are applied on the next request for that game. No venue is contacted and no funds move.
 
 ## Try the offline examples
 
@@ -43,18 +60,39 @@ The first booking needs a funded wallet, which takes longer than a card checkout
 
 ## Who controls the money?
 
-In the planned testnet setup, our team runs the venue node and the prepared wallets. The venue software checks the group and slot before revealing payment secrets. Fiber enforces the payment conditions. The venue still has to confirm the booking. If money has already moved and the booking fails, repayments are required. Opening, routing and closing channels can carry costs.
+In the [Fiber testnet workspace](http://localhost:5240/dashboard/testnet), each tester connects with a private access code. The prepared profile uses team-operated wallets. In the interactive profile, P10 signs each decision in a [separate wallet](apps/web/server/signer/README.md). Its local Fiber node holds the channel keys. The other nine players use prepared wallets.
+
+The venue can offer a slot in the [operator console](docs/fiber-testnet.md#venue-console). Staff block the field on their own calendars and record the reference before anyone can join. A cancellation after collection creates a repayment claim for each affected player. The practice calendar is separate and never books a pitch.
+
+In [device wallet mode](docs/fiber-device.md), the browser generates the P10 signing keys, opens its own channel and signs the transfer. A second tab can pass an invoice to the wallet. Only the wallet tab can approve the payment. The other nine accounts and the optional substitute are team-operated.
+
+For a [private phone invitation](docs/fiber-testnet.md#phone-invitations), P10 opens an HTTPS link and signs approvals in a separate browser tab. The captain and venue stay on the Mac. The phone holds an approval key and the funded Mac node holds the Fiber channel keys.
+
+The [operator guide](docs/fiber-testnet.md) covers the disabled default, private configuration, two-way payment checks, and recovery. The worker only records a completed transfer after checking both wallets. Testnet data stays separate from demo bookings.
+
+The [weekly auto-join guide](docs/standing.md) covers the separate managed test wallet, browser enrolment, limits and revocation. The default app has no standing payment authority.
 
 ## Verify locally
 
+For an isolated checkout, run `bash scripts/review.sh`. The [reviewer checks](docs/verification.md) list prerequisites and evidence for each PRD scenario.
+
 ```sh
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
+pnpm test:payments
 pnpm exec playwright install chromium
+pnpm test:signer-browser
+pnpm test:replacement-browser
 pnpm test:e2e
 ```
 
-The browser tests use the site on port 5240 and start it if needed. The web app uses Next.js, React, Lucide and locally hosted Geist and Inter variable fonts.
+The payment suite requires local PostgreSQL tools and creates a temporary database with simulated wallets. The browser tests use the site on port 5240 and start it if needed. The web app uses Next.js and React, with Hugeicons throughout the website and booking flow. It serves DM Sans locally for text and uses Inter’s tabular figures for the split preview, limit choices and receipt amounts.
+
+See the [Quorate design standard](DESIGN.md) for page layouts, typography, payment labels and visual checks.
 
 ## Rebuild the artwork
 
-Run `pnpm art` with a C++17 compiler, pkg-config and libwebp installed. The renderer writes the illustrations, sprite sheets and motion keyframes to `apps/web/public/art` and `apps/web/app/motion.css`. The web app serves the prebuilt files. It does not need a compiler at runtime.
+Run `pnpm art` with Bash, a C++17 compiler, pkg-config, libwebp, FFmpeg with libx264 and Playwright Chromium installed. The C++ renderer draws a rotating football and the light along its edge. It writes a 12-second loop and its first frame to `apps/web/public/art`. The homepage has a pause control and starts with the still frame when reduced motion is enabled.
+
+The renderer also draws the ten segments of the ring in the [money back example](http://localhost:5240/#return). Two lighter segments represent the players who joined after booking. In [How it works](http://localhost:5240/#how), scroll on desktop or select a step to see the invitation, spending limit and both booking outcomes.
+
+The same command renders the silent 20-second booking walkthrough using the current prices from the domain package. Run `node apps/web/art/film.mjs` to rebuild just the walkthrough. The web app serves the prebuilt files. Choose **Watch demo** on the homepage or pitch photo to play the walkthrough.

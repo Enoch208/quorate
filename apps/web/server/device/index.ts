@@ -5,6 +5,7 @@ import { createServer } from 'node:https'
 import { stripTypeScriptTypes } from 'node:module'
 import { connect, isIPv4 } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
+import { gzipSync } from 'node:zlib'
 import { WebSocketServer } from 'ws'
 import { localPeer } from '../fiber/channels.ts'
 import { check, endpoint, type NodeConfig, record, testnetChain } from '../fiber/rpc.ts'
@@ -40,10 +41,10 @@ async function start(path: string) {
   const peer = `/dns4/${hostname}/tcp/${port}/wss/p2p/${localPeer(venue.key, peerPort).split('/').at(-1)}`
   const sdk = readFileSync(new URL(import.meta.resolve('@nervosnetwork/fiber-js')))
   check(createHash('sha256').update(sdk).digest('hex') === sdkDigest)
+  const compressed = gzipSync(sdk, { level: 5 })
   const assets = new Map<string, [string, Buffer | string]>([
     ['/', ['text/html', file('index.html')]], ['/style.css', ['text/css', file('style.css')]],
     ['/font.woff2', ['font/woff2', file('../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2')]],
-    ['/sdk.js', ['text/javascript', sdk]],
   ])
   for (const name of ['client', 'node', 'review']) {
     assets.set(`/${name}.js`, ['text/javascript', stripTypeScriptTypes(file(`${name}.ts`).toString())])
@@ -79,6 +80,17 @@ async function start(path: string) {
     res.setHeader('Content-Security-Policy', `default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; connect-src 'self' https://testnet.ckbapp.dev wss://${host} blob:`)
     try {
       check(req.headers.host === host && req.url)
+      // Only the verified SDK can be cached. Never persist wallet responses in the HTTP cache.
+      if (req.method === 'GET' && req.url === '/sdk.js') {
+        const gzip = req.headers['accept-encoding']?.split(',').some(value => value.trim() === 'gzip')
+        const tag = `"${sdkDigest}-${gzip ? 'gzip' : 'identity'}"`
+        res.setHeader('Vary', 'Accept-Encoding')
+        res.setHeader('Cache-Control', 'private, no-cache')
+        res.setHeader('ETag', tag)
+        if (req.headers['if-none-match'] === tag) return res.writeHead(304).end()
+        if (gzip) res.setHeader('Content-Encoding', 'gzip')
+        return res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(gzip ? compressed : sdk)
+      }
       const resource = assets.get(req.url)
       if (resource && req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': resource[0] }).end(resource[1])

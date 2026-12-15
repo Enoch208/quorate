@@ -93,7 +93,7 @@ function codes(id, entries) {
 }
 
 function render(data) {
-  if (view?.game !== data.game || view?.canBook !== data.canBook || view?.canCancel !== data.canCancel)
+  if (view?.game !== data.game || view?.gameStatus !== data.gameStatus || view?.canBook !== data.canBook || view?.canCancel !== data.canCancel)
     el('confirm').value = ''
   view = data
   for (const key of ['wallet', 'invitation', 'weekly', 'venue', 'practice']) {
@@ -126,6 +126,10 @@ function render(data) {
     ? `P02 has a hold. Add ${data.players - 1} prepared players and collect the pitch fee from all ${data.players} test wallets.`
     : `Cancel this game and submit ${data.players - 1} refund claims. P02 must claim ${data.share} test CKB separately in the weekly wallet. Check the receipt for payment.`)
   text('commit', data.canBook ? 'Book practice game' : 'Cancel game and request refunds')
+  if (data.canBook && data.gameStatus?.startsWith('Resume booking')) {
+    text('impact', 'Continue with the original players and payment records. Review the existing holds and receipts before you confirm.')
+    text('commit', 'Resume practice booking')
+  }
   text('checked', `Fiber testnet · Checked ${new Date(data.checked).toLocaleTimeString()}`)
   visible('login', false)
   for (const id of ['desk', 'refresh', 'logout']) visible(id, true)

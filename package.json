@@ -16,6 +16,8 @@
     "fiber:probe": "node apps/web/server/payments/worker.ts probe",
     "fiber:standing": "node apps/web/server/payments/standing-setup.ts",
     "fiber:rehearse": "node apps/web/server/maintenance/rehearse.ts",
+    "fiber:register": "node apps/web/server/hosted/register.ts",
+    "fiber:chain": "node apps/web/server/hosted/chain.ts",
     "fiber:maintenance": "node apps/web/server/maintenance/cli.ts",
     "fiber:worker": "node apps/web/server/payments/worker.ts worker",
     "fiber:setup": "node apps/web/server/payments/setup.ts",

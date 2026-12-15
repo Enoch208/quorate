@@ -11,6 +11,7 @@ import { body, limitRequests } from '../phone/proxy.ts'
 import { ownerOnly } from '../signer/config.ts'
 import { digest, isPublicOrigin, match, unpack } from '../signer/request.ts'
 import { bridge, gateway } from './bridge.ts'
+import { pairingOpen, scopeFor } from './records.ts'
 import { readInvoice, payable } from '../fiber/invoice.ts'
 
 type Config = {
@@ -52,7 +53,7 @@ async function start(path: string) {
     CREATE TABLE IF NOT EXISTS onboarding(id INTEGER PRIMARY KEY CHECK(id=1), funded INTEGER DEFAULT 0, invitation TEXT);
     INSERT OR IGNORE INTO onboarding(id) VALUES(1);
     CREATE TABLE IF NOT EXISTS decisions(hash TEXT PRIMARY KEY, decision TEXT, game TEXT, amount TEXT, recorded INTEGER)`)
-  const scope = digest(JSON.stringify([testnetChain, origin, venue.key, token]))
+  const scope = scopeFor(cfg)
   db.prepare('INSERT OR IGNORE INTO binding(id,scope) VALUES(1,?)').run(scope)
   const binding = () => db.prepare('SELECT * FROM binding WHERE id=1').get()
   check(binding()?.scope === scope)
@@ -82,12 +83,13 @@ async function start(path: string) {
       limit(req.socket.remoteAddress ?? '', 60)
       const input = record(JSON.parse(await body(req, origin, 65536)))
       const json = (value: unknown) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(value))
-      if (req.url === '/available') return json({ available: !binding()?.auth })
+      const available = () => !binding()?.auth && pairingOpen(cfg)
+      if (req.url === '/available') return json({ available: available() })
       if (req.url === '/session') {
         const { auth, code } = input
         check(valid(auth))
         if (!binding()?.auth) {
-          check(typeof code === 'string' && match(code, cfg.code) && (cfg.pairUntil === undefined || cfg.pairUntil > Date.now()))
+          check(typeof code === 'string' && match(code, cfg.code) && available())
           db.prepare('UPDATE binding SET auth=? WHERE id=1 AND auth IS NULL').run(digest(auth))
         }
         check(binding()?.auth === digest(auth))
@@ -124,9 +126,12 @@ async function start(path: string) {
         const offered = await readInvoice({ sender: receiver, receiver, venuePays: false }, transfer)
         check(payable(offered) === request.invoice)
       }
+      // A slow invoice read can cross the approval deadline.
+      const recorded = Date.now()
+      check(recorded < cutoff)
       if (req.url === '/review') return json({ request })
-      check(req.url === '/decision' && ['approved', 'refused'].includes(String(input.decision)))
-      db.prepare('INSERT INTO decisions VALUES(?,?,?,?,?)').run(request.hash, String(input.decision), request.game, request.amount, Date.now())
+      check(req.url === '/decision' && (input.decision === 'approved' || input.decision === 'refused'))
+      db.prepare('INSERT INTO decisions VALUES(?,?,?,?,?)').run(request.hash, input.decision, request.game, request.amount, recorded)
       json({ recorded: true })
     } catch {
       res.writeHead(403).end()

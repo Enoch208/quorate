@@ -1,0 +1,295 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { createECDH } from 'node:crypto'
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { test, type TestContext } from 'node:test'
+import { deviceDecisions } from '../apps/web/server/device/decisions.ts'
+import { deviceStatus } from '../apps/web/server/device/provision.ts'
+import { scopeFor } from '../apps/web/server/device/records.ts'
+import { testnetChain } from '../apps/web/server/fiber/rpc.ts'
+import type { Attempt } from '../apps/web/server/payments/journal.ts'
+import { profile } from './wallet-fixture.ts'
+
+const key = createECDH('secp256k1').generateKeys('hex', 'compressed')
+const channel = `0x${'45'.repeat(32)}`
+const game = 'ba'.repeat(24)
+const hash = `0x${'cd'.repeat(32)}`
+const privateFile = (path: string, text: string) => writeFileSync(path, text, { mode: 0o600 })
+
+function setup(t: TestContext) {
+  const folder = mkdtempSync(join(realpathSync(tmpdir()), 'quorate-device-'))
+  const file = join(folder, 'device.json')
+  const config = {
+    origin: 'https://test.invalid:8491',
+    phoneOrigin: 'https://test.invalid:8492',
+    gatewayPort: 18640,
+    token: 'ab'.repeat(32),
+    code: 'cd'.repeat(16),
+    pairUntil: Date.now() + 100_000,
+    venue: { url: 'http://127.0.0.1:18641', key: createECDH('secp256k1').generateKeys('hex', 'compressed') },
+  }
+  const P10 = { key, url: 'http://127.0.0.1:18640', token: config.token }
+  const p = {
+    ...profile(),
+    device: true,
+    walletOrigin: config.origin,
+    phoneOrigin: config.phoneOrigin,
+    nodes: { P10, V: config.venue },
+  }
+  privateFile(file, JSON.stringify(config))
+  privateFile(`${file}.sqlite`, '')
+  const db = new DatabaseSync(`${file}.sqlite`)
+  t.after(() => {
+    db.close()
+    rmSync(folder, { recursive: true, force: true })
+  })
+  db.exec(`CREATE TABLE binding(id INTEGER PRIMARY KEY,scope TEXT,auth TEXT,pubkey TEXT,funding TEXT);
+    CREATE TABLE onboarding(id INTEGER PRIMARY KEY,funded INTEGER,invitation TEXT);
+    INSERT INTO onboarding VALUES(1,0,NULL);
+    CREATE TABLE decisions(hash TEXT PRIMARY KEY,decision TEXT,game TEXT,amount TEXT,recorded INTEGER)`)
+  db.prepare('INSERT INTO binding(id,scope) VALUES(1,?)').run(scopeFor(config))
+  const pair = () => db.prepare('UPDATE binding SET auth=?,pubkey=?,funding=?').run('00'.repeat(32), key, '{}')
+  const online = { active: true, state: '', reverse: '0x12a05f200' }
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    const { method, id, jsonrpc } = JSON.parse(String(init.body))
+    const player = url === `${P10.url}/`
+    assert(player || url === `${config.venue.url}/`)
+    calls.push(method)
+    if (player && !online.active) return new Response(null, { status: 403 })
+    const ok = (result: unknown) => Response.json({ id, jsonrpc, result })
+    if (method === 'node_info')
+      return ok({
+        pubkey: player ? key : config.venue.key,
+        chain_hash: testnetChain,
+        version: '0.11.0-rc2',
+        tlc_min_value: '0x0',
+      })
+    assert.equal(method, 'list_channels')
+    return ok({
+      channels: online.state
+        ? [
+            {
+              channel_id: channel,
+              channel_outpoint: `0x${'bb'.repeat(36)}`,
+              pubkey: player ? config.venue.key : key,
+              pending_tlcs: [],
+              state: { state_name: online.state },
+              is_public: false,
+              is_one_way: false,
+              funding_udt_type_script: null,
+              enabled: true,
+              offered_tlc_balance: '0x0',
+              received_tlc_balance: '0x0',
+              local_balance: player ? '0x4a817c800' : online.reverse,
+              remote_balance: player ? online.reverse : '0x4a817c800',
+            },
+          ]
+        : [],
+    })
+  })
+  return { db, file, p, config, pair, online, calls }
+}
+
+test('pairing status separates expired links, registration and disconnected wallets without disclosing credentials', async t => {
+  const { db, file, config, pair, online, calls } = setup(t)
+  const read = () => deviceStatus(file)
+  assert.deepEqual(await read(), {
+    stage: 'awaiting-pairing',
+    ready: false,
+    funded: false,
+    invitationPublished: false,
+  })
+  privateFile(file, JSON.stringify({ ...config, pairUntil: Date.now() - 1 }))
+  assert.equal((await read()).stage, 'expired')
+  db.prepare('UPDATE binding SET auth=?').run('00'.repeat(32))
+  assert.equal((await read()).stage, 'registering')
+  assert.equal(calls.length, 0)
+  pair()
+  online.active = false
+  assert.equal((await read()).stage, 'wallet-unreachable')
+  online.active = true
+  assert.equal((await read()).stage, 'awaiting-funding')
+  privateFile(file, JSON.stringify({ ...config, token: 'ff'.repeat(32) }))
+  await assert.rejects(read, /DEVICE_SCOPE_CHANGED/)
+})
+
+test('status CLI requires testnet opt-in and keeps onboarding output private', t => {
+  const { file } = setup(t)
+  const run = (enabled: string) =>
+    spawnSync(process.execPath, ['apps/web/server/device/provision.ts', 'status', file], {
+      env: { NODE_ENV: 'test', QUORATE_ENABLE_TESTNET: enabled },
+      encoding: 'utf8',
+    })
+  const disabled = run('0')
+  assert.equal(disabled.status, 1)
+  assert.equal(disabled.stdout, '')
+  const waiting = run('1')
+  assert.equal(waiting.status, 2)
+  assert.deepEqual(JSON.parse(waiting.stdout), {
+    stage: 'awaiting-pairing',
+    ready: false,
+    funded: false,
+    invitationPublished: false,
+  })
+})
+
+test('renew replaces only an expired unused code while the loopback gateway is stopped', async t => {
+  const { file, config, db } = setup(t)
+  const server = createServer()
+  t.after(() => {
+    if (server.listening) server.close()
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const address = server.address()
+  assert(address && typeof address === 'object')
+  const expired = { ...config, pairUntil: Date.now() - 1, gatewayPort: address.port, extra: { preserved: true } }
+  const original = JSON.stringify(expired)
+  privateFile(file, original)
+  const run = (flags: string[] = ['--apply'], optIn = '1') =>
+    spawnSync(process.execPath, ['apps/web/server/device/provision.ts', 'renew', file, ...flags], {
+      env: { NODE_ENV: 'test', QUORATE_ENABLE_TESTNET: optIn },
+      encoding: 'utf8',
+    })
+  const blocked = (flags?: string[], optIn?: string) => {
+    const before = readFileSync(file, 'utf8')
+    const result = run(flags, optIn)
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert(!result.stderr.includes(config.code) && !result.stderr.includes(config.token))
+    assert.equal(readFileSync(file, 'utf8'), before)
+  }
+  blocked()
+  await new Promise<void>(resolve => server.close(() => resolve()))
+  blocked([])
+  blocked(undefined, '0')
+  chmodSync(file, 0o644)
+  blocked()
+  chmodSync(file, 0o600)
+  for (const [set, reset] of [
+    ["UPDATE binding SET auth='paired'", 'UPDATE binding SET auth=NULL'],
+    ["UPDATE binding SET pubkey='registered'", 'UPDATE binding SET pubkey=NULL'],
+    ["UPDATE binding SET funding='{}'", 'UPDATE binding SET funding=NULL'],
+    ['UPDATE onboarding SET funded=1', 'UPDATE onboarding SET funded=0'],
+    ["UPDATE onboarding SET invitation='published'", 'UPDATE onboarding SET invitation=NULL'],
+    ["INSERT INTO decisions VALUES('hash','approved','game','7.20',1)", 'DELETE FROM decisions'],
+  ]) {
+    db.exec(set)
+    blocked()
+    db.exec(reset)
+  }
+  for (const suffix of ['.accept', '.channel']) {
+    privateFile(file + suffix, hash)
+    blocked()
+    rmSync(file + suffix)
+  }
+  const inode = statSync(file).ino
+  const start = Date.now()
+  const result = run()
+  assert.equal(result.status, 0)
+  const renewed = JSON.parse(readFileSync(file, 'utf8'))
+  assert.notEqual(statSync(file).ino, inode)
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  assert.match(renewed.code, /^[0-9a-f]{32}$/)
+  assert.notEqual(renewed.code, config.code)
+  assert(renewed.pairUntil >= start + 43_200_000 && renewed.pairUntil <= Date.now() + 43_200_000)
+  assert.deepEqual(renewed, { ...expired, code: renewed.code, pairUntil: renewed.pairUntil })
+  for (const value of [config.code, config.token, renewed.code])
+    assert(!(result.stdout + result.stderr).includes(value))
+  assert.equal((await deviceStatus(file)).stage, 'awaiting-pairing')
+  blocked()
+})
+
+test('readiness requires both channel directions and the original acceptance record without sending funds', async t => {
+  const { db, file, pair, online, calls } = setup(t)
+  const read = () => deviceStatus(file)
+  pair()
+  db.exec('UPDATE onboarding SET funded=1')
+  assert.equal((await read()).stage, 'funded')
+  online.state = 'NegotiatingFunding'
+  assert.equal((await read()).stage, 'channel-requested')
+  privateFile(`${file}.accept`, hash)
+  assert.equal((await read()).stage, 'acceptance-unresolved')
+  online.state = 'AwaitingChannelReady'
+  privateFile(`${file}.channel`, channel)
+  assert.equal((await read()).stage, 'confirming')
+  online.state = 'ChannelReady'
+  db.prepare('UPDATE onboarding SET invitation=?').run(game)
+  assert.deepEqual(await read(), { stage: 'ready', ready: true, funded: true, invitationPublished: true })
+  const initial = online.reverse
+  online.reverse = '0x1'
+  await assert.rejects(read, /FIBER_LIQUIDITY/)
+  online.reverse = initial
+  privateFile(`${file}.channel`, hash)
+  await assert.rejects(read, /DEVICE_CHANNEL_CHANGED/)
+  assert.deepEqual([...new Set(calls)], ['node_info', 'list_channels'])
+})
+
+test('the paired browser audit binds the authorised game, amount, deadline, identity and channel to verified money', t => {
+  const { db, file, p, pair } = setup(t)
+  pair()
+  privateFile(`${file}.channel`, channel)
+  const until = Date.now()
+  const attempt: Attempt = {
+    leg: 'test',
+    hash,
+    approval: { status: 'approved', until },
+    signed: '',
+    secret: '',
+    stage: 'done',
+    sent: true,
+    next: 0,
+    verified: until + 10,
+  }
+  const transfer = { from: 'P10', to: 'V', hash, amount: 720000000n }
+  const paid = { sender: 'Success', receiver: 'Paid', status: 'paid' as const, fee: 0n }
+  const proof = deviceDecisions(file, p)
+  t.after(() => proof.close())
+  const inspect = () => proof.verify(game, attempt, transfer, paid)
+  assert.throws(inspect, /DEVICE_DECISION_MISMATCH/)
+  const save = db.prepare('INSERT OR REPLACE INTO decisions VALUES(?,?,?,?,?)')
+  const declined = {
+    ...attempt,
+    hash: `0x${'ef'.repeat(32)}`,
+    approval: { status: 'refused' as const, until },
+    sent: false,
+  }
+  const refused = { ...transfer, hash: declined.hash }
+  save.run(declined.hash, 'refused', game, '7.20', until - 10)
+  assert.throws(() => proof.verify(game, declined, refused, paid), /DEVICE_DECLINE_CONFLICT/)
+  proof.verify(game, declined, refused, {
+    sender: 'Missing',
+    receiver: 'Cancelled',
+    status: 'unknown',
+    inactive: true,
+    fee: 0n,
+  })
+  for (const [decision, id, amount, recorded] of [
+    ['refused', game, '7.20', until - 1],
+    ['approved', game, '8.00', until - 1],
+    ['approved', '55'.repeat(24), '7.20', until - 1],
+    ['approved', game, '7.20', until],
+  ] as const) {
+    save.run(hash, decision, id, amount, recorded)
+    assert.throws(inspect, /DEVICE_DECISION_MISMATCH/)
+  }
+  save.run(hash, 'approved', game, '7.20', until - 1)
+  assert.throws(() => proof.summary(channel), /DEVICE_PAYMENT_REQUIRED/)
+  inspect()
+  const refund = { ...transfer, from: 'V', to: 'P10', hash: `0x${'ee'.repeat(32)}` }
+  assert.throws(() => proof.verify(game, attempt, refund, paid), /DEVICE_REQUEST_CHANGED/)
+  proof.verify(game, { ...attempt, hash: refund.hash, approval: undefined }, refund, paid)
+  assert.throws(() => proof.summary(hash), /DEVICE_CHANNEL_CHANGED/)
+  assert.deepEqual(proof.summary(channel), { approvals: 1, refusals: 1, paid: '7.20', receivedBack: '7.20' })
+  assert.throws(
+    () => deviceDecisions(file, { ...p, phoneOrigin: 'https://elsewhere.invalid' }),
+    /DEVICE_PROFILE_CHANGED/
+  )
+})

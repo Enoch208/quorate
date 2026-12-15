@@ -39,6 +39,28 @@ The device configuration needs an HTTPS `origin` with an explicit port, a distin
 6. For the practice-wallet shortcut, publish and lease the practice slot, then run `pnpm fiber:device-setup invite "$DEVICE_FILE" "$PRACTICE_FILE" "$GAME_ID"`. Other games use **Copy phone link** on the captain or venue desk. Never include role codes in a shared link.
 7. With the original wallet connected and a completed run, set `QUORATE_FIBER_CONFIG` to its private profile and run `pnpm fiber:device-audit`. This read-only check compares original payment hashes against payer and recipient, verifies ledger postings and checks direct channel balances. It fails closed when a wallet is unavailable or a transfer remains open.
 
+### Check a phone run
+
+From the operator's private shell, use `QUORATE_ENABLE_TESTNET=1 pnpm fiber:device-setup status "$DEVICE_FILE"`. It reads the local records and queries the wallets without sending a payment or submitting a channel transaction. An exit code of 0 means the pinned channel passed the 9.00 test CKB check in both directions. Code 2 means setup is incomplete. Code 1 means verification failed. `invitationPublished` only tells you that the practice link was saved. Check the deadline and available places on the invitation.
+
+| Stage | Next action |
+| --- | --- |
+| `awaiting-pairing` | Connect the phone to Tailscale. Open the private QR in a regular Safari or Chrome profile and create the wallet. |
+| `expired` | Stop the wallet service and renew the unused code as described below. |
+| `registering` or `wallet-unreachable` | Bring the original wallet tab to the foreground. Reconnect in the same profile if needed. |
+| `awaiting-funding` | Check for an existing grant at the paired funding lock before sending anything. Verify the confirmed cell using step 2. |
+| `funded` | Choose **Open channel** once on the phone. |
+| `channel-requested` | Review the offer and use the operator acceptance procedure in step 3. |
+| `acceptance-unresolved` | Preserve the journal and reconcile the original channel with both wallets. Never repeat the venue contribution. |
+| `confirming` | Keep both wallets connected while the channel opens. |
+| `ready` | Use the practice invitation or a fresh operator-issued game link. Review the fixture and amount in the wallet before approving. |
+
+To renew an expired, unused QR, first stop the device service and its automatic restarter. Run `QUORATE_ENABLE_TESTNET=1 pnpm fiber:device-setup renew "$DEVICE_FILE" --apply`. Restart the service and privately regenerate the QR from the updated configuration. The new code lasts 12 hours. The command replaces only the code and expiry, refuses a busy gateway, and checks the journal for any previous pairing, onboarding, decisions or channel records. If it refuses, preserve all records and check the original browser profile. Never use renewal to recover a paired wallet.
+
+After a completed P10 payment, keep the wallet open and set `QUORATE_FIBER_CONFIG` to the corresponding game profile. Run `QUORATE_ENABLE_TESTNET=1 pnpm fiber:device-audit --device-file "$DEVICE_FILE"`. The check binds the browser and channel to the profile, matches decisions by hash, fixture, amount and time, and requires a settled P10 payment. The `pairedBrowser` totals cover the audited profile. Use the ordinary audit in step 7 for a profile with only refusals or unfilled games.
+
+The records establish which browser key paid. To document a physical phone test, also record the actual phone OS, browser version, approval tap and receipt outcome. Keep private links, pairing codes and raw wallet data out of the record.
+
 ## Recovery
 
 Reopen the same origin in the same browser profile, choose **Reconnect** and return to the original invitation. If a request has been submitted, verify that hash before considering any further action. A lost response is never an instruction to pay again. Keep the wallet open for refund delivery. A phone OS can suspend background tabs. Other participants may see a pending status until the wallet reconnects.

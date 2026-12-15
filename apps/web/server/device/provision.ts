@@ -1,32 +1,24 @@
 // Operator-only. Never expose this process or the venue credential to a web route.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { DatabaseSync } from 'node:sqlite'
+import { existsSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { createFiber, testnetChain } from '../fiber/index.ts'
-import { check, endpoint, hash, hex, type NodeConfig, quantity, record } from '../fiber/rpc.ts'
+import { check, type Endpoint, FiberError, hash, hex, quantity, record } from '../fiber/rpc.ts'
 import { readProfile } from '../payments/config.ts'
 import { connect, load } from '../payments/store.ts'
-import { ownerOnly } from '../signer/config.ts'
-
-type Settings = { origin: string; phoneOrigin: string; gatewayPort: number; token: string; venue: NodeConfig }
+import { acceptedChannel, deviceJournal, pairingOpen, registered } from './records.ts'
+import { renewPairing } from './renew.ts'
 
 export function deviceBinding(file: string) {
-  ownerOnly(file)
-  const config: Settings = JSON.parse(readFileSync(file, 'utf8'))
-  const path = `${file}.sqlite`
-  ownerOnly(path)
-  const db = new DatabaseSync(path)
-  const row = db.prepare('SELECT pubkey,funding FROM binding WHERE id=1').get()
-  check(typeof row?.pubkey === 'string' && typeof row.funding === 'string', 'DEVICE_NOT_PAIRED')
-  const P10 = { url: `http://127.0.0.1:${config.gatewayPort}`, token: config.token, key: row.pubkey }
-  const V = config.venue
-  const player = endpoint(P10)
-  const venue = endpoint(V)
-  check(player.key !== venue.key && player.address !== venue.address)
-  return { db, config, player, venue, funding: JSON.parse(row.funding), nodes: { V, P10 } }
+  const journal = deviceJournal(file, false)
+  try {
+    return { db: journal.db, config: journal.config, ...registered(journal) }
+  } catch (error) {
+    journal.db.close()
+    throw error
+  }
 }
 
-async function channels(peer: ReturnType<typeof endpoint>, key: string, pending: boolean) {
+async function channels(peer: Endpoint, key: string, pending: boolean) {
   const params = pending ? { only_pending: true } : { include_closed: false }
   const { channels } = record(await peer.rpc('list_channels', params))
   check(Array.isArray(channels))
@@ -104,15 +96,59 @@ export async function accept(file: string) {
   }
 }
 
-export async function ready(file: string) {
-  const { db, nodes } = deviceBinding(file)
-  db.close()
+async function checkChannel(file: string, nodes: ReturnType<typeof registered>['nodes']) {
   const port = createFiber(nodes, testnetChain)
   await port.ready('P10', 'V', 9n * ckb)
   await port.ready('V', 'P10', 9n * ckb)
   const snapshot = await port.snapshot('P10', 'V')
-  check(existsSync(`${file}.channel`) && snapshot.channelId === readFileSync(`${file}.channel`, 'utf8'))
-  return true
+  check(snapshot.channelId === acceptedChannel(file), 'DEVICE_CHANNEL_CHANGED')
+}
+
+export async function ready(file: string) {
+  const journal = deviceJournal(file)
+  try {
+    await checkChannel(file, registered(journal).nodes)
+    return true
+  } finally { journal.db.close() }
+}
+
+// No codes, public keys, payment hashes, balances or invitation URLs leave the
+// operator process. The local journal alone cannot prove a wallet is online.
+export async function deviceStatus(file: string) {
+  const journal = deviceJournal(file)
+  const { row, db, config } = journal
+  try {
+    const setup = db.prepare('SELECT funded, invitation IS NOT NULL AS published FROM onboarding WHERE id=1').get()
+    check(setup && (setup.funded === 0 || setup.funded === 1))
+    const report = (stage: string) => ({
+      stage, ready: stage === 'ready', funded: setup.funded === 1, invitationPublished: setup.published === 1,
+    })
+    if (!row.auth) {
+      check(!row.pubkey && !row.funding && !setup.funded && !setup.published)
+      return report(pairingOpen(config) ? 'awaiting-pairing' : 'expired')
+    }
+    if (!row.pubkey && !row.funding) return report('registering')
+    const { player, venue, nodes } = registered(journal)
+    const accepted = existsSync(`${file}.accept`)
+    const recorded = existsSync(`${file}.channel`)
+    if (accepted && !recorded) return report('acceptance-unresolved')
+    check(!recorded || (accepted && setup.funded))
+    try {
+      await player.verify()
+    } catch (error) {
+      if (error instanceof FiberError && ['FIBER_HTTP', 'FIBER_UNREACHABLE'].includes(error.code))
+        return report('wallet-unreachable')
+      throw error
+    }
+    if (!setup.funded) return report('awaiting-funding')
+    const list = await channels(player, venue.key, false)
+    check(list.length <= 1)
+    if (!recorded) return report(list.length ? 'channel-requested' : 'funded')
+    check(list.length === 1 && hash(list[0].channel_id) === acceptedChannel(file), 'DEVICE_CHANNEL_CHANGED')
+    if (record(list[0].state).state_name !== 'ChannelReady') return report('confirming')
+    await checkChannel(file, nodes)
+    return report('ready')
+  } finally { db.close() }
 }
 
 export async function publishInvitation(file: string, profile: string, id: string) {
@@ -135,6 +171,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [, , command, file, profile, id] = process.argv
   const run = async () => {
     check(process.env.QUORATE_ENABLE_TESTNET === '1')
+    if (command === 'status' && process.argv.length === 4) return deviceStatus(file)
+    if (command === 'renew' && profile === '--apply' && process.argv.length === 5) {
+      await renewPairing(file)
+      return true
+    }
     if (command === 'funded') return confirmFunding(file)
     if (command === 'check') return ready(file)
     if (command === 'accept' && profile === '--approve-150-test-ckb') return accept(file)
@@ -142,6 +183,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     throw new Error('Unknown operation.')
   }
   run().then(ok => {
+    if (typeof ok === 'object') {
+      if (!ok.ready) process.exitCode = 2
+      process.stdout.write(`${JSON.stringify(ok)}\n`)
+      return
+    }
     if (!ok) process.exitCode = 2
     process.stdout.write(ok ? 'Device check completed.\n' : 'Waiting for the browser channel.\n')
   }).catch(() => { process.stderr.write('Check the device binding, channel and local records.\n'); process.exitCode = 1 })

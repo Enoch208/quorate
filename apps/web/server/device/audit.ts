@@ -9,19 +9,24 @@ import { match } from '../payments/weekly-model.ts'
 import { channelPlayers, digest, readProfile } from '../payments/config.ts'
 import { check as authorised, latest, transfer } from '../payments/journal.ts'
 import { connect, load } from '../payments/store.ts'
+import { deviceDecisions } from './decisions.ts'
 
 // Check both wallets for every original hash, even when postings balance.
 async function main() {
   check(process.env.QUORATE_ENABLE_TESTNET === '1')
   const p = readProfile()
-  const managed = process.argv[2] === '--managed'
+  const args = process.argv.slice(2)
+  const managed = args.length === 1 && args[0] === '--managed'
+  check(managed || !args.length || (args.length === 2 && args[0] === '--device-file' && args[1]))
   check(managed ? !p.device && !p.walletOrigin && !p.practiceDigest : p.device === true)
   const agent = p.standing && standingAgent(p, p.standing.actor)
   const db = connect(p.database)
   const port = createFiber(workerNodes(p), testnetChain)
   const games = []
   const hashes = new Set<string>()
+  let device: ReturnType<typeof deviceDecisions> | undefined
   try {
+    if (args[1]) device = deviceDecisions(args[1], p)
     for (const game of await load(db, p)) {
       const payments = await db`SELECT hash,payer,recipient,principal,leg FROM q_payments WHERE game=${game.id}`
       const ledger = new Map(payments.map(row => [row.hash, row]))
@@ -98,6 +103,7 @@ async function main() {
             else inactive++
           }
         }
+        device?.verify(game.id, attempt, t, ev)
       }
       check(!ledger.size && game.engine.legs.every(l => game.attempts.some(a => a.leg === l.id)))
       const postings = await db`SELECT account,sum(amount) AS total FROM q_postings WHERE game=${game.id} GROUP BY account`
@@ -120,15 +126,17 @@ async function main() {
       }, null, 2)}\n`)
       return
     }
-    const { outpoint, sender, receiver } = await port.snapshot('P10', 'V')
+    const { channelId, outpoint, sender, receiver } = await port.snapshot('P10', 'V')
     check(sender.local === receiver.remote && receiver.local === sender.remote && !sender.offered && !sender.received &&
       !receiver.offered && !receiver.received)
     const summary = {
       chain: 'Fiber testnet', version: '0.11.0-rc2', wallet: digest(p.nodes.P10.key).slice(0, 12),
       funding: digest(outpoint).slice(0, 12), available: display(sender.local), checked: hashes.size, games,
+      ...(device && { pairedBrowser: device.summary(channelId) }),
     }
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`)
   } finally {
+    device?.close()
     await db.end()
   }
 }

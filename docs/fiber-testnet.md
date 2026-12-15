@@ -97,11 +97,35 @@ With Chromium installed and the development server on port 5240, run `pnpm test:
 
 Only proceed with testnet wallets and an approved test budget. Keep private files outside the repository, back them up securely and preserve them across restarts.
 
-1. Obtain the [FNN v0.11.0-rc2 release](https://github.com/nervosnetwork/fiber/releases/tag/v0.11.0-rc2). The included launcher targets the Apple Silicon portable archive. Verify its SHA-256 digest `07b07130bb680dcf5152577b15d944bc6b88e4f2170650666dfadeeed6d569fc`. Extract `fnn` and `config/testnet/config.yml` under `apps/web/.data/fiber-tools/`. The launcher checks the binary and template again.
+1. Download the [FNN v0.11.0-rc2 portable archive](https://github.com/nervosnetwork/fiber/releases/tag/v0.11.0-rc2) for the host running the nodes. Match its SHA-256 against the table below before extracting `fnn` and `config/testnet/config.yml` under `apps/web/.data/fiber-tools/`. The launcher checks both files again. For existing channels, follow [Move an offline installation](#move-an-offline-installation) instead of creating new identities.
+
+   | Host | Portable archive | SHA-256 of the archive |
+   | --- | --- | --- |
+   | Apple Silicon | `fnn_v0.11.0-rc2-aarch64-darwin-portable.tar.gz` | `07b07130bb680dcf5152577b15d944bc6b88e4f2170650666dfadeeed6d569fc` |
+   | Linux x86-64 | `fnn_v0.11.0-rc2-x86_64-linux-portable.tar.gz` | `5113a9174b7c92fcfb2bd4aaf36beb408954aa3e9266ab63592f5eb6bf98c7b3` |
+   | Linux ARM64 | `fnn_v0.11.0-rc2-aarch64-linux-portable.tar.gz` | `5f5b21557c8be1ee873ccc99b11dab4d969a80410d8b9bf82466ed15d6bce1b4` |
+
 2. Prepare a fresh, absolute node directory path and an owner-only file containing a random 32-byte secret in lowercase hex. Run `pnpm fiber:setup --profile full --directory "$NODE_DIR" < "$PASSWORD_FILE"` in a dedicated terminal. The supervisor creates isolated nodes. Use the same directory and password with `--restart` for subsequent starts. The optional `pair` profile creates only the probe identities. A new full profile has different identities and requires a fresh probe.
 3. Set `QUORATE_POSTGRES` to a dedicated private PostgreSQL URL. Set `QUORATE_VENUE`, `QUORATE_KICKOFF` and `QUORATE_CLOSE` for one approved slot. Provide future UTC timestamps ending in Z, with closing before kickoff. Run `pnpm fiber:profile "$NODE_DIR"` once. This inspects node identities and prints public testnet funding addresses. Keep `profile.json`, `access.json` and the password file private. Give each tester only their own access code through a secure channel.
 4. Independently verify addresses and the chain before funding. Using the [tagged FNN instructions](https://github.com/nervosnetwork/fiber/blob/v0.11.0-rc2/README.md) and [channel RPC reference](https://github.com/nervosnetwork/fiber/blob/v0.11.0-rc2/crates/fiber-lib/src/rpc/README.md), arrange test CKB and open one private, bidirectional native channel per player with V. The setup command does neither. The default loopback RPC ports are 18000 for V, then 18002 through 18020 for P01 through P10. Each P2P port is one higher. Keep RPC private. The app expects zero-fee direct transfers and a single channel per player.
 5. Allow channel reserves, opening fees, the full maximum of 9 per player and reverse capacity for refunds. The probe leaves V with 5.40 more test CKB on the P01 channel. P01 needs enough additional capacity to join after the probe. A channel balance in one direction cannot substitute for spendable balance in the other.
+
+### Move an offline installation
+
+Keep one live copy of each identity. Pause new bookings, settle outstanding attempts, verify no channel locks remain, then stop the web service, workers and nodes. Disable automatic restarts on the source. Never start two copies of a channel or put a stale backup back online after newer commitments have been signed. See the [Fiber release warnings](https://github.com/nervosnetwork/fiber/releases/tag/v0.11.0-rc2).
+
+Transfer the complete offline node directory, including `testnet.json`, each identity, configuration, `fiber/store` and channel records, over a private connection. Preserve owner-only permissions and hard links. Compare file digests on both hosts before starting anything. Use a [PostgreSQL logical dump and restore](https://www.postgresql.org/docs/current/backup-dump.html) to preserve the payment journal and probe history. Preserve the original profile, role assignments and approval origins. Keep device keys on their owner's device.
+
+For a full installation originally created on Apple Silicon, verify the copy on Linux using the original password and base port.
+
+```sh
+pnpm fiber:setup --profile full --directory "$NODE_DIR" --base-port "$ORIGINAL_BASE" \
+  --restart --source-platform darwin-arm64 --verify-only < "$PASSWORD_FILE"
+```
+
+The source platform authenticates the original manifest. The host always selects its own pinned executable. This command checks the file layout, including each RocksDB pointer and referenced manifest. It does not open wallets, verify channel balances or start any nodes. A missing or invalid store requires the complete offline copy.
+
+Once verified, remove only `--verify-only` to start the nodes. Keep `--source-platform darwin-arm64` on future restarts of that copy. For an installation created on Linux the original values are `linux-x64` or `linux-arm64`. Reconnect the peers and run `pnpm fiber:check` with the restored profile and journal. Compare channel identities and balances with the last source snapshot before enabling a single worker and reopening the app.
 
 ### Open a local channel
 

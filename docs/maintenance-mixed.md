@@ -40,3 +40,15 @@ Only write commands accept `--apply`. They also require `QUORATE_ENABLE_TESTNET=
 On refusal, expiry, a changed balance or an unresolved payment, keep the original records and payment worker available for recovery. Do not issue a replacement approval on the owner’s behalf, change the clock, clear bindings or reset a budget. Review any fenced run before operating the pool again.
 
 Run `node --test tests/maintenance-mixed.integration.ts` for isolated PostgreSQL checks with simulated wallets. A live rehearsal needs its own operator and wallet approvals and its own evidence.
+
+## Testnet record
+
+On 15 December 2026 an isolated practice pool used nine operator-managed wallets and a separate test P10 node with its own RPC credentials, gateway and browser approval key. The test ran on a Mac in a fresh Chromium profile at a 390 × 844 viewport. It did not pair a physical phone or block a real pitch.
+
+Three signed variations of the live grant ran through the worker before the valid booking. The destination trial substituted the excluded P10 key for a managed destination. The other trials changed only the chain or validity window. The worker rejected all three with zero database or wallet calls inside the trial.
+
+The valid run paused for P10. The browser approved one 7.20 test CKB invoice at 21:00:12 UTC. The decision survived a reload. Both endpoints accounted for 24 booking hashes, with ten shares paid (72.00) and fourteen unused holds released (12.60). The maintenance plan remained unavailable while admissions were open.
+
+At kickoff (21:07:45.540 UTC) the worker closed admissions. Nine managed players each received a 7.20 maintenance credit, totalling 64.80. The verified credit hashes had digest prefix `01fb77de8ec0`. P10 received no maintenance credit and the venue retained P10's 7.20. The original booking still showed 72.00, with no player refund. The 33 booking and maintenance hashes were distinct and all fees were zero.
+
+The audit matched the approval, both endpoints, the original journal and all nine credits. A second recycle and another read-only audit returned identical results. The budget check rejected even one shannon above the 64.80 allowance. The operator stopped the grant after confirming zero unresolved transfers. This was a single-run pool with 104.60 to 110.00 available per managed payer after the probe. The reusable spare was provisioned separately to the 180.00 target.

@@ -73,4 +73,14 @@ The managed wallet audit rechecked 657 booking, release and repayment attempts. 
 
 To repeat the evidence checks with an authorised private profile, run `pnpm fiber:rehearse audit` and `QUORATE_ENABLE_TESTNET=1 node apps/web/server/device/audit.ts --managed`. Both commands query the existing wallet records. Keep results private. A missing receipt, unreachable wallet or conflicting status must be investigated against its original hash.
 
-This rehearsal used managed test wallets and a practice calendar. It leaves the real-time abandonment checks, independent-payer trial and live spare recovery separate. Keep public unattended operation disabled until those checks pass.
+## Recovery checks
+
+The follow-up runs on 15 December 2026 used dedicated Fiber testnet channels and practice slots. Keep the operator's original receipts, private node configuration and signed grants outside the repository.
+
+| Scenario | How to repeat it | Verified result |
+| --- | --- | --- |
+| F30 | [Restore a spare](maintenance-spare.md#testnet-record) before using it for F28 | The exhausted primary stayed stopped. The spare queued below 18.00 in reverse and passed two cancelled holds before selection. |
+| F28 | [Abandon bookings](maintenance-abandon.md#testnet-record) on the verified spare | The unused quote expired. The pending booking collected zero and the committed booking collected 72.00. Ten maintenance credits restored the pool. |
+| F29 | [Approve one independent payment](maintenance-mixed.md#testnet-record) on a separate pool | Three invalid grants failed before dispatch. Nine maintenance credits restored 64.80. The venue retained the separate 7.20 share. |
+
+The F28 and F29 audits covered 51 original booking hashes and 19 maintenance hashes across three games. Both grants were stopped with zero remaining channel locks after verification. Maintenance credits replenish team test balances and never count as player refunds. Public unattended operation remains disabled. A physical phone, a commercial venue and a reviewer deployment each require separate verification.

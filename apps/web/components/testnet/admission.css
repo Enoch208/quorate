@@ -1,0 +1,42 @@
+.fiber .admission {border-block:1px solid var(--line);margin-block:18px 4px;padding-block:10px}
+.fiber .admission .statement-heading {margin:10px 0}
+.admission-status {display:flex;align-items:start;gap:8px;margin-block:8px;font-size:16px}
+.admission-status svg {margin-top:2px;color:var(--blue)}
+.admission-card {display:flex;align-items:center;gap:16px;padding:4px 0 12px}
+.admission-card svg {display:block;width:174px;max-width:100%;height:auto}
+.admission-card b {display:block;margin:8px 0 6px;font:540 17px/1.4 "Inter Variable",var(--type);font-variant-numeric:tabular-nums}
+.admission-scan,.admission-manual {display:grid;gap:10px 14px;align-items:center;margin-top:12px}
+.admission-scan {grid-template-columns:minmax(0,1fr) auto}
+.admission label {font-size:16px;font-weight:510}
+.admission-scan :is(video,p),.admission-manual :is(.fiber-attestation,button) {grid-column:1/-1}
+.admission-scan video {width:100%;max-height:250px;object-fit:contain;background:var(--night);border-radius:12px}
+.admission-scan input {grid-column:1}
+.admission-scan .plain {justify-self:end}
+.admission-scan input,.admission-manual select {
+  font:inherit;font-size:16px;color:var(--ink);background:white;border:1px solid #949eb4;border-radius:12px;
+  min-height:48px;width:100%;min-width:0;padding-inline:12px
+}
+.admission-scan input:focus,.admission-manual select:focus {
+  outline:2px solid transparent;outline-offset:2px;border-color:var(--blue);box-shadow:0 0 0 3px #375ed31f
+}
+.admission-manual:has(select[name=reason]) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.admission-manual label:not(.fiber-attestation) {display:grid;gap:6px}
+.admission-manual .fiber-attestation {
+  display:flex;align-items:flex-start;gap:12px;min-height:44px;cursor:pointer;font-weight:400
+}
+.admission-manual button {justify-self:start}
+.admission-roster>div {
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:10px 0;border-top:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums
+}
+.admission-roster dd {color:var(--muted);text-align:right}
+.admission-pending>div {margin-top:12px;border-bottom:1px solid var(--line)}
+.admission-pending .plain {margin-right:14px}
+@container task (width < 420px) {
+  .admission-manual:has(select[name=reason]) {grid-template-columns:minmax(0,1fr)}
+  .admission-card {flex-direction:column;gap:8px;text-align:center}
+  .admission-scan {gap:8px}
+  .admission-scan :is(input,.pill) {grid-column:1/-1}
+  .admission-scan .plain {font-size:14px}
+  .admission-card b {font-size:16px}
+}

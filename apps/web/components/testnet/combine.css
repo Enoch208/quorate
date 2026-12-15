@@ -1,0 +1,11 @@
+.booking .mixed-game {margin:24px 0;padding-block:2px;border-block:1px solid var(--line);overflow-wrap:anywhere}
+.booking .mixed-game>summary {display:flex;justify-content:flex-start;gap:10px;font-size:16px;min-height:54px}
+.mixed-game>summary svg:last-child {margin-left:auto}
+.booking .mixed-game>summary svg:first-child {rotate:none}
+.mixed-counts {margin:4px 0 16px}
+.mixed-counts>div {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;color:var(--muted)}
+.mixed-counts>div+div {border-top:1px solid var(--line)}
+.mixed-counts dd {font-variant-numeric:tabular-nums;font-weight:530;white-space:nowrap;color:var(--ink)}
+.mixed-game p {margin-block:10px}
+.mixed-game .actions {margin:12px 0}
+.mixed-outcome {display:flex;align-items:center;gap:8px}

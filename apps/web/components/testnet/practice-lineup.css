@@ -1,0 +1,15 @@
+.fiber .lineup-start {margin-top:14px}
+.fiber .practice-lineup {padding-block:20px;border-block:1px solid var(--line)}
+.practice-lineup table {border-collapse:collapse;width:100%;margin:18px 0}
+.practice-lineup :is(th,td) {padding-block:8px;text-align:right;font-size:16px}
+.practice-lineup th {font-weight:510}
+.practice-lineup thead th {color:var(--muted);font-size:14px}
+.practice-lineup tr th:first-child {text-align:left}
+.practice-lineup td {font-family:"Inter Variable",var(--type);font-variant-numeric:tabular-nums}
+.practice-lineup tfoot :is(th,td) {padding-top:14px;border-top:1px solid var(--line);font-weight:550}
+.practice-lineup tfoot td {font-size:24px}
+.practice-lineup .fiber-attestation {display:flex;gap:10px;margin-top:18px;align-items:flex-start;line-height:1.5;cursor:pointer}
+@container task (width < 332px) {
+  .practice-lineup thead th {font-size:13px}
+  .practice-lineup :is(th,td) {font-size:15px}
+}

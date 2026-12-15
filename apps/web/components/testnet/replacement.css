@@ -1,0 +1,12 @@
+.fiber .seat-transfer {margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.fiber details.seat-transfer {padding-top:8px}
+.seat-transfer h3 {display:flex;align-items:center;gap:8px;font-size:18px;font-weight:540}
+.seat-transfer h3 svg {flex:none;color:var(--blue)}
+.seat-transfer h3:focus {outline:none}
+.fiber .seat-transfer p {font-size:16px;margin:8px 0}
+.fiber .seat-transfer .fine {font-size:14px}
+.seat-transfer b {font-family:"Inter Variable",var(--type);font-variant-numeric:tabular-nums;white-space:nowrap}
+@container task (width<505px) {
+  .seat-transfer h3 svg {width:21px;height:21px}
+  .fiber .seat-transfer {margin-top:16px}
+}

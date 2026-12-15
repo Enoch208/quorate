@@ -1,0 +1,43 @@
+.fixture {grid-area:fixture;overflow:hidden;container:fixture / inline-size;display:flex;flex-direction:column}
+.slot {
+  flex:1 0 auto;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;
+  background:var(--night);color:white;
+  padding:clamp(20px,6.5cqw,32px);min-height:clamp(188px,55cqw,268px)
+}
+.slot.pitch-cover img {object-position:60% 42%}
+.slot.pitch-cover::after {background:linear-gradient(90deg,#080f20aa,transparent),linear-gradient(0deg,#060e1fea,#080f2033 100%)}
+.slot strong {margin:18px 0 12px;font-size:clamp(26px,7.4cqw,36px);line-height:1.1;font-weight:510;letter-spacing:-.028em;overflow-wrap:anywhere}
+.slot .feature-state {gap:6px}
+:where(.slot) .feature-state i {margin-right:3px}
+.kickoff,.fixture-info :is(.booking-summary,.roster),.fixture-info>div>span {display:flex;align-items:center;gap:10px}
+.kickoff {font-size:clamp(14px,4cqw,17px);line-height:1.4;color:#f3f5fc;text-wrap:balance}
+.fixture-info {padding:clamp(18px,6cqw,30px);font-size:15px}
+.fixture-info :is(.roster,.booking-summary) {justify-content:space-between;gap:14px}
+.fixture-info .booking-summary {margin-top:20px}
+.fixture-info>div>span {color:var(--muted);flex:none}
+.fixture-info b {font-weight:500;letter-spacing:-.018em;text-align:right;font-variant-numeric:tabular-nums;text-wrap:balance}
+.fixture-info .places {flex:1;gap:4px;max-width:50%}
+.places i {height:7px;flex:1;border-radius:2px;background:var(--line);transition:background .25s var(--ease)}
+.places [data-filled=true] {background:var(--blue)}
+@container fixture (width < 375px) {
+  .fixture-info {font-size:14px}
+  .fixture-info>div>span {gap:7px}
+  .fixture-info .places {gap:3px}
+  .fixture-info :is(.roster,.booking-summary) {gap:10px}
+}
+@container booking (width < 745px) {
+  .slot {min-height:145px;padding:20px 24px}
+  .slot strong {font-size:26px;margin:10px 0}
+  .fixture-info {padding:18px 24px}
+  .fixture-info .booking-summary {margin-top:12px}
+}
+@container booking (width < 510px) {
+  .slot {min-height:118px;padding:15px 18px}
+  .slot strong {font-size:23px;margin:8px 0}
+  .slot .feature-state,.kickoff {font-size:13px}
+  .kickoff {gap:7px}
+  .fixture-info {font-size:13px;padding:14px 18px}
+  .fixture-info .booking-summary {margin-top:8px}
+  .fixture-info svg,.kickoff svg {width:18px;height:18px}
+  .places i {height:5px}
+}

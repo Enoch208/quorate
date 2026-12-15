@@ -1,19 +1,24 @@
 'use client'
 
 import { display, football, game, paidGame, waiting } from '@quorate/domain'
-import { Scene } from './scene'
-import { ArrowLeft, LockKeyhole, RotateCcw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Arrow, Logo, Mode, price } from './brand'
+import { Fixture } from './fixture'
+import ArrowLeft02Icon from '@hugeicons/core-free-icons/ArrowLeft02Icon'
+import LockKeyholeIcon from '@hugeicons/core-free-icons/LockKeyholeIcon'
+import RefreshCcwIcon from '@hugeicons/core-free-icons/RefreshCcwIcon'
+import { Icon } from './icon'
+import { useEffect, useState } from 'react'
+import { Arrow, price } from './brand'
+import { focusBooking, GameShell } from './game-shell'
+import { Disclosure } from './disclosure'
 import { Ledger, Receipt, type Stage } from './receipt'
 
 const headings: Record<Stage, string> = {
-  invite: 'One more player gets the game on.',
+  invite: 'One place left at Riverside.',
   closed: 'The game is off.',
-  booked: 'You’re playing Thursday.',
-  returns: 'Eight paid. Two more want in.',
-  due: `${display(paidGame.credit)} due back.`,
-  received: `${display(paidGame.credit)} received.`,
+  booked: 'You’re in for Thursday.',
+  returns: 'Two players want to join.',
+  due: `You’re owed ${display(paidGame.credit)} test CKB.`,
+  received: `You received ${display(paidGame.credit)} test CKB.`,
 }
 const [full, nine] = waiting.options
 
@@ -21,12 +26,11 @@ function Limit({ limit, select }: { limit: bigint; select: (value: bigint) => vo
   return (
     <>
       <p>
-        With you, all {full.size} can play for <b>{price} test CKB each</b>. If the group falls short, nobody
-        covers the difference.
+        Join as the tenth player and it’s <b>{price}&nbsp;test&nbsp;CKB&nbsp;each</b>. You only pay when the venue confirms.
       </p>
       <fieldset>
         <legend>
-          <LockKeyhole size={16} /> Your private limit
+          <Icon icon={LockKeyholeIcon} /> What’s the most you’ll pay?
         </legend>
         <div className="options">
           {football.map(({ size, share }) => (
@@ -42,15 +46,15 @@ function Limit({ limit, select }: { limit: bigint; select: (value: bigint) => vo
         </div>
       </fieldset>
       <p className="fine">
-        Maximum {display(limit)} test CKB for this game. No fees. Once booked, your share can only go down.
+        Your limit is private. {limit === game.share
+          ? `At this price, all ${full.size} players need to join.`
+          : `We hold ${display(limit)} test CKB and release ${display(limit - game.share)} before you pay.`}
       </p>
-      <details>
-        <summary>Why can’t nine play?</summary>
+      <Disclosure title="Why can’t nine play?">
         <p>
-          At {display(nine.share)} each, only {nine.eligible} qualify. The pitch needs at least eight. With
-          ten, everyone can afford {price}.
+          With nine players, each share costs {display(nine.share)} test CKB. Only {nine.eligible} players set a limit that high. With fewer players, the price goes up again.
         </p>
-      </details>
+      </Disclosure>
     </>
   )
 }
@@ -58,7 +62,6 @@ function Limit({ limit, select }: { limit: bigint; select: (value: bigint) => vo
 export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
   const [stage, setStage] = useState<Stage>(mode)
   const [limit, setLimit] = useState(game.share)
-  const heading = useRef<HTMLHeadingElement>(null)
   const isReturn = mode === 'returns'
   const count =
     stage === 'returns'
@@ -66,11 +69,13 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
       : stage === 'invite' || stage === 'closed'
         ? game.interested
         : game.capacity
-  const roster = stage === 'closed' ? 'interested at close' : stage === 'invite' ? 'interested' : 'booked'
+  const roster = stage === 'invite' || stage === 'closed' ? 'interested' : 'booked'
   const key = `quorate-simulation-${mode}`
+  const [ready, setReady] = useState(false)
   const [warning, setWarning] = useState('')
 
   useEffect(() => {
+    setReady(true)
     try {
       const saved = window.sessionStorage.getItem(key)
       if (!saved) return
@@ -96,119 +101,90 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
     } catch {
       setWarning('Storage unavailable. This example resets on refresh.')
     }
-    if (stage !== status) {
-      heading.current?.focus({ preventScroll: true })
-      window.scrollTo(0, 0)
-    }
+    if (stage !== status) focusBooking()
+  }
+
+  if (!ready) {
+    return <GameShell title={isReturn ? 'Refund demo' : 'Booking demo'} loading><p role="status">Loading your simulation…</p></GameShell>
   }
 
   return (
-    <div className="demo" data-stage={stage}>
-      <header className="topbar demo-head">
-        <Logo />
-        <div className="spacer" />
-        <Mode />
-      </header>
-      <main className="booking">
-        <div className="poster">
-          <div className="fixture-label">
-            <i className="sprite flag" aria-hidden="true" />
-            {isReturn ? 'Separate paid game' : 'Match invitation'}
-          </div>
-          <div className="fixture">Riverside five-a-side</div>
+    <GameShell title={headings[stage]} stage={stage}
+      fixture={
+        <Fixture count={count} state={roster} total={display(game.total)}
+          deadline={stage === 'invite' ? '17:00 GMT' : undefined}
+          status={isReturn ? 'Separate paid game' : stage === 'invite' ? 'Five-a-side' : stage === 'closed' ? 'No booking' : 'Pitch booked'}
+        />
+      }
+    >
+      {stage === 'invite' ? (
+        <Limit limit={limit} select={(value) => update(stage, value)} />
+      ) : stage === 'returns' ? (
+        <>
           <p>
-            Thu 17 Dec 2026 · <span>19:00–20:00 GMT</span> · London
+            Eight of you paid {display(paidGame.before.share)} test CKB each. If two more join, your share drops to {price} and the venue owes you the difference.
           </p>
-          <Scene key={stage} name={isReturn ? 'returns' : 'riverside'} poster />
-          <div className="kits" aria-hidden="true">
-            {Array.from({ length: game.capacity }, (_, n) => n + 1).map((n) => (
-              <i key={n} data-occupied={n <= count} />
-            ))}
-          </div>
-          <p className="roster-count">
-            {count} of {game.capacity} {roster}
-          </p>
-        </div>
-        <section className="booking-content">
-          <div className="back-row">
-            <a href="/#game">
-              <ArrowLeft size={17} />
-              Match page
-            </a>
-            {stage !== mode && (
-              <button type="button" onClick={() => update(mode, game.share)}>
-                <RotateCcw size={15} />
-                Start over
-              </button>
-            )}
-          </div>
-          <h1 ref={heading} tabIndex={-1} aria-live="polite">
-            {headings[stage]}
-          </h1>
-          <div className="booking-summary">
-            {count} {roster} · {display(game.total)} test CKB pitch
-            {stage === 'invite' && <span> · Join by 17:00 GMT</span>}
-          </div>
-          {stage === 'invite' ? (
-            <Limit limit={limit} select={(value) => update(stage, value)} />
-          ) : stage === 'returns' ? (
-            <>
-              <p>
-                You’re one of the original eight. Two friends can join together at {price} each. The pitch
-                price stays the same.
-              </p>
-              <Ledger
-                rows={[
-                  ['You paid', paidGame.before.share],
-                  ['With ten players', paidGame.after.share],
-                  ['You’d get back', paidGame.credit],
-                ]}
-              />
-            </>
-          ) : (
-            <Receipt stage={stage} limit={limit} />
-          )}
-          <div className="actions">
-            {stage === 'invite' && (
-              <>
-                <button type="button" className="pill dark" onClick={() => update('booked')}>
-                  Join up to {display(limit)} test CKB <Arrow />
-                </button>
-                <button type="button" className="plain" onClick={() => update('closed')}>
-                  See what happens without me
-                </button>
-              </>
-            )}
-            {stage === 'closed' && (
-              <button type="button" className="pill dark" onClick={() => update(mode)}>
-                Try joining <Arrow />
-              </button>
-            )}
-            {stage === 'booked' && (
-              <a className="pill dark" href="/demo/returns">
-                See a paid game get cheaper <Arrow />
-              </a>
-            )}
-            {stage === 'returns' && (
-              <button type="button" className="pill dark" onClick={() => update('due')}>
-                Admit two for {price} each <Arrow />
-              </button>
-            )}
-            {stage === 'due' && (
-              <button type="button" className="pill dark" onClick={() => update('received')}>
-                Simulate eight returns <Arrow />
-              </button>
-            )}
-            {stage === 'received' && (
-              <a className="pill dark" href="/demo">
-                Open the first game <Arrow />
-              </a>
-            )}
-          </div>
-          <p className="fine">Illustrative amounts in test CKB. No wallet or real booking.</p>
-          {warning && <p role="alert">{warning}</p>}
-        </section>
-      </main>
-    </div>
+          <Ledger
+            rows={[
+              ['You paid', paidGame.before.share],
+              ['Your share with ten players', paidGame.after.share],
+              ['You’d get back', paidGame.credit],
+            ]}
+          />
+        </>
+      ) : (
+        <Receipt stage={stage} limit={limit} />
+      )}
+      <div className="actions">
+        {stage === 'invite' && (
+          <>
+            <button type="button" className="pill" onClick={() => update('booked')}>
+              Join for up to {display(limit)} test CKB <Arrow />
+            </button>
+            <button type="button" className="plain" onClick={() => update('closed')}>
+              See what happens without me
+            </button>
+          </>
+        )}
+        {stage === 'closed' && (
+          <button type="button" className="pill" onClick={() => update(mode)}>
+            Try joining <Arrow />
+          </button>
+        )}
+        {stage === 'booked' && (
+          <a className="pill" href="/demo/returns">
+            Try the refund demo <Arrow />
+          </a>
+        )}
+        {stage === 'returns' && (
+          <button type="button" className="pill" onClick={() => update('due')}>
+            Add two players at {price} each <Arrow />
+          </button>
+        )}
+        {stage === 'due' && (
+          <button type="button" className="pill" onClick={() => update('received')}>
+            Simulate all eight refunds <Arrow />
+          </button>
+        )}
+        {stage === 'received' && (
+          <a className="pill" href="/demo">
+            Back to the first game <Arrow />
+          </a>
+        )}
+        {(stage === 'booked' || stage === 'received') && (
+          <a className="plain" href="/games/new">Organise your own game</a>
+        )}
+      </div>
+      <div className="back-row demo-nav">
+        <a href="/#game"><Icon icon={ArrowLeft02Icon} />Back to the game</a>
+        {stage !== mode && (
+          <button type="button" onClick={() => update(mode, game.share)}>
+            <Icon icon={RefreshCcwIcon} />Start over
+          </button>
+        )}
+      </div>
+      <p className="fine">Amounts are in test CKB, which has no cash value.</p>
+      {warning && <p role="alert">{warning}</p>}
+    </GameShell>
   )
 }

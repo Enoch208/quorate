@@ -1,8 +1,9 @@
 import { display, game } from '@quorate/domain'
+import ArrowRight02Icon from '@hugeicons/core-free-icons/ArrowRight02Icon'
+import { Icon } from './icon'
 
 export const price = display(game.share)
-export const kickoff = 'Thu 17 Dec · 19:00 GMT'
-export const joinLabel = `Join for ${price} test CKB`
+export const kickoff = 'Thu 17 Dec 2026 · 19:00–20:00 GMT'
 
 export function Logo() {
   return (
@@ -13,26 +14,23 @@ export function Logo() {
   )
 }
 
-export function Mode() {
+export function Header() {
   return (
-    <span className="mode">
-      <i aria-hidden="true" />
-      Simulation · No funds move
-    </span>
+    <header className="topbar">
+      <Logo />
+      <a className="switch-game" href="/dashboard">Dashboard</a>
+    </header>
   )
 }
 
 export function Arrow() {
+  return <Icon icon={ArrowRight02Icon} className="arrow" size={17} />
+}
+
+export function Sky() {
   return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 10 10"
-      fill="currentColor"
-      aria-hidden="true"
-      className="pixel-arrow"
-    >
-      <path d="M3 2h1.35v1.2H3zm1.35 1.2H5.7v1.2H4.35zM5.7 4.4h1.35v1.2H5.7zM4.35 5.6H5.7v1.2H4.35zM3 6.8h1.35V8H3z" />
-    </svg>
+    <div className="sky" aria-hidden="true">
+      <div className="horizon" />
+    </div>
   )
 }

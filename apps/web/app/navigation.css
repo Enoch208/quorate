@@ -1,51 +1,77 @@
-.skip {position:fixed;top:0;left:0;padding:12px;transform:translateY(-110%);z-index:20;background:var(--paper)}
+.skip {position:fixed;top:0;left:0;padding:12px;transform:translateY(-120%);z-index:20;background:var(--night)}
 .skip:focus {transform:none}
-.topbar {height:var(--banner);display:flex;white-space:nowrap;position:fixed;inset:0 0 auto;z-index:10;background:var(--paper);border-bottom:1px solid var(--line);font:500 16px/24px var(--display);letter-spacing:-.032em}
-.topbar>.brand {flex:none;justify-content:center;width:120px;border-right:1px solid var(--line)}
+.topbar {
+  --size:var(--unit);letter-spacing:-.009em;
+  display:flex;align-items:center;position:fixed;inset:0 0 auto;z-index:10;
+  padding-inline:3.7%;gap:calc(24 * var(--size));height:min(90px,68 * var(--size));
+  font-size:clamp(15px,calc(13 * var(--size)),18px);line-height:1.42;
+  transition:background .28s,height .3s,font-size .3s
+}
+.topbar .brand {font-size:min(34px,24 * var(--size));transition:font-size .3s}
+.switch-game {
+  padding:0 1.25em;min-height:max(44px,3em);background:#ffffff12;
+  box-shadow:inset 0 0 0 1px #ffffff3b;letter-spacing:inherit;white-space:nowrap
+}
+.switch-game:hover {background:#ffffff23;transform:translateY(-1.5px)}
+:where(body[data-scrolled]) .topbar {background:#11141f}
+:where(body[data-scrolled]) .topbar {--size:var(--bar-size)}
+.directory,.menu-head {display:flex;align-items:center;gap:22px}
+.directory {position:relative;z-index:3;min-height:80px;color:#e2e4ef;font-size:16px;border-bottom:1px solid #ffffff24}
+.directory nav {display:flex;gap:28px}
+:where(.directory nav)>a,.folder>button,.demo-list summary,.directory button,.square {
+  display:flex;align-items:center;justify-content:center;min-height:44px;gap:8px
+}
+.directory>a {align-items:center;min-height:44px}
+.directory .create-game {display:inline-flex;gap:8px;font-weight:530}
+:where(.directory) :where(a,button,summary):hover {color:white}
+.square {width:44px;border-radius:50%}
+.square:focus-visible {outline:2px solid #aabfe9;outline-offset:-2px;background:#ffffff0d}
 .spacer {flex:1}
-.topbar nav {display:flex}
-:where(.topbar) nav>a,.folder>button,.demo-list summary,.topbar>.mode {display:flex;align-items:center;padding:0 16px;height:48px;border-right:1px solid var(--line)}
-:where(.topbar nav)>a:hover,:where(.topbar) button:hover,:where(.topbar) button[aria-expanded=true],:where(.dropdown,.site-search) a:hover {background:#efeee9}
 .folder,.demo-list {position:relative}
-.topbar .square {flex:none;width:48px;align-items:center;justify-content:center;border-left:1px solid var(--line)}
-.topbar .square:not(.mobile-only) {display:flex}
-.topbar>.mode {border-right:0;border-left:1px solid var(--line)}
-:where(.topbar .folder)>button svg {display:none}
-.demo-list summary {list-style:none;background:#0a0a0c;color:#fff;gap:8px;font:inherit;letter-spacing:inherit;border:0}
-.demo-list summary:hover {background:#28282c}
-.demo-list summary svg {transform:rotate(90deg)}
-.demo-list[open] summary svg {transform:rotate(-90deg)}
-.dropdown {position:absolute;top:100%;min-width:270px;background:var(--paper);border:1px solid var(--line);left:-1px;z-index:1}
+.site-search form>svg {color:#bcc8dd}
+.folder>button svg,.demo-list summary svg {rotate:90deg}
+.folder>button[aria-expanded=true] svg,.demo-list[open] summary svg {rotate:-90deg}
+.demo-list summary {border:1px solid #ffffff38;border-radius:32px;padding:0 18px}
+.dropdown {position:absolute;top:100%;min-width:260px;background:#232739;border:1px solid #ffffff1c;left:-16px;padding:6px;border-radius:16px;box-shadow:0 12px 26px #090c1f4a}
 .demo-list .dropdown {right:0;left:auto}
-.dropdown a,.site-search a {padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.dropdown a+a,.site-search a+a {border-top:1px solid var(--line)}
-dialog {color:var(--ink);background:var(--paper);padding:0;border:none}
-dialog::backdrop {background:#0e101549}
-.menu {width:100%;height:100dvh;max-height:none;max-width:none;margin:0}
+.dropdown a,.site-search a {padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-radius:10px}
+:where(.dropdown,.site-search) a:hover {background:#ffffff0e}
+.directory .mobile-only {display:none}
+dialog {color:white;background:var(--night);padding:0;border:none}
+dialog::backdrop {background:#0e101583;backdrop-filter:blur(8px)}
+.menu {width:100%;height:100dvh;max-height:none;max-width:none;margin:0;padding:0 20px}
 .menu[open] {display:flex;flex-direction:column}
-.menu .topbar {position:sticky;flex-shrink:0}
+.menu-head {height:80px;gap:6px;flex-shrink:0}
 .site-search button {display:grid;place-items:center;width:44px;height:44px;flex-shrink:0}
-.menu nav>a,.menu .folder>button {display:flex;align-items:center;justify-content:space-between;width:100%;font:500 20px/24px var(--display);letter-spacing:-.034em;border-bottom:1px solid var(--line);padding:16px;text-align:left;height:auto}
-.menu .dropdown {position:static;border:none;background:var(--fog)}
-.menu .folder [aria-expanded=true] svg {transform:rotate(90deg)}
-.menu-bottom {border-top:1px solid var(--line);display:grid;gap:16px;margin-top:auto;padding:16px}
-.menu-bottom .pill {justify-content:space-between}
-.site-search {width:min(590px,100% - 32px);max-height:75svh;margin:10svh auto 0;border:1px solid var(--line);border-radius:12px;font:500 16px/1.4 var(--display);letter-spacing:-.02em}
-.site-search form {position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);background:inherit}
-.site-search input {min-width:0;width:100%;font:inherit;color:inherit;background:transparent;border:none;height:44px}
-.site-search p {padding:24px}
-@media(min-width:1024px) and (max-width:1150px) {
-  :where(.topbar) nav>a,.folder>button,.demo-list summary,.topbar>.mode {padding-inline:11px}
-  .topbar {font-size:15px}
-  .topbar>.mode {font-size:12px}
+.menu :where(nav)>a,:where(.menu) .folder>button {display:flex;align-items:center;justify-content:space-between;width:100%;font-size:20px;letter-spacing:-.034em;border-bottom:1px solid #ffffff24;padding:16px 0;text-align:left}
+.menu .dropdown {position:static;margin-top:8px}
+.menu-bottom {display:grid;margin-top:auto;padding-block:24px}
+.menu-bottom .pill {justify-content:space-between;font-size:16px}
+.site-search {width:min(590px,100% - 32px);max-height:min(75svh,100dvh - 12svh);margin:10svh auto 0;border:1px solid #ffffff24;border-radius:20px;box-shadow:0 24px 78px #03051461;overscroll-behavior:contain;scroll-padding-top:68px}
+.site-search form {position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-bottom:1px solid #ffffff24;background:var(--night)}
+.site-search form:has(input:focus) {border-color:#9fb2da99;background:#121827}
+.site-search input {min-width:0;width:100%;height:44px;font:inherit;color:inherit;background:transparent;border:none;padding:0;caret-color:#bdd1ff}
+.site-search input:focus {outline:none}
+.site-search input::placeholder {color:#aeb7cd;opacity:1}
+.site-search button {border-radius:50%;color:#c8d0e1}
+.site-search button:hover {background:#ffffff0d;color:white}
+.site-search :is(a,button):focus-visible {outline:2px solid #aabfe9;outline-offset:-2px;background:#ffffff0d}
+.site-search p {padding:24px;color:#c8d0e1}
+.site-search>div {padding:6px}
+.site-search a .arrow {color:#a1abc1}
+@media(forced-colors:active) {
+  .site-search input:focus {outline:2px solid Highlight;outline-offset:0}
 }
 @media(max-width:1023px) {
-  .topbar nav.desktop-only {display:none}
-  .topbar>.mode {order:-1;justify-content:center;font-size:11.5px;flex:1;border-left:none;padding:0 4px}
-  .topbar>.brand {order:-2}
-  header.topbar .spacer {display:none}
+  .directory .desktop-only {display:none}
+  .directory .mobile-only {display:flex}
+  .directory>a+a {margin-left:12px}
+  .directory {gap:6px;min-height:64px}
 }
-@media(max-width:379px) {
-  .topbar>.mode {font-size:11px;white-space:normal;text-align:center;max-width:115px;margin:auto;text-wrap:balance}
-  .topbar>.mode i {display:none}
+@media(max-width:730px) {
+  .topbar {gap:14px;font-size:14px}
+}
+@media(max-width:600px) {
+  .topbar {padding-inline:16px}
+  .switch-game {padding:0 12px}
 }

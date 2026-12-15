@@ -1,39 +1,23 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Logo, Mode, Arrow } from './brand'
+import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon'
+import Menu01Icon from '@hugeicons/core-free-icons/Menu01Icon'
+import Search01Icon from '@hugeicons/core-free-icons/Search01Icon'
+import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { Logo, Arrow } from './brand'
+import { Icon } from './icon'
 import { SiteSearch } from './search'
 
 const captains = [
-  ['Sharing the cost', '#captains'],
+  ['Create a game', '/games/new'],
+  ['What the captain pays', '#captains'],
   ['If the game falls through', '#fallback'],
   ['When more players join', '/demo/returns'],
 ]
 const games = [
   ['Riverside five-a-side', '/demo'],
-  ['A paid game', '/demo/returns'],
+  ['Refund demo', '/demo/returns'],
 ]
-
-function GridIcon({ name }: { name: 'search' | 'menu' | 'close' }) {
-  return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 10 10" fill="currentColor">
-      {name === 'menu' &&
-        [1, 4, 7].flatMap((y) =>
-          [1, 4, 7].map((x) => <rect key={10 * y + x} x={x} y={y} width="1.5" height="1.5" />),
-        )}
-      {name === 'close' &&
-        [1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <path key={i} d={`M${i} ${i}h1.25v1.25H${i}zM${8 - i} ${i}h1.25v1.25H${8 - i}z`} />
-        ))}
-      {name === 'search' && (
-        <path
-          fillRule="evenodd"
-          d="M2 1h3v1h1v1h1v2H6v1h1v1h1v1h1v1H7.7V8H6.6V7H5.5V6H5v1H2V6H1V5H0V3h1V2h1zM2 2v1H1.2v2H2v1h3V5h.8V3H5V2z"
-        />
-      )}
-    </svg>
-  )
-}
 
 function MenuLinks({ items, close }: { items: string[][]; close: () => void }) {
   return items.map(([title, href]) => (
@@ -79,6 +63,7 @@ function Links({ close }: { close: () => void }) {
   return (
     <>
       {link('Riverside', '#game', 'announcement')}
+      {link('My games', '/dashboard/games')}
       {link('How it works', '#how')}
       <div ref={root} className="folder">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -90,9 +75,6 @@ function Links({ close }: { close: () => void }) {
           </div>
         )}
       </div>
-      <a href="/demo/returns" onClick={reset}>
-        Money back
-      </a>
       {link('FAQs', '#questions')}
     </>
   )
@@ -152,25 +134,23 @@ export function Navigation() {
       window.removeEventListener('resize', resize)
     }
   }, [close, closeStart])
-  const showSearch = () => {
+  const showSearch = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus({ preventScroll: true })
     close()
     search.current?.showModal()
   }
   return (
     <>
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <header className="topbar">
-        <Logo />
+      <div className="directory container">
         <nav className="desktop-only" aria-label="Main">
           <Links close={closeStart} />
         </nav>
+        <a className="mobile-only" href="#how">How it works</a>
+        <a className="mobile-only" href="/dashboard/games">My games</a>
         <div className="spacer" />
         <button className="square" onClick={showSearch} type="button" aria-label="Search">
-          <GridIcon name="search" />
+          <Icon icon={Search01Icon} size={21} />
         </button>
-        <Mode />
         <details ref={start} className="demo-list desktop-only">
           <summary>
             Try a game <Arrow />
@@ -179,28 +159,30 @@ export function Navigation() {
             <MenuLinks items={games} close={closeStart} />
           </div>
         </details>
+        <a className="desktop-only create-game" href="/games/new">Create a game <Arrow /></a>
         <button
           type="button"
           aria-label="Open menu"
           className="mobile-only square"
           aria-expanded={shown}
-          onClick={() => {
+          onClick={event => {
+            event.currentTarget.focus({ preventScroll: true })
             setShown(true)
             menu.current?.showModal()
           }}
         >
-          <GridIcon name="menu" />
+          <Icon icon={Menu01Icon} />
         </button>
-      </header>
+      </div>
       <dialog className="menu" aria-label="Menu" ref={menu} onClose={() => setShown(false)}>
-        <div className="topbar">
+        <div className="menu-head">
           <Logo />
           <div className="spacer" />
           <button type="button" className="square" aria-label="Search" onClick={showSearch}>
-            <GridIcon name="search" />
+            <Icon icon={Search01Icon} size={21} />
           </button>
           <button type="button" className="square" aria-label="Close menu" onClick={close}>
-            <GridIcon name="close" />
+            <Icon icon={Cancel01Icon} />
           </button>
         </div>
         {shown && (
@@ -209,9 +191,8 @@ export function Navigation() {
           </nav>
         )}
         <div className="menu-bottom">
-          <Mode />
-          <a className="pill dark" href="/demo" onClick={close}>
-            Join game <Arrow />
+          <a className="pill" href="/games/new" onClick={close}>
+            Create a game <Arrow />
           </a>
         </div>
       </dialog>

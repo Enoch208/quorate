@@ -1,51 +1,45 @@
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const ease = (t: number) => t * t * (3 - 2 * t)
 
-export function watchScroll() {
+export function watchScroll(playing: boolean) {
   const select = (selector: string) => document.querySelector<HTMLElement>(selector)
-  const stage = select('.stage')
-  const strip = select('.marquee')
-  const bar = select('header.topbar')
-  const split = select('.split')
-  const foot = select('.sunset')
-  const targets = Array.from(
-    document.querySelectorAll<HTMLElement>(
-      '.game h2, .tagline, .quote, .game-actions, .steps>h2, .chapters article, .questions .container>div:first-child, .questions details, .foot-links>div, .foot-base',
-    ),
-  )
-  const changed = new Map<HTMLElement, Set<string>>()
-  function write(node: HTMLElement | null, name: string, value: number) {
+  const stage = select('.campaign')
+  const split = select('.game')
+  const story = select('.story')
+  const repayment = select('.repayment')
+  const footer = select('footer')
+  const chapters = Array.from(document.querySelectorAll<HTMLElement>('.questions details, .steps, .repayment'))
+  const changed = new Set<HTMLElement>()
+  function write(node: HTMLElement | null, value: number) {
     if (!node) return
     const next = String(Math.round(value * 10000) / 10000)
-    if (node.style.getPropertyValue(name) === next) return
-    if (!changed.has(node)) changed.set(node, new Set())
-    changed.get(node)?.add(name)
-    node.style.setProperty(name, next)
+    if (node.style.getPropertyValue('--progress') === next) return
+    node.style.setProperty('--progress', next)
+    changed.add(node)
   }
-
   let request = 0
-  const draw = () => {
+  function draw() {
     request = 0
     const y = window.scrollY
+    document.body.toggleAttribute('data-scrolled', y > 28)
+    if (!stage) return
     const height = window.innerHeight
-    const total = document.documentElement.scrollHeight - height
-    const stageHeight = stage?.offsetHeight ?? height
-    const stageProgress = clamp(y / stageHeight)
-    const splitTop = split?.getBoundingClientRect().top ?? 0
-    const sunset = foot?.getBoundingClientRect()
-    const travel = targets.map((node) => {
-      const { top, height: h } = node.getBoundingClientRect()
-      return ease(clamp((height - top) / Math.min(height * 0.36, 120 + h * 0.33)))
+    const top = repayment?.getBoundingClientRect().top ?? height
+    const foot = footer?.getBoundingClientRect()
+    const daylight = top < (playing ? height * .52 : 80)
+    document.body.toggleAttribute('data-daylight', daylight && (foot?.top ?? height) > 80)
+    if (!playing) return
+    const progress = clamp(y / stage.offsetHeight)
+    const game = split?.getBoundingClientRect()
+    const entries = chapters.map((item) => {
+      const distance = height * (item.tagName === 'SECTION' ? .79 : .33)
+      return ease(clamp((height - item.getBoundingClientRect().top) / distance))
     })
-    write(bar, '--read', clamp(y / Math.max(total, 1)))
-    write(stage, '--travel', stageProgress)
-    write(stage, '--jump', Math.max(0, Math.sin(Math.PI * clamp(stageProgress / 0.56))))
-    write(strip, '--track', clamp(y / (stageHeight + height * 0.4)))
-    write(split, '--draw', ease(clamp((height - splitTop + 36) / (height * 0.55))))
-    if (sunset) write(foot, '--sun', ease(clamp((height - sunset.top) / sunset.height)))
-    targets.forEach((node, i) => {
-      write(node, '--entry', travel[i])
-    })
+    story?.toggleAttribute('data-light', daylight)
+    write(stage, progress)
+    if (game) write(split, clamp((height - game.top) / (height + game.height)))
+    if (foot) write(footer, ease(clamp((height - foot.top) / Math.min(height, foot.height))))
+    for (const [index, item] of chapters.entries()) write(item, entries[index])
   }
   const schedule = () => {
     if (!request) request = requestAnimationFrame(draw)
@@ -60,8 +54,9 @@ export function watchScroll() {
     window.removeEventListener('resize', schedule)
     resize.disconnect()
     cancelAnimationFrame(request)
-    for (const [node, keys] of changed) {
-      for (const key of keys) node.style.removeProperty(key)
-    }
+    for (const node of changed) node.style.removeProperty('--progress')
+    delete document.body.dataset.scrolled
+    delete document.body.dataset.daylight
+    story?.removeAttribute('data-light')
   }
 }

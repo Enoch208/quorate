@@ -12,7 +12,6 @@ header,.bar,.end,.line,.label,.marker{display:flex;justify-content:space-between
 header{border-bottom:1px solid #d4dbd1;padding:24px 0}
 .logo{font-weight:800;letter-spacing:-1.8px;font-size:31px;display:flex;align-items:center;gap:9px}
 .logo svg{width:36px;height:36px}
-.badge{display:flex;align-items:center;font-size:13px;font-weight:600;gap:8px;color:#425950}.dot{display:inline-block;background:#e09e28;width:8px;height:8px;border-radius:50%}
 .bar{margin:29px 0 23px;flex-wrap:wrap}nav{background:#e5e9df;padding:5px;border-radius:15px;display:flex;gap:3px}
 button,summary{cursor:pointer}button{font:inherit;font-size:15px;font-weight:650;color:inherit;border:0;background:transparent;padding:11px 17px;border-radius:11px}
 button:focus-visible,summary:focus-visible{outline:3px solid #e17625;outline-offset:2px}
@@ -45,13 +44,13 @@ details{border:1px solid #d4dcd2;border-radius:16px;margin-top:18px;padding:18px
 summary{font-weight:650;font-size:15px}details p{font-size:15px;max-width:800px;margin-top:10px;color:#40574b}
 .end{font-size:13px;margin-top:18px;color:#4a655a;align-items:start}.end span:first-child{max-width:650px}
 @media(max-width:830px){main{width:92%;max-width:630px}.wrap{grid-template-columns:1fr;gap:14px}#story{min-height:auto}.bar{margin:18px 0;gap:6px}.wrap>section{padding:25px}header{padding:15px 0}.hero h1{font-size:39px}button{padding:10px 13px}.line{padding:10px 0}.end{flex-direction:column;gap:5px}}
-@media(max-width:550px){main{width:93%}.logo{font-size:26px}.logo svg{width:30px}.bar{display:grid;grid-template-columns:1fr auto}.bar nav{grid-column:1/-1;grid-row:2;justify-content:space-between}.bar nav button{flex:1;padding:11px 6px;font-size:14px;line-height:1.1}.hero h1{font-size:34px}.wrap>section{padding:22px 20px}.badge{font-size:11px;gap:5px}#reset{grid-column:2;grid-row:1;padding:2px 5px;font-size:13px}.bar:before{content:"Choose a booking";font-size:14px;font-weight:650}.label{font-size:13px}.marker{font-size:13px;gap:3px}.person b{min-width:33px;height:33px;font-size:12px}#seats{margin:19px 0 12px;padding:13px 6px}.marker{margin-bottom:18px}.hero #story{font-size:16px}#go{font-size:15px;padding:15px 12px}.eyebrow{font-size:11px;letter-spacing:1.1px}}
-@media(max-width:370px){.badge{flex-wrap:wrap;max-width:114px;justify-content:end;row-gap:0}.label{flex-wrap:wrap}.marker{flex-wrap:wrap}#go{font-size:14px}.line{font-size:14px}.line.total{font-size:15px}.hero h1{font-size:31px}}
+@media(max-width:550px){main{width:93%}.logo{font-size:26px}.logo svg{width:30px}.bar{display:grid;grid-template-columns:1fr auto}.bar nav{grid-column:1/-1;grid-row:2;justify-content:space-between}.bar nav button{flex:1;padding:11px 6px;font-size:14px;line-height:1.1}.hero h1{font-size:34px}.wrap>section{padding:22px 20px}#reset{grid-column:2;grid-row:1;padding:2px 5px;font-size:13px}.bar:before{content:"Choose a booking";font-size:14px;font-weight:650}.label{font-size:13px}.marker{font-size:13px;gap:3px}.person b{min-width:33px;height:33px;font-size:12px}#seats{margin:19px 0 12px;padding:13px 6px}.marker{margin-bottom:18px}.hero #story{font-size:16px}#go{font-size:15px;padding:15px 12px}.eyebrow{font-size:11px;letter-spacing:1.1px}}
+@media(max-width:370px){.label{flex-wrap:wrap}.marker{flex-wrap:wrap}#go{font-size:14px}.line{font-size:14px}.line.total{font-size:15px}.hero h1{font-size:31px}}
 </style></head>
 <body>
 <main>
 <header><div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" fill="#103f31" rx="10"/><circle cx="17" cy="17" r="7.5" fill="none" stroke="#c2fa86" stroke-width="4"/><path d="M22.5 22.5l4.5 4.5" stroke="#c2fa86" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="17" r="2.25" fill="#c2fa86"/></svg>Quorate</div>
-<div class="badge"><i class="dot"></i>Simulation<span>· No funds move</span></div></header>
+</header>
 <div class="bar">
 <nav aria-label="Choose a booking"><button data-mode="a" aria-pressed="true">Football</button><button data-mode="b" aria-pressed="false">Paid game</button><button data-mode="d" aria-pressed="false">Group class</button></nav>
 <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>Start over</button>
@@ -65,7 +64,7 @@ summary{font-weight:650;font-size:15px}details p{font-size:15px;max-width:800px;
 <button id="go"><span id="cta"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
 </section>
 <section class="ledger" aria-labelledby="receipt" aria-live="polite" aria-atomic="true">
-<div class="eyebrow">Booking breakdown</div><h2 id="receipt"></h2><p class="sub">Illustrative amounts in test CKB</p>
+<div class="eyebrow">Booking breakdown</div><h2 id="receipt"></h2><p class="sub">Offline demo · Amounts in test CKB</p>
 <div class="lines" id="lines"></div>
 <div class="note"><b id="question"></b><p id="answer"></p></div>
 </section>

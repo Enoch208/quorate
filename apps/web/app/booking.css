@@ -1,90 +1,115 @@
-.demo {min-height:100svh;padding-top:var(--banner);font-variant-numeric:tabular-nums}
-.demo-head .mode {margin-left:auto}
-.booking {display:grid;grid-template-columns:46% 54%;width:min(100% - var(--space)*2,1280px);margin:auto;border-inline:1px solid var(--line);border-bottom:1px solid var(--line);min-height:calc(100svh - var(--banner))}
-.poster {border-right:1px solid var(--line);background:var(--fog);padding:clamp(26px,3.2vw,54px);display:flex;flex-direction:column;justify-content:center}
-.fixture-label {display:flex;align-items:center;gap:10px;font:500 16px/1.4 var(--display);letter-spacing:-.03em}
-.fixture-label .flag {width:32px;height:32px;font-size:40px}
-.fixture {margin:22px 0 10px;font:500 clamp(32px,3.2vw,48px)/1.1 var(--display);letter-spacing:-.051em}
-.poster p {letter-spacing:-.02em;color:var(--secondary)}
-.scenery {margin:32px 0;overflow:hidden}
-.kits {display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
-.kits i {width:100%;max-width:40px;aspect-ratio:1;display:block;background:url(/art/kit.webp) center/contain no-repeat;image-rendering:pixelated}
-.kits i:nth-child(n+6) {background-image:url(/art/away.webp)}
-.kits i[data-occupied=false] {background-image:url(/art/spare.webp)}
-.poster .roster-count {margin-top:12px;font-size:14px}
-.booking-content {padding:clamp(24px,3.5vw,56px) clamp(28px,4vw,66px);align-self:center}
-.back-row,.back-row>* {display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:14px;font-weight:500;color:var(--secondary);min-height:44px}
-.back-row>*:hover {color:var(--ink);text-decoration:underline}
-.missing h1 {font-size:clamp(38px,5vw,72px);line-height:1.04}
-.booking h1 {font-size:clamp(34px,3.4vw,50px);line-height:1.04;letter-spacing:-.051em;margin:18px 0 14px;text-wrap:balance}
+.booking {container:booking / inline-size;--panel-pad:clamp(22px,2.2vw,34px)}
+.booking .workspace-head {flex-wrap:nowrap}
+.booking h1 {min-width:0;overflow-wrap:anywhere}
 .booking h1:focus {outline:none}
-.booking-summary {font-size:14px;color:var(--secondary);margin-bottom:20px;letter-spacing:-.02em}
-.booking p {letter-spacing:-.015em;text-wrap:pretty}
+.booking .return-home {flex:none;color:#465066}
+.booking-layout {
+  display:grid;align-items:start;gap:var(--column-gap);
+  grid-template-columns:minmax(0,1.52fr) minmax(324px,1fr);
+  grid-template-areas:"task fixture"
+}
+.booking-content,.fixture {border:1px solid var(--line);border-radius:20px;min-width:0;background:white}
+.booking-content {
+  grid-area:task;container:task / inline-size;padding:var(--panel-pad);
+  font-size:clamp(16px,1.2vw,18px);overflow-wrap:anywhere
+}
+.booking-content:only-child {grid-column:1/-1}
+@container booking (width >= 745px) {
+  .booking-layout {align-items:stretch}
+  .booking-content {display:flex;flex-direction:column}
+  .booking-content :where(.captain,.player-view) {display:flex;flex-direction:column;flex:auto}
+  .booking-content>.plain {align-self:start}
+  .booking-content .captain-controls {margin-top:auto}
+  .captain-controls:not(:has(.captain-invite)) {padding-top:18px}
+}
+.booking-content :where(p,.result) {text-wrap:pretty;line-height:1.55}
+.booking :where(h2,h3) {color:var(--ink)}
+.booking h2 {display:flex;align-items:center;gap:10px}
+.result svg {margin-top:3px}
+.booking h2 svg {color:var(--blue);width:26px;height:26px}
+.booking h2+p {margin-top:12px}
+.booking b {font-weight:560}
+.booking .fine,.options span {font-size:14px}
+.booking .fine {color:var(--muted)}
+.booking [role=alert] {color:#903819;font-size:16px}
+.booking button:disabled {cursor:wait;opacity:.68;transform:none}
+.back-row,.statement-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:15px}
+.back-row {margin:-7px 0 20px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.back-row :where(button,a),.plain,.booking summary {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:8px;
+  color:#2a50bc;font-weight:530;font-size:15px
+}
+.back-row :where(a,button) {color:#465066}
+.back-row :where(button,a):hover,.plain:hover,.booking summary:hover {color:#113178}
+.statement-heading {margin-top:20px}
 .booking fieldset {border:0;padding:0;margin:24px 0 12px;min-width:0}
-.booking legend {display:flex;gap:6px;align-items:center;font-weight:560;font-size:15px;padding:0}
-.options {display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.options label {position:relative;cursor:pointer;display:grid;justify-items:center;align-content:center;text-align:center;min-height:82px;gap:3px;transition:background .16s}
-.options label+label {border-left:1px solid var(--line)}
-.options label:hover {background:var(--fog)}
-.options label:has(:checked) {background:var(--ink);color:var(--paper);box-shadow:inset 0 -4px var(--coral)}
+.booking legend {display:flex;gap:8px;align-items:center;font-weight:550;font-size:17px;padding:0}
+.booking legend svg {color:var(--blue)}
+.options {display:flex;margin-top:12px;background:#f1f3f8;border-radius:15px;padding:4px;gap:4px}
+.options label {
+  flex:1;position:relative;cursor:pointer;display:grid;justify-items:center;align-content:center;
+  min-height:72px;min-width:0;gap:4px;border-radius:11px;transition:background .2s var(--ease),color .2s var(--ease)
+}
+.options label:hover {background:#ffffffad}
+.options label:has(:checked) {background:var(--blue);color:white}
 .options input {position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:pointer;margin:0}
-.options label:has(:focus-visible) {outline:3px solid #3084fc;outline-offset:-3px}
-.options b {font:560 26px/1.1 var(--display);letter-spacing:-.04em}
-.options span,.booking .fine {font-size:14px}
-.booking .fine {color:var(--secondary)}
-.booking details {margin-top:6px}
-.booking summary {font-size:15px;letter-spacing:-.02em;justify-content:start;gap:8px;min-height:44px;padding:8px 0}
-.booking summary::after {content:"+";font-size:18px}
-.booking details[open] summary::after {content:"−"}
-.booking details p {font-size:14px;padding:0}
-.actions {display:grid;justify-items:center;gap:4px;padding:18px 0 10px}
-.actions .pill {width:100%;min-height:54px}
-.actions .plain {font-size:14px;color:var(--secondary);font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:44px}
-.actions+.fine {text-align:center}
-.ledger {margin:20px 0;border-top:1px solid var(--line)}
-.ledger>div {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--secondary)}
-.ledger dd {font-weight:560;color:var(--ink)}
-.ledger>div:last-child {font-weight:600;color:var(--ink)}
-.ledger>div:last-child dd {font:560 24px/1.2 var(--display)}
-.result {display:flex;gap:12px;padding:16px;background:#e3f5e9;color:#143e2f;border-left:4px solid #389967;font-size:15px}
-[data-stage=due] .result,[data-stage=closed] .result {background:#f9edda;color:#582e18;border-left-color:var(--orange)}
-@media(prefers-reduced-motion:no-preference){
-  .scenery,.result,.ledger>div {animation:arrive .45s var(--ease) backwards}
-  .ledger>div:nth-child(2) {animation-delay:50ms}
-  .ledger>div:nth-child(3) {animation-delay:100ms}
-  .ledger>div:nth-child(4) {animation-delay:150ms}
-  .ledger>div:nth-child(5) {animation-delay:200ms}
-  .ledger>div:nth-child(6) {animation-delay:250ms}
-  @keyframes arrive {from {opacity:0;translate:0 10px}to {opacity:1;translate:0 0}}
+.options label:has(:focus-visible) {outline:2px solid #1a2751;outline-offset:2px}
+.options b {font-size:24px;line-height:1.12;letter-spacing:-.028em}
+.booking details {margin-top:8px}
+.booking summary svg {width:19px;height:19px;transition:rotate .18s var(--ease)}
+.booking details[open] summary svg {rotate:180deg}
+.booking details p {font-size:15px;margin-block:4px 12px}
+.actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin-top:24px}
+.booking .actions .pill {min-height:48px;font-size:16px;padding-inline:22px;gap:12px}
+.actions+.fine {border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.actions .plain {color:#465066}
+.actions .plain:hover {color:#254bbb}
+.ledger {margin:18px 0}
+.ledger>div {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;color:var(--muted);font-size:16px}
+.ledger dd {font-weight:530;color:var(--ink);text-align:right;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
+.ledger>div:last-child {border-top:1px solid var(--line);margin-top:10px;padding-block:16px 2px;font-weight:560;color:var(--ink);font-size:18px}
+.booking .ledger>div:last-child dd {font-size:26px;line-height:1.2;color:#284cb7}
+.statement-heading+.ledger,.booking details .ledger {margin-top:8px}
+.result {display:flex;align-items:start;gap:12px;color:#2445a6}
+[data-stage=due] .result,[data-stage=closed] .result {color:#834d13}
+@container booking (width < 745px) {
+  .booking-layout {grid-template-columns:minmax(0,1fr);grid-template-areas:"fixture" "task";gap:16px}
+  .booking-layout:not(:has(.fixture)),.booking-layout[data-draft=true] {grid-template-areas:"task"}
+  .booking-layout[data-draft=true] .fixture {display:none}
 }
-@media(max-width:920px){
-  .demo-head>.mode {margin:0 16px 0 auto;flex:none;max-width:none;white-space:nowrap}
-  .booking {display:block;max-width:590px;width:100%;min-height:0}
-  .poster {padding:16px 18px 18px calc(32% + 18px);position:relative;border-right:none;border-bottom:1px solid var(--line);min-height:120px}
-  .fixture-label,.poster p {font-size:12px}
-  .fixture-label .flag {display:none}
-  .poster p {text-wrap:pretty}
-  :where(.poster p) span {white-space:nowrap}
-  .fixture {font-size:clamp(20px,5vw,29px);margin:4px 0}
-  .scenery {position:absolute;margin:0;inset:0 auto 0 0;width:32%}
-  .scenery img,.scenery canvas {height:100%;object-fit:cover;object-position:58% center}
-  .kits,.roster-count {display:none}
-  .booking-content {padding:4px 18px 20px}
-  .back-row,.back-row>* {font-size:13px}
-  .booking h1 {font-size:32px;margin:4px 0 10px}
-  .booking-summary {margin-bottom:14px;font-size:13px}
-  .booking-content>p,.ledger>div {font-size:15px}
+@container booking (width < 510px) {
+  .booking .return-home {width:44px;padding:0}
+  .return-home span {display:none}
+  .booking .return-home svg {width:22px;height:22px}
+  .booking-content {padding:18px}
+  .booking .workspace-head {gap:12px}
+}
+@container task (width < 505px) {
+  .statement-heading {margin-top:16px}
+  .booking .actions {gap:4px 16px;margin-top:16px;justify-content:center}
+  .booking .actions .pill {width:100%;padding:8px 12px;gap:8px}
+  .actions+.fine {padding-top:14px;margin-top:14px}
   .booking fieldset {margin:16px 0 10px}
-  .options label {min-height:68px}
+  .booking legend {font-size:16px}
+  .back-row,.statement-heading {font-size:14px}
+  .back-row {padding-bottom:8px;margin-bottom:14px}
+  .booking h2 {font-size:20px;gap:8px}
+  .booking h2 svg {width:23px;height:23px}
+  .back-row :where(button,a),.plain,.booking summary {font-size:14px;gap:6px}
+  .booking .fine,.options span {font-size:13px}
   .options b {font-size:21px}
-  .options span,.booking .fine,.actions .plain {font-size:13px}
-  .actions {position:sticky;bottom:0;z-index:2;background:var(--paper);padding:8px 0 max(8px,env(safe-area-inset-bottom));gap:0}
-  .actions .pill {min-height:50px;padding:10px;font-size:15px}
+  .options label {min-height:62px}
+  .ledger {margin-block:12px}
+  .ledger>div {padding-block:6px;font-size:15px}
+  .ledger dd {font-size:16px}
+  .ledger>div:last-child {font-size:16px;padding-top:12px}
 }
-@media(max-width:360px) {
-  .booking-content {padding-inline:12px}
+@container task (width < 300px) {
+  .options b {font-size:18px}
   .options span {font-size:12px}
+  .booking .actions .pill {font-size:14px;gap:5px;padding-inline:7px}
+  .back-row {flex-wrap:wrap;gap:0 8px}
+  .back-row :where(button,a) {font-size:13px;gap:4px}
+  .back-row :where(button,a) svg {width:18px;height:18px}
 }
-.missing {display:flex;min-height:100svh;padding:80px 20px 40px;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:16px}
-.missing .scene {position:relative;inset:auto;margin:0 auto 16px;width:min(100%,420px)}
-.missing .pill {margin-top:12px}
+.booking .demo-nav {margin:18px 0 4px;padding:10px 0 0;border-bottom:0;border-top:1px solid var(--line)}

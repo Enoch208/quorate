@@ -1,5 +1,8 @@
 import { display, game, join, paidGame, waiting } from '@quorate/domain'
-import { Check, Clock3, RotateCcw } from 'lucide-react'
+import CheckmarkCircle02Icon from '@hugeicons/core-free-icons/CheckmarkCircle02Icon'
+import Clock01Icon from '@hugeicons/core-free-icons/Clock01Icon'
+import RefreshCcwIcon from '@hugeicons/core-free-icons/RefreshCcwIcon'
+import { Icon } from './icon'
 import { price } from './brand'
 
 export type Stage = 'invite' | 'closed' | 'booked' | 'returns' | 'due' | 'received'
@@ -24,33 +27,33 @@ export function Receipt({ stage, limit }: { stage: Stage; limit: bigint }) {
   const closed = stage === 'closed'
   const booked = stage === 'booked'
   const message = closed
-    ? 'No equal split worked. All holds were released before collection.'
+    ? `With nine players, the pitch would have cost ${display(waiting.options[1].share)} test CKB each. That was above two players’ limits, so nobody paid.`
     : booked
-      ? 'All ten players paid the same share. The venue confirmed the pitch.'
+      ? `Riverside confirmed the booking. All ten players paid ${price} test CKB each.`
       : paid
-        ? `Your return arrived. Your final cost is ${price} test CKB.`
-        : 'Two more joined. Each of the eight original players is due money back.'
+        ? `The venue paid you back. Your final cost is ${price} test CKB.`
+        : `Two more players joined. Your share fell from ${display(before.share)} to ${price} test CKB. The venue still owes you the difference.`
   return (
     <>
       <div className="result">
-        {closed ? <RotateCcw /> : stage === 'due' ? <Clock3 /> : <Check />}
+        <Icon icon={closed ? RefreshCcwIcon : stage === 'due' ? Clock01Icon : CheckmarkCircle02Icon} />
         <div>{message}</div>
       </div>
       {closed ? (
         <Ledger
           rows={[
-            ['Group amount reserved', waiting.reserved],
-            ['Released before collection', waiting.released],
+            ['Total held for the team', waiting.reserved],
+            ['Released without charge', waiting.released],
             ['Venue received', waiting.collected],
           ]}
         />
       ) : booked ? (
         <Ledger
           rows={[
-            ['Your private limit', limit],
-            ['Unused part of your limit', limit - game.share],
-            ['Group amount reserved', booking.reserved],
-            ['Group amount released', booking.released],
+            ['Your limit', limit],
+            ['Released from your limit', limit - game.share],
+            ['Total held for the team', booking.reserved],
+            ['Total released for the team', booking.released],
             ['Venue received', booking.collected],
             ['Your share', game.share],
           ]}
@@ -58,17 +61,18 @@ export function Receipt({ stage, limit }: { stage: Stage; limit: bigint }) {
       ) : (
         <Ledger
           rows={[
-            ['Your original payment', before.share],
+            ['You originally paid', before.share],
             ['Your new share', game.share],
-            ['Total collected', gross],
-            [paid ? 'Returned to all eight' : 'Owed to all eight', returned],
-            ['Venue net after returns', gross - returned],
-            [paid ? 'You received' : 'Still owed to you', credit],
+            ['Total paid by all ten', gross],
+            [paid ? 'Refunded to the first eight' : 'Owed to the first eight', returned],
+            [paid ? 'Venue kept' : 'Venue will keep', gross - returned],
+            [paid ? 'You received' : 'Owed to you', credit],
           ]}
         />
       )}
-      {booked && <p className="fine">Unused amounts were released before collection. No repayment was needed.</p>}
-      {stage === 'due' && <p className="fine">Your wallet hasn’t received the difference yet.</p>}
+      {booked && limit > game.share && <p className="fine">The unused {display(limit - game.share)} test CKB was never charged.</p>}
+      {closed && <p className="fine">Joining as the tenth player brings the price down to {price} test CKB each.</p>}
+      {stage === 'due' && <p className="fine">You haven’t received your refund yet.</p>}
     </>
   )
 }

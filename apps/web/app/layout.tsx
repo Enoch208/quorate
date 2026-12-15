@@ -1,19 +1,22 @@
 import type { Metadata } from 'next'
-import '@fontsource-variable/geist'
-import '@fontsource-variable/inter'
+import '@fontsource-variable/dm-sans/standard.css'
+import '@fontsource-variable/inter/wght.css'
 import { MotionProvider } from '../components/motion-control'
 import './base.css'
 import './navigation.css'
-import './motion.css'
 import './home.css'
+import './match.css'
 import './story.css'
+import './guide.css'
+import './dashboard/dashboard.css'
 import './booking.css'
+import './fixture.css'
 import './scroll.css'
 
 export const metadata: Metadata = {
   title: 'Quorate — Split the cost of five-a-side',
   description:
-    'Set your limit, split the pitch and get the difference back when more players join. Try a simulated five-a-side booking.',
+    'Book a five-a-side pitch without paying for the whole team. Each player sets a private limit and pays an equal share once the venue confirms.',
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {

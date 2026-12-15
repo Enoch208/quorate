@@ -3,9 +3,20 @@ import { expect, type Page, test } from '@playwright/test'
 async function checkLayout(page: Page) {
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
-  await expect(
-    page.getByText('Simulation · No funds move', { exact: true }).filter({ visible: true }).first(),
-  ).toBeInViewport()
+  await expect(page.getByText(/no funds move/i)).toHaveCount(0)
+  if (new URL(page.url()).pathname.startsWith('/demo')) {
+    await expect(page.locator('.fixture').getByText('Demo', { exact: true })).toBeInViewport()
+    const home = page.locator('.workspace').getByRole('link', { name: 'Quorate home' })
+    await expect(home).toHaveCount(1)
+    await expect(home).toBeInViewport()
+    await expect(page.getByRole('link', { name: 'Dashboard' })).toBeInViewport()
+    await expect(page.locator('.workspace-head h1')).toBeInViewport()
+  } else {
+    const header = page.getByRole('banner')
+    await expect(header.getByRole('link', { name: 'Quorate home' })).toBeInViewport()
+    await expect(header.getByRole('link')).toHaveCount(2)
+    await expect(header).not.toContainText(/simulation|demo/i)
+  }
 }
 
 for (const [width, height] of [
@@ -18,34 +29,51 @@ for (const [width, height] of [
     await page.goto('/')
     await checkLayout(page)
     const campaign = page.locator('.campaign')
-    const stage = await campaign.locator('.stage').boundingBox()
-    expect(stage?.height).toBeCloseTo(Math.max(640, height - 200), 1)
-    const title = await page.getByRole('heading', { level: 1 }).boundingBox()
-    expect(title?.height).toBe(width === 1440 ? 192 : 96)
-    expect((title?.x ?? 0) + (title?.width ?? 0) / 2).toBeCloseTo(width / 2, 0)
-    await expect(campaign.getByRole('link')).toBeInViewport()
-    const nav = await page.locator('header.topbar').boundingBox()
-    expect(nav).toEqual({ x: 0, y: 0, width, height: 49 })
-    await expect(page.locator('.stage .cat')).toHaveCSS('animation-play-state', 'paused')
-    await expect(page.locator('.launch .crest')).toHaveCSS('background-image', /quorate.webp/)
+    const stage = await campaign.boundingBox()
+    expect(stage).toEqual({ x: 0, y: 0, width, height })
+    const title = page.getByRole('heading', { level: 1 })
+    await expect(title).toHaveText('Book a pitch. Split the cost.')
+    const lines = await title.evaluate((node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const rows = new Map<number, { left: number; right: number }>()
+      for (const { top, left, right } of range.getClientRects()) {
+        const row = rows.get(top)
+        rows.set(top, { left: row?.left ?? left, right })
+      }
+      return Array.from(rows.values(), (row) => (row.left + row.right) / 2)
+    })
+    expect(lines).toHaveLength(2)
+    for (const midpoint of lines) expect(midpoint).toBeCloseTo(width / 2, 0)
+    await expect(campaign.getByRole('link', { name: 'Try a booking' })).toBeInViewport()
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Dashboard' })).toBeInViewport()
+    await expect(page.locator('.campaign .sky')).toHaveCSS('background-image', /radial-gradient/)
+    const film = campaign.locator('video.horizon')
+    await expect(film).toHaveAttribute('poster', '/art/dawn.webp')
+    await expect(film).toHaveJSProperty('paused', true)
+    expect((await film.boundingBox())?.height).toBeCloseTo(height, 1)
+    await expect(page.locator('.topbar .crest')).toHaveCSS('background-image', /repeating-conic-gradient/)
     await page.screenshot({ path: test.info().outputPath('home.png') })
     if (width < 960) {
       await page.getByRole('button', { name: 'Open menu' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
+      await expect(page.getByRole('dialog')).not.toContainText(/simulation|no funds move/i)
       await page.getByRole('button', { name: 'Close menu' }).click()
     }
-    await campaign.getByRole('link').click()
+    await campaign.getByRole('link', { name: 'Try a booking' }).click()
     await expect(page).toHaveURL(/\/demo$/)
     await checkLayout(page)
-    await expect(page.getByRole('button', { name: /Join up to/ })).toBeInViewport()
+    await expect(page.getByRole('button', { name: /Join for up to/ })).toBeInViewport()
+    await expect(page.getByRole('group', { name: 'What’s the most you’ll pay?' })).toBeVisible()
     await page.screenshot({
       path: test.info().outputPath('invitation.png'),
       fullPage: true,
       animations: 'disabled',
     })
     await page.getByRole('radio', { name: /8\.00/ }).check()
-    await page.getByRole('button', { name: /Join up to 8\.00/ }).click()
-    await expect(page.getByRole('heading', { name: /playing Thursday/ })).toBeVisible()
+    await expect(page.getByText(/We hold 8\.00 test CKB and release 0\.80/)).toBeVisible()
+    await page.getByRole('button', { name: /Join for up to 8\.00/ }).click()
+    await expect(page.getByRole('heading', { name: /in for Thursday/ })).toBeVisible()
     await expect(page.locator('.ledger')).toContainText('Your share7.20')
     await expect(page.locator('.ledger')).toContainText('Venue received72.00')
     await checkLayout(page)
@@ -55,7 +83,7 @@ for (const [width, height] of [
       animations: 'disabled',
     })
     await page.reload()
-    await expect(page.locator('.ledger')).toContainText('Unused part of your limit0.80')
+    await expect(page.locator('.ledger')).toContainText('Released from your limit0.80')
     await page.getByRole('button', { name: 'Start over' }).click()
     await expect(page.getByRole('radio', { name: /7\.20/ })).toBeChecked()
   })
@@ -64,22 +92,32 @@ for (const [width, height] of [
 test('the no-join case releases all holds', async ({ page }) => {
   await page.goto('/demo')
   await page.getByRole('button', { name: /without me/ }).click()
-  await expect(page.locator('.ledger')).toContainText('Released before collection77.40')
+  await checkLayout(page)
+  await expect(page.locator('.ledger')).toContainText('Released without charge77.40')
   await expect(page.locator('.ledger')).toContainText('Venue received0.00')
   await page.getByRole('button', { name: 'Try joining' }).click()
-  await expect(page.getByRole('button', { name: /Join up to/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Join for up to/ })).toBeVisible()
 })
 
 test('money due is distinct from money received on the paid game', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/demo/returns')
-  await page.getByRole('button', { name: /Admit two/ }).click()
-  await expect(page.getByRole('heading')).toHaveText('1.80 due back.')
-  await expect(page.locator('.ledger')).toContainText('Owed to all eight14.40')
+  await page.goto('/')
+  await page.locator('header').getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('button', { name: 'Open sidebar' }).click()
+  await page.getByRole('link', { name: 'Refund demo' }).click()
+  await expect(page).toHaveURL(/demo\/returns$/)
+  await page.getByRole('button', { name: /Add two players/ }).click()
+  await expect(page.getByRole('heading')).toHaveText('You’re owed 1.80 test CKB.')
+  await expect(page.locator('.ledger')).toContainText('Owed to you1.80')
+  await expect(page.locator('.ledger')).not.toContainText('You received')
+  await expect(page.locator('.ledger')).toContainText('Owed to the first eight14.40')
+  await expect(page.locator('.ledger')).toContainText('Venue will keep72.00')
   await checkLayout(page)
-  await page.getByRole('button', { name: /Simulate eight/ }).click()
-  await expect(page.getByRole('heading')).toHaveText('1.80 received.')
-  await expect(page.locator('.ledger')).toContainText('Venue net after returns72.00')
+  await page.getByRole('button', { name: /Simulate all eight refunds/ }).click()
+  await expect(page.getByRole('heading')).toHaveText('You received 1.80 test CKB.')
+  await expect(page.locator('.ledger')).toContainText('You received1.80')
+  await expect(page.locator('.ledger')).not.toContainText('Owed to you')
+  await expect(page.locator('.ledger')).toContainText('Venue kept72.00')
   await checkLayout(page)
 })
 
@@ -122,24 +160,10 @@ test('preview, search and header actions use the matching game', async ({ page }
   await page.getByRole('searchbox').press('Enter')
   await expect(page.locator('#captains p')).toBeInViewport()
   await page.locator('.demo-list summary').click()
-  await page.locator('.demo-list').getByText('A paid game').click()
+  await page.locator('.demo-list').getByText('Refund demo').click()
   await expect(page).toHaveURL(/demo\/returns$/)
   await checkLayout(page)
   await page.screenshot({ path: test.info().outputPath('returns.png'), fullPage: true })
-})
-
-test('animation can pause and resume without a layout change', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/')
-  const piece = page.locator('.stage .roll')
-  await expect(piece).toHaveCSS('animation-play-state', 'running')
-  const before = await page.locator('.stage').boundingBox()
-  await page.getByRole('button', { name: 'Pause animation' }).click()
-  await expect(piece).toHaveCSS('animation-play-state', 'paused')
-  await expect(page.locator('.rail')).toHaveCSS('animation-play-state', 'paused')
-  await page.getByRole('button', { name: 'Play animation' }).click()
-  await expect(piece).toHaveCSS('animation-play-state', 'running')
-  expect((await page.locator('.stage').boundingBox())?.height).toBe(before?.height)
 })
 
 for (const width of [320, 768, 1024, 1280]) {
@@ -150,7 +174,7 @@ for (const width of [320, 768, 1024, 1280]) {
     const h = await page.locator('#headline').boundingBox()
     expect(h?.width).toBeLessThan(width)
     if (width >= 1024) {
-      for (const node of await page.locator('header nav>a,header .folder>button,header summary').all()) {
+      for (const node of await page.locator('.directory nav>a,.directory .folder>button,.directory summary').all()) {
         expect(await node.evaluate((n) => n.scrollHeight)).toBeLessThanOrEqual(48)
         const lineHeight = await node.evaluate((n) => {
           const range = document.createRange()
@@ -167,7 +191,58 @@ for (const width of [320, 768, 1024, 1280]) {
     for (const path of ['/demo', '/demo/returns']) {
       await page.goto(path)
       await checkLayout(page)
-      await expect(page.locator('.scenery img')).toHaveJSProperty('naturalWidth', 360)
+      await expect(page.locator('.fixture')).toContainText('Riverside five-a-side')
+      await expect(page.locator('.places i')).toHaveCount(10)
     }
   })
 }
+
+test('keyboard can change the limit and confirm the simulated booking', async ({ page }) => {
+  await page.goto('/demo')
+  await page.getByRole('radio', { name: /7\.20/ }).press('ArrowRight')
+  await expect(page.getByRole('radio', { name: /8\.00/ })).toBeChecked()
+  await page.getByRole('button', { name: /Join for up to 8\.00/ }).press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.locator('.ledger')).toContainText('Your share7.20')
+})
+
+test('search handles no results and keyboard dismissal', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('searchbox').fill('unlikely-missing-topic')
+  await expect(page.getByRole('dialog')).toContainText('No matches')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
+
+test('unavailable storage is disclosed and a booking can still run', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw new DOMException('Unavailable', 'SecurityError')
+      },
+    })
+  })
+  await page.goto('/demo')
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Storage unavailable')
+  await page.getByRole('button', { name: /Join for up to/ }).click()
+  await expect(page.locator('.ledger')).toContainText('Venue received72.00')
+})
+
+test('a saved receipt loads without showing a second join action', async ({ page }) => {
+  await page.goto('/demo')
+  await page.getByRole('button', { name: /Join for up to/ }).click()
+  const scripts = Promise.withResolvers<void>()
+  await page.route(/\.js(\?.*)?$/, async (route) => {
+    await scripts.promise
+    await route.continue()
+  })
+  await page.reload({ waitUntil: 'commit' })
+  try {
+    await expect(page.getByRole('status')).toHaveText('Loading your simulation…')
+    await expect(page.getByRole('button', { name: /Join for up to/ })).toHaveCount(0)
+  } finally {
+    scripts.resolve()
+  }
+  await expect(page.locator('.ledger')).toContainText('Your share7.20')
+})

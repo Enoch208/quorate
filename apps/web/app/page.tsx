@@ -1,53 +1,31 @@
-import { Navigation } from '../components/navigation'
-import { Arrow, joinLabel, Logo, Mode } from '../components/brand'
-import { Match, MatchStrip } from '../components/match'
-import { Steps, Questions } from '../components/story'
+import ArrowDown02Icon from '@hugeicons/core-free-icons/ArrowDown02Icon'
+import { Icon } from '../components/icon'
+import { WatchFilm } from '../components/film'
+import { Dawn } from '../components/dawn'
 import { MotionControl } from '../components/motion-control'
+import { Navigation } from '../components/navigation'
+import { Arrow, Header, Logo, Sky } from '../components/brand'
+import { Match } from '../components/match'
+import { Guide } from '../components/guide'
+import { ReturnsStory, Questions } from '../components/story'
 
 function Campaign() {
   return (
     <section className="campaign" aria-labelledby="headline">
-      <div className="stage">
-        <div className="art" aria-hidden="true">
-          <div className="orbit" />
-          <i className="sprite pendant" />
-          <div className="left-end">
-            <div className="block amber platform">
-              <i className="sprite cat" />
-            </div>
-            <div className="block orange west" />
-            <div className="block coral first" />
-            <div className="block amber step">
-              <i className="sprite club" />
-            </div>
-          </div>
-          <div className="right-end">
-            <div className="block orange east" />
-            <div className="block amber slide" />
-            <div className="block coral top" />
-            <div className="block coral roll" />
-            <div className="block red lift">
-              <i className="sprite clock" />
-            </div>
-          </div>
+      <Dawn />
+      <div className="hero-copy">
+        <h1 id="headline">Book a pitch. Split the cost.</h1>
+        <p>Each player sets a limit. Nobody pays until the pitch is booked.</p>
+        <div className="hero-actions">
+          <a href="/demo" className="pill launch">
+            Try a booking <Arrow />
+          </a>
+          <WatchFilm />
         </div>
-        <h1 id="headline">
-          <span>
-            One more <i className="sprite flag" aria-hidden="true" /> for
-          </span>{' '}
-          <span>five-a-side.</span>
-        </h1>
       </div>
-      <div className="hero-action">
-        <a href="/demo" className="launch">
-          <span className="tile">
-            <i className="crest" />
-          </span>
-          {joinLabel}
-          <span className="forward">
-            <Arrow />
-          </span>
-        </a>
+      <div className="campaign-tools">
+        <a href="#game"><Icon icon={ArrowDown02Icon} size={18} /> See the split</a>
+        <MotionControl />
       </div>
     </section>
   )
@@ -56,18 +34,22 @@ function Campaign() {
 function Footer() {
   return (
     <footer>
-      <div className="foot-links">
+      <Sky />
+      <div className="container foot-links">
+        <Logo />
         <div>
           <h3>Play</h3>
+          <a href="/dashboard/games">My games</a>
           <a href="#game">Riverside five-a-side</a>
           <a href="/demo">Choose your limit</a>
-          <a href="/demo/returns">Try a paid game</a>
+          <a href="/demo/returns">See how refunds work</a>
         </div>
         <div>
           <h3>For captains</h3>
+          <a href="/games/new">Create a game</a>
           <a href="#how">How it works</a>
-          <a href="#captains">Sharing the cost</a>
-          <a href="#fallback">If a game is cancelled</a>
+          <a href="#captains">What the captain pays</a>
+          <a href="#fallback">If a game falls through</a>
         </div>
         <div>
           <h3>Quorate</h3>
@@ -76,18 +58,6 @@ function Footer() {
           <a href="#main">Back to top ↑</a>
         </div>
       </div>
-      <div className="foot-base">
-        <Logo />
-        <Mode />
-        <MotionControl />
-      </div>
-      <div className="sunset" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i className="sprite cat" />
-      </div>
     </footer>
   )
 }
@@ -95,12 +65,16 @@ function Footer() {
 export default function Home() {
   return (
     <>
-      <Navigation />
+      <a className="skip" href="#main">Skip to content</a>
+      <Header />
       <main id="main">
         <Campaign />
-        <MatchStrip />
+        <Navigation />
         <Match />
-        <Steps />
+        <div className="story">
+          <Guide />
+          <ReturnsStory />
+        </div>
         <Questions />
       </main>
       <Footer />

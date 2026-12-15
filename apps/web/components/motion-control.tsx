@@ -1,7 +1,9 @@
 'use client'
 
-import { Pause, Play } from 'lucide-react'
+import PauseIcon from '@hugeicons/core-free-icons/PauseIcon'
+import PlayIcon from '@hugeicons/core-free-icons/PlayIcon'
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
+import { Icon } from './icon'
 import { watchScroll } from './scroll'
 
 const MotionContext = createContext<{ playing: boolean; toggle: () => void } | null>(null)
@@ -19,8 +21,10 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   }, [])
   useEffect(() => {
     if (playing === null) return
+    const stop = watchScroll(playing)
     document.body.dataset.motion = playing ? 'playing' : 'paused'
     return () => {
+      stop()
       delete document.body.dataset.motion
     }
   }, [playing])
@@ -39,13 +43,15 @@ export function useMotion() {
 
 export function MotionControl() {
   const { playing, toggle } = useMotion()
-  useEffect(() => {
-    if (playing) return watchScroll()
-  }, [playing])
+
   return (
-    <button type="button" onClick={toggle}>
-      {playing ? <Pause size={16} /> : <Play size={16} />}
-      {playing ? 'Pause animation' : 'Play animation'}
+    <button
+      className="motion-toggle"
+      type="button"
+      aria-label={playing ? 'Pause animation' : 'Play animation'}
+      onClick={toggle}
+    >
+      <Icon icon={playing ? PauseIcon : PlayIcon} size={16} />
     </button>
   )
 }

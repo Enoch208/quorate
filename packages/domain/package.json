@@ -1,0 +1,6 @@
+{
+  "name": "@quorate/domain",
+  "private": true,
+  "type": "module",
+  "exports": "./booking.ts"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "quorate",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "art": "sh apps/web/art/render.sh",
+    "dev": "pnpm --dir apps/web dev",
+    "build": "pnpm --dir apps/web build",
+    "start": "pnpm --dir apps/web start",
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "pnpm --dir apps/web typecheck",
+    "lint": "biome lint apps/web/app apps/web/components apps/web/next.config.ts packages tests playwright.config.ts",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.62.1"
+  }
+}

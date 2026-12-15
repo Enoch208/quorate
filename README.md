@@ -10,7 +10,18 @@
 
 Quorate combines private price limits, a venue booking and money back for earlier players when the game grows.
 
-## Try it in a minute
+## Try the web demo
+
+Use Node.js 24 and pnpm 10.33.0 from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open [Quorate](http://localhost:5240/), go straight to the [Riverside invitation](http://localhost:5240/demo) or try the [separate paid game](http://localhost:5240/demo/returns). Both games simulate the booking and payments on your device. Refreshing keeps your place in the current tab. **Start over** resets the selected example.
+
+## Try the offline examples
 
 Open the [example page](./examples.html) in any current browser. It runs entirely on your device: no install, account, network connection or test tokens. All amounts are illustrative test CKB.
 
@@ -33,3 +44,17 @@ The first booking needs a funded wallet, which takes longer than a card checkout
 ## Who controls the money?
 
 In the planned testnet setup, our team runs the venue node and the prepared wallets. The venue software checks the group and slot before revealing payment secrets. Fiber enforces the payment conditions. The venue still has to confirm the booking. If money has already moved and the booking fails, repayments are required. Opening, routing and closing channels can carry costs.
+
+## Verify locally
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+The browser tests use the site on port 5240 and start it if needed. The web app uses Next.js, React, Lucide and locally hosted Geist and Inter variable fonts.
+
+## Rebuild the artwork
+
+Run `pnpm art` with a C++17 compiler, pkg-config and libwebp installed. The renderer writes the illustrations, sprite sheets and motion keyframes to `apps/web/public/art` and `apps/web/app/motion.css`. The web app serves the prebuilt files. It does not need a compiler at runtime.

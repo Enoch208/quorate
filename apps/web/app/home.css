@@ -1,0 +1,92 @@
+.campaign {position:relative;--unit:120px;--half:calc(var(--unit)/2);--cycle:15s}
+.stage {height:clamp(640px,100svh - 200px,1024px);display:grid;place-items:center;isolation:isolate;position:relative;overflow:hidden}
+.art {position:absolute;inset:0;z-index:-1;pointer-events:none;box-shadow:inset 1px 0 var(--line),inset -1px 0 var(--line)}
+.orbit {position:absolute;left:-470px;top:-692px;width:940px;height:940px;border:1px solid var(--line);border-radius:50%}
+.left-end,.right-end {position:absolute;top:0;bottom:0;width:var(--unit)}
+.left-end {left:0;border-right:1px solid var(--line)}
+.right-end {right:0;border-left:1px solid var(--line)}
+.left-end::before,.left-end::after,.right-end::after {content:"";position:absolute;right:-3px;bottom:calc(var(--unit) * 2 - 2px);background:#101014;width:4px;height:4px;z-index:2}
+.left-end::before {top:230px}
+.right-end::after {left:-3px}
+.block {position:absolute;left:0;bottom:0;width:var(--unit);height:var(--unit)}
+:where(.right-end) .block {left:-1px}
+.amber {background:var(--amber)}
+.orange {background:var(--orange)}
+.coral {background:var(--coral)}
+.red {background:var(--red)}
+.platform,.slide,.top {bottom:var(--unit)}
+.step {left:var(--unit);width:var(--half);height:var(--half);transform:translateX(200%)}
+:where(.right-end) .lift {left:calc(-2 * var(--unit) - 1px)}
+.west {animation-name:left-base}
+.first {animation-name:left-roll;transform:translateX(100%) rotate(45deg) scale(.70711)}
+.step {animation-name:club-step}
+.east {animation-name:right-rise}
+.slide {animation-name:right-slide}
+.roll {animation-name:right-base;transform:translateX(-100%) rotate(45deg) scale(.70711)}
+.top {animation-name:right-roll;transform:translateY(-100%) rotate(45deg) scale(.70711)}
+.lift {animation-name:clock-lift}
+.art .block,.art .pendant {animation-duration:var(--cycle);animation-delay:calc(-4.05s - var(--travel,0) * 12s);animation-timing-function:cubic-bezier(.68,0,.22,1);animation-iteration-count:infinite}
+.sprite {display:block;position:absolute;bottom:0;width:48px;height:48px;image-rendering:pixelated;background-size:auto 100%;background-repeat:no-repeat;animation:frames 1.44s steps(12,end) infinite}
+.cat {background-image:url(/art/cat.webp);left:50%;translate:-50% 0;bottom:100%;width:56px;height:56px;animation:cat-frames 3s steps(24,end) infinite}
+.club {background-image:url(/art/club.webp);left:calc(100% + 16px)}
+.clock {background-image:url(/art/clock.webp);bottom:100%;left:50%;translate:-50% 0}
+.art .pendant {background:none;left:75%;top:47px;animation-name:pendulum}
+.pendant::after {content:"";display:block;width:100%;height:100%;background:url(/art/pendant.webp) 0 0 / auto 100% no-repeat;animation:frames 3s steps(12,end) infinite}
+@keyframes frames {to{background-position:calc(100% - 48px) 0}}
+@keyframes cat-frames {to{background-position:-1344px 0}}
+#headline {font-size:96px;font-weight:500;line-height:1;letter-spacing:-.055em;text-align:center}
+:where(#headline) span {display:block;white-space:nowrap}
+.flag {position:relative;display:inline-block;width:.8em;height:.8em;background-image:url(/art/flag.webp);vertical-align:-.025em;margin:0 -.08em 0 -.025em;animation:wave 1.45s steps(12,end) infinite}
+@keyframes wave {to{background-position:-9.6em 0}}
+.hero-action {position:absolute;bottom:40px;left:50%;transform:translateX(-50%)}
+.launch {display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 16px/24px var(--display);letter-spacing:-.03em;white-space:nowrap;padding:4px;border:1px solid var(--line);border-radius:12px;transition:background .2s}
+.launch:hover {background:#eeeee9}
+.tile,.forward {display:grid;place-items:center}
+.tile {width:40px;height:40px;background:#07070b;border-radius:9px}
+.tile .crest {margin:2px 0 0 2px}
+.forward {width:24px}
+.marquee {overflow:hidden;border-block:1px solid var(--line);--cell:272px}
+.rail {display:flex;width:max-content;animation:marquee 50s linear infinite}
+.marquee:hover .rail {animation-play-state:paused}
+.rail>div {width:var(--cell);height:calc(var(--cell) - 2px);display:flex;align-items:center;justify-content:center;gap:8px;border-right:1px solid var(--line);color:#111115;font:650 23px/1 var(--display);letter-spacing:-.055em}
+.rail>div span {display:grid;gap:3px}
+.rail small {font:560 11px/1 var(--display);letter-spacing:.075em;text-transform:uppercase}
+.rail .river {font-style:italic;font-weight:760;font-size:26px}
+.rail .date {letter-spacing:-.075em;font-size:30px}
+.rail .format {font:780 34px/1 var(--display);letter-spacing:-.08em;transform:none}
+.rail .format i {font-size:21px}
+.rail .time {font-weight:500;letter-spacing:-.04em}
+.rail .roster-stat {font-size:29px}
+.rail .venue {font-family:Georgia,serif;letter-spacing:-.04em}
+@keyframes marquee {from{transform:translateX(0)}to{transform:translateX(calc(-6 * var(--cell)))}}
+@media(min-width:1024px) and (max-width:1120px) {
+  .launch {font-size:15px}
+}
+@media(max-width:1023px) {
+  .campaign {--unit:60px}
+  #headline {font-size:clamp(34px,10.26vw,40px);line-height:48px;letter-spacing:-.051em;transform:translateY(-16px)}
+  .hero-action {position:static;transform:none;padding:8px;border-top:1px solid var(--line)}
+  .launch {border:none;border-radius:4px;padding:8px}
+  .forward {background:#07070b0d;width:40px;height:40px;border-radius:5px}
+  .right-end {border:none}
+  .right-end::after,.right-end .block:not(.lift) {display:none}
+  .right-end .lift {left:0}
+  .art .pendant {left:max(8%,100% - 384px);animation-name:pendant-mobile}
+  @keyframes pendant-mobile {0%,100% {transform:translateX(0)}45% {transform:translateX(85px)}}
+  .cat {width:48px;height:48px;animation-name:cat-small}
+  @keyframes cat-small {to {background-position:-1152px 0}}
+  .marquee {--cell:160px}
+  .rail>div {font-size:18px;gap:5px}
+  .rail .river,.rail .date,.rail .roster-stat {font-size:21px}
+  .rail svg {max-width:28px}
+  .rail small {font-size:10px}
+}
+@media(max-width:370px) {
+  .campaign {--unit:52px}
+  .left-end::before {top:243px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #headline span {animation:unveil .64s var(--ease) backwards}
+  #headline span+span {animation-delay:.085s}
+  @keyframes unveil {from {opacity:0;translate:0 .22em}to{opacity:1;translate:0 0}}
+}

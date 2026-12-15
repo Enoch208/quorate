@@ -1,0 +1,85 @@
+@keyframes left-base {
+  0% {transform:translate(-100%,0%)}
+  17% {transform:translate(-100%,0%)}
+  23% {transform:translate(0%,0%)}
+  76% {transform:translate(0%,0%)}
+  82% {transform:translate(-100%,0%)}
+  100% {transform:translate(-100%,0%)}
+}
+@keyframes left-roll {
+  0% {transform:translate(0%,0%)}
+  19% {transform:translate(0%,0%)}
+  25% {transform:translate(100%,0%) rotate(45deg) scale(0.70711)}
+  43% {transform:translate(100%,0%) rotate(45deg) scale(0.70711)}
+  48% {transform:translate(100%,0%)}
+  62% {transform:translate(100%,0%)}
+  67% {transform:translate(100%,0%) rotate(45deg) scale(0.70711)}
+  74% {transform:translate(100%,0%) rotate(45deg) scale(0.70711)}
+  80% {transform:translate(0%,0%)}
+  100% {transform:translate(0%,0%)}
+}
+@keyframes club-step {
+  0% {transform:translate(0%,0%)}
+  17% {transform:translate(0%,0%)}
+  23% {transform:translate(200%,0%)}
+  76% {transform:translate(200%,0%)}
+  82% {transform:translate(0%,0%)}
+  100% {transform:translate(0%,0%)}
+}
+@keyframes right-base {
+  0% {transform:translate(0%,0%)}
+  8% {transform:translate(0%,0%)}
+  14% {transform:translate(-100%,0%) rotate(45deg) scale(0.70711)}
+  31% {transform:translate(-100%,0%) rotate(45deg) scale(0.70711)}
+  36% {transform:translate(-100%,0%)}
+  58% {transform:translate(-100%,0%)}
+  63% {transform:translate(-100%,0%) rotate(45deg) scale(0.70711)}
+  86% {transform:translate(-100%,0%) rotate(45deg) scale(0.70711)}
+  92% {transform:translate(0%,0%)}
+  100% {transform:translate(0%,0%)}
+}
+@keyframes right-rise {
+  0% {transform:translate(0%,100%)}
+  8% {transform:translate(0%,100%)}
+  14% {transform:translate(0%,0%)}
+  86% {transform:translate(0%,0%)}
+  92% {transform:translate(0%,100%)}
+  100% {transform:translate(0%,100%)}
+}
+@keyframes right-slide {
+  0% {transform:translate(100%,0%)}
+  8% {transform:translate(100%,0%)}
+  14% {transform:translate(0%,0%)}
+  86% {transform:translate(0%,0%)}
+  92% {transform:translate(100%,0%)}
+  100% {transform:translate(100%,0%)}
+}
+@keyframes right-roll {
+  0% {transform:translate(0%,0%) rotate(45deg) scale(0.70711)}
+  8% {transform:translate(0%,0%) rotate(45deg) scale(0.70711)}
+  14% {transform:translate(0%,-100%) rotate(45deg) scale(0.70711)}
+  32% {transform:translate(0%,-100%) rotate(45deg) scale(0.70711)}
+  37% {transform:translate(0%,-100%) rotate(90deg) scale(1)}
+  54% {transform:translate(0%,-100%) rotate(90deg) scale(1)}
+  60% {transform:translate(0%,-100%) rotate(45deg) scale(0.70711)}
+  86% {transform:translate(0%,-100%) rotate(45deg) scale(0.70711)}
+  92% {transform:translate(0%,0%) rotate(45deg) scale(0.70711)}
+  100% {transform:translate(0%,0%) rotate(45deg) scale(0.70711)}
+}
+@keyframes clock-lift {
+  0% {transform:translate(0%,100%)}
+  27% {transform:translate(0%,100%)}
+  33% {transform:translate(0%,0%)}
+  67% {transform:translate(0%,0%)}
+  73% {transform:translate(0%,100%)}
+  100% {transform:translate(0%,100%)}
+}
+@keyframes pendulum {
+  0% {transform:translate(-100%,0%)}
+  9% {transform:translate(-100%,0%)}
+  32% {transform:translate(-500%,0%)}
+  48% {transform:translate(-500%,0%)}
+  70% {transform:translate(0%,0%)}
+  84% {transform:translate(0%,0%)}
+  100% {transform:translate(-100%,0%)}
+}

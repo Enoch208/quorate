@@ -16,3 +16,5 @@ test-results/
 *.pem
 *.key
 *-keypair.json
+
+next-env.d.ts

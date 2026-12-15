@@ -1,0 +1,51 @@
+.skip {position:fixed;top:0;left:0;padding:12px;transform:translateY(-110%);z-index:20;background:var(--paper)}
+.skip:focus {transform:none}
+.topbar {height:var(--banner);display:flex;white-space:nowrap;position:fixed;inset:0 0 auto;z-index:10;background:var(--paper);border-bottom:1px solid var(--line);font:500 16px/24px var(--display);letter-spacing:-.032em}
+.topbar>.brand {flex:none;justify-content:center;width:120px;border-right:1px solid var(--line)}
+.spacer {flex:1}
+.topbar nav {display:flex}
+:where(.topbar) nav>a,.folder>button,.demo-list summary,.topbar>.mode {display:flex;align-items:center;padding:0 16px;height:48px;border-right:1px solid var(--line)}
+:where(.topbar nav)>a:hover,:where(.topbar) button:hover,:where(.topbar) button[aria-expanded=true],:where(.dropdown,.site-search) a:hover {background:#efeee9}
+.folder,.demo-list {position:relative}
+.topbar .square {flex:none;width:48px;align-items:center;justify-content:center;border-left:1px solid var(--line)}
+.topbar .square:not(.mobile-only) {display:flex}
+.topbar>.mode {border-right:0;border-left:1px solid var(--line)}
+:where(.topbar .folder)>button svg {display:none}
+.demo-list summary {list-style:none;background:#0a0a0c;color:#fff;gap:8px;font:inherit;letter-spacing:inherit;border:0}
+.demo-list summary:hover {background:#28282c}
+.demo-list summary svg {transform:rotate(90deg)}
+.demo-list[open] summary svg {transform:rotate(-90deg)}
+.dropdown {position:absolute;top:100%;min-width:270px;background:var(--paper);border:1px solid var(--line);left:-1px;z-index:1}
+.demo-list .dropdown {right:0;left:auto}
+.dropdown a,.site-search a {padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dropdown a+a,.site-search a+a {border-top:1px solid var(--line)}
+dialog {color:var(--ink);background:var(--paper);padding:0;border:none}
+dialog::backdrop {background:#0e101549}
+.menu {width:100%;height:100dvh;max-height:none;max-width:none;margin:0}
+.menu[open] {display:flex;flex-direction:column}
+.menu .topbar {position:sticky;flex-shrink:0}
+.site-search button {display:grid;place-items:center;width:44px;height:44px;flex-shrink:0}
+.menu nav>a,.menu .folder>button {display:flex;align-items:center;justify-content:space-between;width:100%;font:500 20px/24px var(--display);letter-spacing:-.034em;border-bottom:1px solid var(--line);padding:16px;text-align:left;height:auto}
+.menu .dropdown {position:static;border:none;background:var(--fog)}
+.menu .folder [aria-expanded=true] svg {transform:rotate(90deg)}
+.menu-bottom {border-top:1px solid var(--line);display:grid;gap:16px;margin-top:auto;padding:16px}
+.menu-bottom .pill {justify-content:space-between}
+.site-search {width:min(590px,100% - 32px);max-height:75svh;margin:10svh auto 0;border:1px solid var(--line);border-radius:12px;font:500 16px/1.4 var(--display);letter-spacing:-.02em}
+.site-search form {position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);background:inherit}
+.site-search input {min-width:0;width:100%;font:inherit;color:inherit;background:transparent;border:none;height:44px}
+.site-search p {padding:24px}
+@media(min-width:1024px) and (max-width:1150px) {
+  :where(.topbar) nav>a,.folder>button,.demo-list summary,.topbar>.mode {padding-inline:11px}
+  .topbar {font-size:15px}
+  .topbar>.mode {font-size:12px}
+}
+@media(max-width:1023px) {
+  .topbar nav.desktop-only {display:none}
+  .topbar>.mode {order:-1;justify-content:center;font-size:11.5px;flex:1;border-left:none;padding:0 4px}
+  .topbar>.brand {order:-2}
+  header.topbar .spacer {display:none}
+}
+@media(max-width:379px) {
+  .topbar>.mode {font-size:11px;white-space:normal;text-align:center;max-width:115px;margin:auto;text-wrap:balance}
+  .topbar>.mode i {display:none}
+}

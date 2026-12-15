@@ -1,0 +1,33 @@
+header.topbar::after {content:"";position:absolute;inset:auto 0 -1px;height:2px;pointer-events:none;background:linear-gradient(90deg,var(--amber) 25%,var(--orange) 25% 50%,var(--coral) 50% 75%,var(--red) 75%);transform-origin:left;transform:scaleX(var(--read,0))}
+.stage #headline {translate:0 calc(var(--travel,0)*12vh);scale:calc(1 - var(--travel,0)*.24)}
+.stage .orbit {translate:0 calc(var(--travel,0)*120px)}
+.stage .cat {transform:translateY(calc(-1 * var(--jump,0)*var(--half)))}
+.stage .platform {translate:0 calc(var(--travel,0)*80%)}
+.stage .platform::after {content:"";position:absolute;width:36%;height:4px;background:#ad4317;left:32%;opacity:calc(.56*var(--jump,0));scale:calc(1 - var(--jump,0)*.34) 1}
+.rail {translate:calc(var(--track,0) * var(--cell) * -1.35) 0}
+.trace {stroke-width:2;stroke:var(--amber);stroke-dasharray:.18 1.6;stroke-dashoffset:calc(.18 - var(--draw,1) * 1);opacity:clamp(0,calc((1 - var(--draw,1))*6),1)}
+.threads g:nth-child(5n+2) .trace,.threads g:nth-child(5n+4) .trace {stroke:var(--orange);stroke-dashoffset:calc(.33 - var(--draw,1) * 1.2)}
+.threads g:nth-child(5n+3) .trace {stroke:var(--coral);stroke-dashoffset:calc(.52 - var(--draw,1) * 1.5)}
+:is(.game,.steps)>h2 span {display:inline-block;translate:0 calc((1 - var(--entry,1)) * 32px);clip-path:inset(-20% -5% calc((1 - var(--entry,1))*110% - 20%))}
+:is(.game,.steps)>h2 span:last-child {translate:0 calc((1 - var(--entry,1)) * 56px)}
+.quote>*,.game-actions>*,.chapters article>div:first-child,.questions details summary,.foot-base>*,.foot-links>:where(div)>*,.questions :where(.container>div:first-child)>* {translate:0 calc((1 - var(--entry,1))*26px);opacity:calc(.22 + var(--entry,1)*.78)}
+.tagline>* {transform:translateX(calc((1 - var(--entry,1)) * -10vw));opacity:calc(.24 + var(--entry,1)*.76)}
+.tagline>*:last-child {transform:translateX(calc((1 - var(--entry,1)) * 10vw))}
+.tagline>*:nth-child(2):not(:last-child) {transform:translateY(calc((1 - var(--entry,1))*28px))}
+.chapters .scene {clip-path:inset(0 calc((1 - var(--entry,1))*32%) 0 0)}
+.chapters article:nth-child(even) .scene {clip-path:inset(0 0 0 calc((1 - var(--entry,1))*32%))}
+.foot-base::after {translate:0 calc((1 - var(--entry,1))*100%)}
+.sunset>i:not(.cat) {display:block;height:25%;background:var(--orange);transform:scaleX(var(--sun,1));transform-origin:left}
+.sunset>i:nth-child(2) {background:var(--coral);transform:scaleX(clamp(0,calc(var(--sun,1)*1.2 - .2),1))}
+.sunset>i:nth-child(3) {background:var(--red);transform:scaleX(clamp(0,calc(var(--sun,1)*1.4 - .4),1))}
+.sunset>i:nth-child(4) {background:#b61d28;transform:scaleX(clamp(0,calc(var(--sun,1)*1.6 - .6),1))}
+.sunset .cat {left:calc(8% + var(--sun,1) * 13%);opacity:var(--sun,1)}
+@media(prefers-reduced-motion:no-preference){
+  .quote h3 span {display:inline-block;animation:number-in .45s var(--ease)}
+  @keyframes number-in {from{translate:0 40%;opacity:0;color:var(--coral)} to{translate:0 0;opacity:1}}
+  .kits i[data-occupied=true] {animation:shirt-in .5s var(--ease) backwards}
+  .kits i:nth-child(2n) {animation-delay:70ms}
+  .kits i:nth-child(n+6) {animation-delay:140ms}
+  .kits i:last-child {animation-delay:220ms}
+  @keyframes shirt-in {from {opacity:0;translate:0 -12px}65%{translate:0 3px}to{opacity:1;translate:0 0}}
+}

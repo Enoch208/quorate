@@ -1,0 +1,101 @@
+.dashboard-overview {flex:auto;display:flex;flex-direction:column;gap:clamp(22px,6svh - 22px,42px)}
+.dashboard-summary {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(274px,1fr);gap:var(--column-gap)}
+.highlight-game {
+  display:flex;align-items:flex-start;flex-direction:column;justify-content:center;
+  position:relative;isolation:isolate;overflow:hidden;background:var(--night);color:white;
+  border-radius:20px;min-height:clamp(270px,32svh + 66px,435px);padding:clamp(24px,min(2.65vw,7svh - 24px),44px)
+}
+.highlight-game h2 {font-size:clamp(30px,2.6vw,42px);font-weight:500;line-height:1.08;letter-spacing:-.027em;margin:20px 0 16px;overflow-wrap:anywhere}
+.highlight-game p {display:flex;gap:10px;align-items:center;font-size:clamp(15px,1.2vw,17px);line-height:1.4;color:#f3f5fc}
+.highlight-game p+p {margin-top:8px}
+.highlight-game p span {text-wrap:balance}
+.highlight-game .pill {background:white;color:var(--ink);margin-top:30px;gap:16px;font-size:15px}
+.highlight-game .pill:hover {background:#edf1ff}
+.money,.week-view {border:1px solid var(--line);border-radius:20px}
+.money {padding:clamp(22px,2vw,32px) clamp(20px,2vw,32px) 12px;display:flex;flex-direction:column}
+.money>div,.money dl>div,.week-header {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.money>div>span {font-size:14px;color:var(--muted)}
+.money dl {display:grid;flex:1;gap:3px;padding:13px 0 16px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.money dl>div {min-height:35px;flex-wrap:wrap}
+.money dt {display:flex;gap:11px;align-items:center;color:var(--muted);font-size:15px}
+.money dd {font:510 17px/1.4 'Inter Variable',var(--type);letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.money .text-link {align-self:flex-start}
+.week,.week-view {display:flex;flex-direction:column;flex:auto}
+.week-view .game-rows {margin-block:auto}
+.week-view {margin-top:clamp(6px,3svh - 16px,14px);padding:clamp(8px,6svh - 40px,24px) clamp(18px,2vw,34px) 0}
+.week-header {gap:2px}
+.week-header h3 {margin-right:auto;font-size:18px}
+.week-header .today {font-size:14px;min-height:44px;padding:0 14px;border-radius:22px;color:var(--muted);font-weight:500}
+.week-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:clamp(4px,6svh - 43px,20px) 0 clamp(10px,5svh - 27px,26px);border-bottom:1px solid var(--line)}
+.week-days button {
+  position:relative;display:flex;align-items:center;flex-direction:column;gap:6px;
+  color:var(--muted);font-size:14px;border-radius:12px;padding:7px 0 15px
+}
+.week-days button strong {display:grid;place-items:center;font:500 18px/1 'Inter Variable',var(--type);letter-spacing:-.035em;width:37px;height:37px;border-radius:50%;color:var(--ink)}
+.week-days button:hover {background:var(--paper)}
+.week-days button[aria-current=date] strong {color:white;background:var(--blue)}
+.week-days button[aria-pressed=true] {background:#edf2ff;color:#284cbc}
+.week-days button[data-event=true]::after {content:"";width:5px;height:5px;position:absolute;bottom:5px;background:var(--blue);border-radius:50%}
+.no-fixtures {flex:auto;min-height:76px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:15px}
+.no-fixtures svg {width:26px;height:26px}
+@media(min-width:1280px) {
+  .money dt,.no-fixtures {font-size:16px}
+  .money dd {font-size:19px}
+  .week-days button {font-size:15px}
+  .week-days button strong {width:40px;height:40px;font-size:19px}
+}
+@media(min-width:1440px) and (min-height:960px) {
+  .highlight-game h2 {margin:24px 0 22px}
+  .highlight-game p+p {margin-top:12px}
+  .highlight-game .pill {margin-top:36px;min-height:48px;font-size:16px}
+  .money {padding-bottom:20px}
+  .money dl {margin-bottom:12px}
+  .money dt {font-size:17px;gap:14px}
+  .money dd {font-size:20px}
+  .week-days button strong {width:44px;height:44px;font-size:20px}
+}
+@media(min-width:901px) and (max-width:1100px),(max-width:800px) {
+  .highlight-game {padding:22px}
+  .highlight-game h2 {font-size:28px}
+  .money h2 {font-size:20px}
+}
+@media(max-width:705px) {
+  .dashboard-overview {gap:20px}
+  .dashboard-summary {grid-template-columns:minmax(0,1fr)}
+  .highlight-game {min-height:258px}
+  .highlight-game .pill {margin-top:24px}
+  .highlight-game h2 {margin:15px 0}
+  .money {padding:20px;position:relative}
+  .money>div {justify-content:flex-start}
+  .money dl {padding:16px 0 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border-top:1px solid var(--line);border-bottom:none;margin:16px 0 0}
+  .money dl>div {display:grid;grid-template-rows:1fr auto;gap:4px}
+  .money dt {font-size:14px;gap:8px}
+  .money dd {font-size:21px}
+  .money .text-link {position:absolute;right:18px;top:11px;gap:4px;font-size:14px}
+  .money .text-link span {display:none}
+  .money .text-link div {text-transform:capitalize}
+  .week-view {padding:10px 10px 0;margin-top:7px}
+  .week-header h3 {padding-left:7px;font-size:16px}
+  .week-days {padding:8px 0 12px}
+  .week-days button {font-size:13px}
+  .week-days button strong {font-size:16px;width:32px;height:32px}
+  .no-fixtures {min-height:74px;font-size:14px;gap:8px}
+  .no-fixtures svg {width:22px;height:22px}
+}
+@media(max-width:380px) {
+  .money {padding-inline:14px}
+  .money>div>span {font-size:12px}
+  .money .text-link {right:12px}
+  .week-view {padding-inline:4px}
+  .week-header .today {padding-inline:6px}
+  .highlight-game {padding:20px 16px}
+  .highlight-game p {font-size:14px;gap:7px}
+}
+@media(max-width:358px) {
+  .money dl {column-gap:8px}
+  .money dt {font-size:13px;gap:6px}
+  .money .text-link {font-size:0;width:44px;justify-content:center}
+  .highlight-game h2 {font-size:25px}
+  .week-header h3 {font-size:15px;padding-left:4px}
+  .week-header .today {padding-inline:4px}
+}

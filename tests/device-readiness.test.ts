@@ -9,7 +9,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { test, type TestContext } from 'node:test'
 import { deviceDecisions } from '../apps/web/server/device/decisions.ts'
 import { deviceStatus } from '../apps/web/server/device/provision.ts'
-import { scopeFor } from '../apps/web/server/device/records.ts'
+import { scopeFor, validPairingCode } from '../apps/web/server/device/records.ts'
+import { watchPairing } from '../apps/web/server/device/renew.ts'
 import { testnetChain } from '../apps/web/server/fiber/rpc.ts'
 import type { Attempt } from '../apps/web/server/payments/journal.ts'
 import { profile } from './wallet-fixture.ts'
@@ -20,19 +21,19 @@ const game = 'ba'.repeat(24)
 const hash = `0x${'cd'.repeat(32)}`
 const privateFile = (path: string, text: string) => writeFileSync(path, text, { mode: 0o600 })
 
-function setup(t: TestContext) {
+function setup(t: TestContext, gatewayPort = 18640) {
   const folder = mkdtempSync(join(realpathSync(tmpdir()), 'quorate-device-'))
   const file = join(folder, 'device.json')
   const config = {
     origin: 'https://test.invalid:8491',
     phoneOrigin: 'https://test.invalid:8492',
-    gatewayPort: 18640,
+    gatewayPort,
     token: 'ab'.repeat(32),
     code: 'cd'.repeat(16),
     pairUntil: Date.now() + 100_000,
     venue: { url: 'http://127.0.0.1:18641', key: createECDH('secp256k1').generateKeys('hex', 'compressed') },
   }
-  const P10 = { key, url: 'http://127.0.0.1:18640', token: config.token }
+  const P10 = { key, url: `http://127.0.0.1:${gatewayPort}`, token: config.token }
   const p = {
     ...profile(),
     device: true,
@@ -138,8 +139,7 @@ test('status CLI requires testnet opt-in and keeps onboarding output private', t
   })
 })
 
-test('renew replaces only an expired unused code while the loopback gateway is stopped', async t => {
-  const { file, config, db } = setup(t)
+async function loopbackGateway(t: TestContext) {
   const server = createServer()
   t.after(() => {
     if (server.listening) server.close()
@@ -150,7 +150,13 @@ test('renew replaces only an expired unused code while the loopback gateway is s
   })
   const address = server.address()
   assert(address && typeof address === 'object')
-  const expired = { ...config, pairUntil: Date.now() - 1, gatewayPort: address.port, extra: { preserved: true } }
+  return { server, gatewayPort: address.port }
+}
+
+test('renew replaces only an expired unused code while the loopback gateway is stopped', async t => {
+  const { file, config, db } = setup(t)
+  const { server, gatewayPort } = await loopbackGateway(t)
+  const expired = { ...config, pairUntil: Date.now() - 1, gatewayPort, extra: { preserved: true } }
   const original = JSON.stringify(expired)
   privateFile(file, original)
   const run = (flags: string[] = ['--apply'], optIn = '1') =>
@@ -205,6 +211,64 @@ test('renew replaces only an expired unused code while the loopback gateway is s
     assert(!(result.stdout + result.stderr).includes(value))
   assert.equal((await deviceStatus(file)).stage, 'awaiting-pairing')
   blocked()
+})
+
+function autoRenewal(t: TestContext) {
+  const env = process.env
+  process.env = { ...env, QUORATE_RENEW_UNUSED_PAIRING: '1', QUORATE_ENABLE_TESTNET: '1' }
+  t.after(() => { process.env = env })
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() })
+}
+
+test('a private listener renews an unused grant on startup and expiry, then stops before sponsorship', async t => {
+  const { server, gatewayPort } = await loopbackGateway(t)
+  const { file, config, db, pair } = setup(t, gatewayPort)
+  autoRenewal(t)
+  const lifetime = 12 * 60 * 60 * 1000
+  const grant = { ...config, gatewayPort, pairUntil: Date.now() - 1 }
+  privateFile(file, JSON.stringify(grant))
+  delete process.env.QUORATE_RENEW_UNUSED_PAIRING
+  watchPairing(file, grant, db, server)
+  assert.equal(grant.code, config.code)
+  assert(!validPairingCode(grant, config.code))
+  process.env.QUORATE_RENEW_UNUSED_PAIRING = '1'
+  const stop = watchPairing(file, grant, db, server)
+  t.after(stop)
+  const first = grant.code
+  assert(!validPairingCode(grant, config.code))
+  assert(validPairingCode(grant, first))
+  assert.equal(grant.pairUntil, Date.now() + lifetime)
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), grant)
+  t.mock.timers.tick(lifetime - 1)
+  assert.equal(grant.code, first)
+  t.mock.timers.tick(1)
+  assert(!validPairingCode(grant, first))
+  assert(validPairingCode(grant, grant.code))
+  const paired = readFileSync(file, 'utf8')
+  assert.deepEqual(JSON.parse(paired), grant)
+  db.exec("UPDATE binding SET auth='claimed'")
+  t.mock.timers.tick(lifetime)
+  assert.equal(readFileSync(file, 'utf8'), paired)
+  assert.equal((await deviceStatus(file)).stage, 'registering')
+  pair()
+  db.exec('UPDATE onboarding SET funded=1')
+  watchPairing(file, grant, db, server)
+  t.mock.timers.tick(lifetime * 2)
+  assert.equal((await deviceStatus(file)).stage, 'funded')
+  assert.equal(readFileSync(file, 'utf8'), paired)
+})
+
+test('a renewal cannot overwrite a changed private configuration or run on a different listener', async t => {
+  const { file, config, db } = setup(t)
+  const { server, gatewayPort } = await loopbackGateway(t)
+  autoRenewal(t)
+  const grant = { ...config, gatewayPort, pairUntil: Date.now() - 1 }
+  const changed = JSON.stringify({ ...grant, code: 'ff'.repeat(16) })
+  privateFile(file, changed)
+  assert.throws(() => watchPairing(file, { ...grant, gatewayPort: gatewayPort + 1 }, db, server), /DEVICE_GATEWAY_CHANGED/)
+  assert.throws(() => watchPairing(file, grant, db, server), /DEVICE_CONFIG_CHANGED/)
+  assert.equal(readFileSync(file, 'utf8'), changed)
+  assert.equal(grant.code, config.code)
 })
 
 test('readiness requires both channel directions and the original acceptance record without sending funds', async t => {

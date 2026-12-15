@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { check, endpoint, hash, type NodeConfig, testnetChain } from '../fiber/rpc.ts'
 import { ownerOnly } from '../signer/config.ts'
-import { digest } from '../signer/request.ts'
+import { digest, match } from '../signer/request.ts'
 
 type Settings = {
   origin: string
@@ -18,6 +18,10 @@ export function pairingOpen(config: Pick<Settings, 'pairUntil'>) {
   const { pairUntil } = config
   check(pairUntil === undefined || Number.isSafeInteger(pairUntil), 'DEVICE_PAIRING_EXPIRY')
   return pairUntil === undefined || pairUntil > Date.now()
+}
+
+export function validPairingCode(config: Pick<Settings, 'code' | 'pairUntil'>, code: unknown) {
+  return typeof code === 'string' && pairingOpen(config) && match(code, config.code)
 }
 
 export const scopeFor = (config: Pick<Settings, 'origin' | 'venue' | 'token'>) =>

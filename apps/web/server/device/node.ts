@@ -23,7 +23,7 @@ function openVault() {
   })
 }
 
-async function credentials(create: boolean) {
+async function credentials(code?: string) {
   const db = await openVault()
   try {
     const stored = await new Promise<Credentials | undefined>((resolve, reject) => {
@@ -32,7 +32,7 @@ async function credentials(create: boolean) {
       read.onerror = () => reject(read.error)
     })
     if (stored) return stored
-    ensure(create && (await post<{ available: boolean }>('/available', {})).available)
+    ensure(code && (await post<{ available: boolean }>('/available', { code })).available)
     const sdk = '/sdk.js'
     const { randomSecretKey } = await import(sdk) as typeof import('@nervosnetwork/fiber-js')
     const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
@@ -55,9 +55,9 @@ async function credentials(create: boolean) {
 }
 
 export async function start(code?: string) {
-  await credentials(Boolean(code))
+  await credentials(code)
   // Require a successful readback of the non-extractable key before pairing.
-  const { key, iv, data, auth } = await credentials(false)
+  const { key, iv, data, auth } = await credentials()
   const session = await post<Session>('/session', { auth, code })
   const { peer, venue, chain, pinned } = session
   ensure(chain === '0x10639e0895502b5688a6be8cf69460d76541bfa4821629d86d62ba0aae3f9606')

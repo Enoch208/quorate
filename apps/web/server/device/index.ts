@@ -1,17 +1,19 @@
 import { createHash } from 'node:crypto'
+import { once } from 'node:events'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:https'
 import { stripTypeScriptTypes } from 'node:module'
-import { connect } from 'node:net'
+import { connect, isIPv4 } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import { WebSocketServer } from 'ws'
 import { localPeer } from '../fiber/channels.ts'
 import { check, endpoint, type NodeConfig, record, testnetChain } from '../fiber/rpc.ts'
 import { body, limitRequests } from '../phone/proxy.ts'
 import { ownerOnly } from '../signer/config.ts'
-import { digest, isPublicOrigin, match, unpack } from '../signer/request.ts'
+import { digest, isPublicOrigin, unpack } from '../signer/request.ts'
 import { bridge, gateway } from './bridge.ts'
-import { pairingOpen, scopeFor } from './records.ts'
+import { pairingOpen, scopeFor, validPairingCode } from './records.ts'
+import { watchPairing } from './renew.ts'
 import { readInvoice, payable } from '../fiber/invoice.ts'
 
 type Config = {
@@ -28,9 +30,10 @@ async function start(path: string) {
   const cfg: Config = JSON.parse(readFileSync(path, 'utf8'))
   const { origin, bind, token, venue, peerPort, gatewayPort } = cfg
   check(isPublicOrigin(origin) && valid(token) && /^[a-f0-9]{32}$/.test(cfg.code))
-  check(/^100\.(?:6[4-9]|[789][0-9]|1[01][0-9]|12[0-7])\.\d+\.\d+$/.test(bind))
+  check(isIPv4(bind) && /^100\.(?:6[4-9]|[789][0-9]|1[01][0-9]|12[0-7])\./.test(bind))
   ownerOnly(cfg.key)
   const { host, hostname, port } = new URL(origin)
+  check(Number(port) > 0 && Number.isInteger(gatewayPort) && gatewayPort > 0 && gatewayPort <= 65535)
   if (cfg.phoneOrigin) check(isPublicOrigin(cfg.phoneOrigin) && new URL(cfg.phoneOrigin).hostname === hostname && cfg.phoneOrigin !== origin)
   const receiver = endpoint(venue)
   await receiver.verify()
@@ -46,15 +49,17 @@ async function start(path: string) {
     assets.set(`/${name}.js`, ['text/javascript', stripTypeScriptTypes(file(`${name}.ts`).toString())])
   }
   const dbPath = `${path}.sqlite`
-  writeFileSync(dbPath, '', { flag: 'a', mode: 0o600 })
+  // Never initialise missing records as evidence of an unused expired grant.
+  const resumeOnly = process.env.QUORATE_RENEW_UNUSED_PAIRING === '1' && !pairingOpen(cfg)
+  if (!resumeOnly) writeFileSync(dbPath, '', { flag: 'a', mode: 0o600 })
   ownerOnly(dbPath)
   const db = new DatabaseSync(dbPath)
-  db.exec(`CREATE TABLE IF NOT EXISTS binding(id INTEGER PRIMARY KEY, scope TEXT, auth TEXT, pubkey TEXT, funding TEXT);
+  if (!resumeOnly) db.exec(`CREATE TABLE IF NOT EXISTS binding(id INTEGER PRIMARY KEY, scope TEXT, auth TEXT, pubkey TEXT, funding TEXT);
     CREATE TABLE IF NOT EXISTS onboarding(id INTEGER PRIMARY KEY CHECK(id=1), funded INTEGER DEFAULT 0, invitation TEXT);
     INSERT OR IGNORE INTO onboarding(id) VALUES(1);
     CREATE TABLE IF NOT EXISTS decisions(hash TEXT PRIMARY KEY, decision TEXT, game TEXT, amount TEXT, recorded INTEGER)`)
   const scope = scopeFor(cfg)
-  db.prepare('INSERT OR IGNORE INTO binding(id,scope) VALUES(1,?)').run(scope)
+  if (!resumeOnly) db.prepare('INSERT OR IGNORE INTO binding(id,scope) VALUES(1,?)').run(scope)
   const binding = () => db.prepare('SELECT * FROM binding WHERE id=1').get()
   check(binding()?.scope === scope)
   const prefix = `__Host-device-${port}=`
@@ -83,16 +88,17 @@ async function start(path: string) {
       limit(req.socket.remoteAddress ?? '', 60)
       const input = record(JSON.parse(await body(req, origin, 65536)))
       const json = (value: unknown) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(value))
-      const available = () => !binding()?.auth && pairingOpen(cfg)
+      const available = () => binding()?.auth === null && validPairingCode(cfg, input.code)
       if (req.url === '/available') return json({ available: available() })
       if (req.url === '/session') {
-        const { auth, code } = input
+        const { auth } = input
         check(valid(auth))
         if (!binding()?.auth) {
-          check(typeof code === 'string' && match(code, cfg.code) && available())
+          check(available())
           db.prepare('UPDATE binding SET auth=? WHERE id=1 AND auth IS NULL').run(digest(auth))
         }
         check(binding()?.auth === digest(auth))
+        stopRenewal()
         res.setHeader('Set-Cookie', `${prefix}${auth}; Secure; HttpOnly; Path=/; SameSite=Strict; Max-Age=43200`)
         return json({ peer, venue: venue.key, chain: testnetChain, pinned: binding()?.pubkey })
       }
@@ -151,8 +157,19 @@ async function start(path: string) {
     if (head.length) upstream.write(head)
     socket.pipe(upstream).pipe(socket)
   })
-  gateway(link, db, token).listen(gatewayPort, '127.0.0.1')
-  tls.listen(Number(port), bind, () => process.stdout.write('Private browser wallet ready.\n'))
+  const local = gateway(link, db, token).listen(gatewayPort, '127.0.0.1')
+  await once(local, 'listening')
+  let stopRenewal: () => void
+  try {
+    stopRenewal = watchPairing(path, cfg, db, local)
+    tls.listen(Number(port), bind)
+    await once(tls, 'listening')
+    process.stdout.write('Private browser wallet ready.\n')
+  } catch (error) {
+    local.close()
+    db.close()
+    throw error
+  }
 }
 
 start(process.argv[2]).catch(() => { process.stderr.write('Check browser wallet settings.\n'); process.exitCode = 1 })

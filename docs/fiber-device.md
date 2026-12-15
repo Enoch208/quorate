@@ -6,12 +6,12 @@ The [Mac signer](fiber-testnet.md#phone-invitations) uses a different profile. I
 
 ## Run a practice booking
 
-1. Keep the laptop awake and both devices connected to the same private network. Scan the single-use pairing QR in a regular browser. Choose **Create device wallet**. Stay in that browser for the entire run.
+1. Keep the host running and connect the phone to the same private network. Scan the current single-use pairing QR in a regular browser. Choose **Create device wallet**. Stay in that browser for the entire run.
 2. Wait for funding and select **Open channel**. The channel uses 300 test CKB, including a 100 test CKB reserve. The signer pays a separate opening transaction fee. Wait for **Ready** and check the 200.00 available balance. The venue contributes 150, including its own reserve.
-3. On the laptop sign in to the practice desk with its local practice code. Open the empty game after the practice calendar hold. As P01, choose **Review nine practice players**. Review seven limits of 9.00 and two of 7.20. Check the authorisation box only if entitled to operate those test wallets. Approving puts up to 77.40 test CKB on hold.
+3. Sign in to the practice desk with its local practice code. Open the empty game after the practice calendar hold. As P01, choose **Review nine practice players**. Review seven limits of 9.00 and two of 7.20. Check the authorisation box only if entitled to operate those test wallets. Approving puts up to 77.40 test CKB on hold.
 4. On the phone select **Open practice invitation**, enter the player access code and refresh. Choose 7.20, review the hold and open the wallet request. If a second tab says the wallet is already open, switch back to the original wallet tab. The second tab only forwards the request. Check the venue, time, amount, limit and fee. Approve or decline. A higher limit can require separate approvals for 0.80 and 1.00.
-5. Keep the wallet available. On the laptop wait for ten verified players, close joining as P01, switch to V and confirm the reservation after the 72.00 collection verifies. The 12.60 of unused holds is released. A pass becomes available after confirmation.
-6. To test a refund, cancel the confirmed practice booking as V. On the phone claim 7.20, then bring the wallet to the foreground. Return to the receipt and refresh. Check that **Received** is backed by both wallets. Use the Mac role switcher to claim each prepared player's return.
+5. Keep the wallet available. On the practice desk wait for ten verified players, close joining as P01, switch to V and confirm the reservation after the 72.00 collection verifies. The 12.60 of unused holds is released. A pass becomes available after confirmation.
+6. To test a refund, cancel the confirmed practice booking as V. On the phone claim 7.20, then bring the wallet to the foreground. Return to the receipt and refresh. Check that **Received** is backed by both wallets. Use the practice desk role switcher to claim each prepared player's return.
 7. To test a replacement before cancelling, request a replacement from a paid place. Switch to P11 to join the queue and accept the exact amount. Confirm as V. Check that the original pass is invalid and the new holder can check in. The original holder claims the replacement refund. A later venue cancellation refunds the current holder once.
 
 To compare the nine-player outcome, close joining before P10 joins. The 23 holds should release without a debit. Allow all transfers to finish before using another practice slot.
@@ -38,6 +38,22 @@ The device configuration needs an HTTPS `origin` with an explicit port, a distin
 5. Start a worker and a loopback web process per profile. Run `pnpm fiber:phone "$PHONE_FILE"` with the invitation TLS settings, `webPort` and the profile paths. Device profiles omit the Mac signer port. Keep the wallet online for initial admission. An isolated preview uses `QUORATE_STAGE=1` at build and start.
 6. For the practice-wallet shortcut, publish and lease the practice slot, then run `pnpm fiber:device-setup invite "$DEVICE_FILE" "$PRACTICE_FILE" "$GAME_ID"`. Other games use **Copy phone link** on the captain or venue desk. Never include role codes in a shared link.
 7. With the original wallet connected and a completed run, set `QUORATE_FIBER_CONFIG` to its private profile and run `pnpm fiber:device-audit`. This read-only check compares original payment hashes against payer and recipient, verifies ledger postings and checks direct channel balances. It fails closed when a wallet is unavailable or a transfer remains open.
+
+### Run on a private Linux host
+
+Use a dedicated service account, Node 24 and a persistent private directory for the device configuration, SQLite journal and channel records. Give the wallet an explicit HTTPS port such as 8491 and the invitation a separate port such as 8492 on the same Tailscale hostname. Use a certificate for that hostname and the host's Tailscale IPv4 address for `bind`. The wallet serves TLS and WebSockets directly. Keep the venue RPC, native peer, device gateway, operator desk and database on loopback.
+
+The wallet origin includes the port. Changing the hostname or port strands the browser's stored identity. Use a fresh device profile for a new origin and preserve any original profile and server needed to settle outstanding payments or refunds.
+
+For an unattended host, initialise the unused profile with a future `pairUntil` in Unix milliseconds. Start the device service after the private network and venue node are available.
+
+```sh
+QUORATE_ENABLE_TESTNET=1 QUORATE_RENEW_UNUSED_PAIRING=1 pnpm fiber:device "$DEVICE_FILE"
+```
+
+With this opt-in, the running service replaces an expired unused code with a new 12-hour code on startup and at each expiry. It verifies the existing journal, configuration and channel records under the same checks as manual renewal. A missing journal on an expired profile blocks startup. The first successful pairing stops renewal immediately, before registration and funding. Reopening an already paired browser works after the original expiry.
+
+Only the operator's private control should read the current pairing link from the device configuration. Reload it when a QR expires and suppress it as soon as the wallet is claimed. Keep codes and links out of service logs, public routes and game invitations. This setting covers the login code only. The testnet grant, channel acceptance, player approval and venue confirmation have their own checks.
 
 ### Check a phone run
 

@@ -11,7 +11,9 @@
     "test": "node --test tests/*.test.ts",
     "typecheck": "pnpm --dir apps/web typecheck",
     "lint": "biome lint apps/web/app apps/web/components apps/web/lib apps/web/server apps/web/art/film.mjs apps/web/next.config.ts packages tests playwright.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "fiber:setup": "node apps/web/server/payments/setup.ts",
+    "fiber:channel": "node apps/web/server/fiber/channels.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

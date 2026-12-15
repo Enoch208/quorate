@@ -1,0 +1,167 @@
+import { type ChildProcess, spawn } from 'node:child_process'
+import { createCipheriv, createECDH, createHash, createHmac, randomBytes, scryptSync } from 'node:crypto'
+import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+
+const tools = fileURLToPath(new URL('../../.data/fiber-tools/', import.meta.url))
+const executable = join(tools, 'fnn')
+const template = join(tools, 'config/testnet/config.yml')
+const binarySha = 'ada8631c5d70371e37c9cba5cabd57ed06e42e66de5c2880fc6abe27d1fb29f6'
+const configSha = '900c814da59fd7b8a8966453297ef9f33cc4f75dc8b3ff56065b5a59a9a27cdc'
+const exclusive = { mode: 0o600, flag: 'wx' }
+const children = new Set<ChildProcess>()
+let stopping = false
+
+function check(path: string, directory = false) {
+  const stat = lstatSync(path)
+  if ((directory ? !stat.isDirectory() : !stat.isFile() || stat.nlink !== 1) ||
+    (stat.mode & 0o077) || stat.uid !== process.getuid?.()) {
+    throw new Error('Expected private, locally owned node files.')
+  }
+}
+
+function verified(path: string, expected: string) {
+  const bytes = readFileSync(path)
+  if (createHash('sha256').update(bytes).digest('hex') !== expected) throw new Error('Unexpected FNN distribution.')
+  return bytes
+}
+
+function configuration(text: string, rpc: number) {
+  return text
+    .replace('/ip4/0.0.0.0/tcp/8228', `/ip4/127.0.0.1/tcp/${rpc + 1}`)
+    .replace('127.0.0.1:8227', `127.0.0.1:${rpc}`)
+    .replace(/ {2}bootnode_addrs:[\s\S]*? {2}chain: testnet/, [
+      '  bootnode_addrs: []', '  announce_listening_addr: false', '  store_sync_writes: true',
+      '  auto_accept_channel_ckb_funding_amount: 0', '  chain: testnet',
+    ].join('\n'))
+    .replace('\nrpc:\n', '\nrpc:\n  cors_enabled: false\n')
+}
+
+function privateScalar() {
+  const key = createECDH('secp256k1')
+  key.generateKeys()
+  const scalar = key.getPrivateKey()
+  const bytes = Buffer.alloc(32)
+  scalar.copy(bytes, 32 - scalar.length)
+  scalar.fill(0)
+  return bytes
+}
+
+function encryptedWallet(password: string) {
+  const salt = randomBytes(16)
+  const iv = randomBytes(12)
+  const key = scryptSync(password, salt, 32, { N: 131072, r: 8, p: 1, maxmem: 256 * 1024 * 1024 })
+  const secret = privateScalar()
+  try {
+    const cipher = createCipheriv('aes-256-gcm', key, iv)
+    return Buffer.concat([Buffer.of(0), salt, iv, cipher.update(secret), cipher.final(), cipher.getAuthTag()])
+  } finally {
+    key.fill(0)
+    secret.fill(0)
+  }
+}
+
+function prepare(path: string, config: string, password: string, restart: boolean) {
+  const ckb = join(path, 'ckb')
+  const fiber = join(path, 'fiber')
+  const file = join(path, 'config.yml')
+  if (restart) {
+    for (const dir of [path, ckb, fiber]) check(dir, true)
+    for (const key of [file, join(ckb, 'key'), join(fiber, 'sk')]) check(key)
+    if (readFileSync(file, 'utf8') !== config) throw new Error('Node configuration changed.')
+    return
+  }
+  for (const dir of [path, ckb, fiber]) mkdirSync(dir, { mode: 0o700 })
+  writeFileSync(file, config, exclusive)
+  writeFileSync(join(ckb, 'key'), encryptedWallet(password), exclusive)
+  const identity = privateScalar()
+  try {
+    writeFileSync(join(fiber, 'sk'), identity, { mode: 0o400, flag: 'wx' })
+  } finally {
+    identity.fill(0)
+  }
+}
+
+function stop(failure = false) {
+  if (stopping) return
+  stopping = true
+  if (failure) {
+    process.exitCode = 1
+    process.stderr.write('Testnet startup failed. Check the private directory, password, ports and node logs.\n')
+  }
+  for (const child of children) child.kill('SIGTERM')
+}
+
+function start(path: string, password: string) {
+  const log = openSync(join(path, 'fnn.log'), constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600)
+  try {
+    check(join(path, 'fnn.log'))
+    const child = spawn(executable, ['-c', join(path, 'config.yml'), '-d', path], {
+      cwd: path,
+      env: { NODE_ENV: process.env.NODE_ENV, HOME: path, FIBER_SECRET_KEY_PASSWORD: password, RUST_LOG: 'warn', TOKIO_WORKER_THREADS: '2' },
+      stdio: ['ignore', log, log],
+    })
+    children.add(child)
+    child.on('error', () => stop(true))
+    child.on('close', () => {
+      children.delete(child)
+      stop(true)
+    })
+  } finally {
+    closeSync(log)
+  }
+}
+
+function main() {
+  process.umask(0o077)
+  const { values } = parseArgs({ options: {
+    directory: { type: 'string' }, profile: { type: 'string' },
+    'rpc-public-key': { type: 'string' },
+    'base-port': { type: 'string', default: '18000' }, restart: { type: 'boolean', default: false },
+  } })
+  const { directory, profile, restart } = values
+  const base = Number(values['base-port'])
+  const publicKey = values['rpc-public-key']
+  const signer = profile === 'signer'
+  if (!directory || !isAbsolute(directory) || (!signer && profile !== 'pair' && profile !== 'full') ||
+    (signer ? !/^ed25519\/[0-9a-f]{64}$/.test(publicKey ?? '') : publicKey !== undefined) ||
+    !Number.isInteger(base) || base < 1024 || base > 65514 || process.stdin.isTTY) {
+    throw new Error('Choose a profile, private directory, base port and noninteractive password input.')
+  }
+  verified(executable, binarySha)
+  const yaml = verified(template, configSha).toString()
+  const secret = readFileSync(0, 'utf8').trim()
+  if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error('Expected 32 random bytes encoded as lowercase hex.')
+  const manifest = join(directory, 'testnet.json')
+  const sign = (data: string) => createHmac('sha256', Buffer.from(secret, 'hex')).update(data).digest('hex')
+  if (restart) {
+    check(directory, true)
+    check(manifest)
+  } else mkdirSync(directory, { mode: 0o700 })
+  const salt = restart ? JSON.parse(readFileSync(manifest, 'utf8')).salt : randomBytes(32).toString('hex')
+  if (typeof salt !== 'string' || !/^[a-f0-9]{64}$/.test(salt)) throw new Error('Invalid testnet manifest.')
+  const tag = sign(JSON.stringify([profile, base, salt, binarySha, ...(signer ? [publicKey] : [])]))
+  const record = JSON.stringify({ profile, base, salt, tag })
+  if (restart && readFileSync(manifest, 'utf8') !== record) throw new Error('Unexpected testnet profile.')
+  const nodes = Array.from({ length: signer ? 1 : profile === 'pair' ? 2 : 11 }, (_, i) => {
+    const actor = signer ? 'P10' : i ? `P${String(i).padStart(2, '0')}` : 'V'
+    const password = sign(`fnn/${salt}/${actor}`)
+    const path = join(directory, actor)
+    const config = configuration(yaml, base + 2 * i)
+    prepare(path, signer ? config.replace('\nrpc:\n', `\nrpc:\n  biscuit_public_key: "${publicKey}"\n`) : config, password, restart)
+    return { path, password }
+  })
+  if (!restart) writeFileSync(manifest, record, exclusive)
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop())
+  for (const node of nodes) start(node.path, node.password)
+}
+
+if (import.meta.main) {
+  try {
+    main()
+  } catch {
+    stop(true)
+  }
+}

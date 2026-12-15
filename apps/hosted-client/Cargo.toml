@@ -1,0 +1,25 @@
+[package]
+name = "quorate-hosted-client"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+fiber-lsp-sdk = { path = "fiber/crates/fiber-lsp-sdk", version = "=0.1.0" }
+fiber-types = { path = "fiber/crates/fiber-types", version = "=0.11.0-rc2", features = ["watchtower"] }
+fiber-json-types = { path = "fiber/crates/fiber-json-types", version = "=0.11.0-rc2", features = ["conversion", "watchtower"] }
+aes-gcm = "0.10"
+anyhow = "1"
+async-trait = "0.1"
+ckb-jsonrpc-types = "1"
+ckb-types = "1"
+getrandom = "0.3"
+hex = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+rustix = { version = "1.1", features = ["process", "fs"] }
+secp256k1 = { version = "0.30", features = ["global-context"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+zeroize = "1"

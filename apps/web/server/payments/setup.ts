@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { createCipheriv, createECDH, createHash, createHmac, randomBytes, scryptSync } from 'node:crypto'
 import { accessSync, closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
@@ -149,7 +150,23 @@ export function manifestRecord(
   return JSON.stringify({ profile, base, salt, tag })
 }
 
-function main() {
+// Native key decryption uses a large temporary memory allocation. Avoid
+// overlapping eleven allocations on a shared Linux host during recovery.
+async function waitForNode(port: number) {
+  const { localInfo } = await import('../fiber/rpc.ts')
+  const until = Date.now() + 90_000
+  while (!stopping && Date.now() < until) {
+    try {
+      await localInfo(`http://127.0.0.1:${port}`)
+      return
+    } catch {
+      await wait(350)
+    }
+  }
+  if (!stopping) throw new Error('Node startup timed out.')
+}
+
+async function main() {
   process.umask(0o077)
   const { values } = parseArgs({ options: {
     directory: { type: 'string' }, profile: { type: 'string' },
@@ -195,12 +212,16 @@ function main() {
   }
   if (!restart) writeFileSync(manifest, record, exclusive)
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop())
-  for (const node of nodes) start(node.path, node.password)
+  for (const [i, node] of nodes.entries()) {
+    if (stopping) return
+    start(node.path, node.password)
+    if (process.platform === 'linux' && profile === 'full') await waitForNode(base + i * 2)
+  }
 }
 
 if (import.meta.main) {
   try {
-    main()
+    await main()
   } catch {
     stop(true)
   }

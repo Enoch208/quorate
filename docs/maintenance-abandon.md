@@ -23,4 +23,6 @@ SIGINT and SIGTERM pause the driver between steps. Keep the payment worker runni
 
 ## Offline evidence
 
+Run `pnpm exec playwright test tests/maintenance-idle.spec.ts` with Chromium installed. The browser clock advances in 48 one-hour steps on the landing page at 390 × 844. The test rejects write requests and external traffic. The booking link must still be available at the end. Only the browser clock advances.
+
 `node --test tests/maintenance-abandon.integration.ts` uses temporary PostgreSQL storage, simulated wallets and a controlled application clock. It reads the testnet entry and pool status over 48 simulated hours, checks that no quote, invoice, payment or hold appeared, interrupts both bookings and verifies their receipts on restart. It also checks budget continuity and rejects missing or changed evidence. This test does not certify live node deadlines or 48 elapsed hours in a browser.

@@ -12,7 +12,9 @@ The [review script](../scripts/review.sh) disables live payments, installs locke
 
 ## Measured local run
 
-On 15 December 2026, the offline command passed in **49 seconds**, including **8 seconds** to check prerequisites and install dependencies from the local pnpm store. The run used macOS arm64, Node.js 24.14.1, pnpm 10.33.0 and PostgreSQL 15.17. A fresh source directory contained no Git metadata, credentials, installed packages, generated types or build output. All 102 unit tests and 87 payment integration tests in that snapshot passed. Network installation and independent reviewer setup remain unmeasured.
+On 15 December 2026, the offline command passed in **58 seconds**, including **8 seconds** to check prerequisites and install dependencies from the local pnpm store. The run used macOS arm64, Node.js 24.14.1, pnpm 10.33.0 and PostgreSQL 15.17. A fresh source directory contained no Git metadata, credentials, installed packages, generated types or build output. All 102 unit tests and 99 payment integration tests in that snapshot passed. Network installation and independent reviewer setup remain unmeasured.
+
+A separate [Chromium test](../tests/maintenance-idle.spec.ts) passed at 390 × 844. Run `pnpm exec playwright test tests/maintenance-idle.spec.ts` to advance the landing page through 48 controlled browser hours. The [database test](../tests/maintenance-abandon.integration.ts) independently checks that idle reads create no lease, invoice or hold. Neither command changes system time.
 
 For a quick arithmetic check, `node --test tests/tutor.test.ts` runs without a database. The [class example](../tests/tutor.test.ts#L5) uses the same [planner](../packages/domain/booking.ts#L30) as the pitch. Four students cannot afford an equal split. Five students reserve 69 across 13 holds. Ten settle for 60 and three release 9. The sixth student pays 10 and five earlier students each get 2 back. The tutor keeps 70 − 10 = 60. This is a local simulation.
 

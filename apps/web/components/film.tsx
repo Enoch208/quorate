@@ -12,7 +12,7 @@ const nine = waiting.options[1]
 const description = [
   `With ${nine.size} players, the pitch costs ${display(nine.share)} test CKB each. Only ${nine.eligible} players set a limit that high.`,
   `You join with a limit of ${display(nine.share)} test CKB.`,
-  `When the venue confirms, all ${game.capacity} players pay ${display(game.share)} each. The unused ${display(nine.share - game.share)} is never charged.`,
+  `The pitch is booked with ${game.capacity} players at ${display(game.share)} each. The unused ${display(nine.share - game.share)} is never charged.`,
   `The venue receives ${display(game.total)} test CKB in this demo.`,
 ].join(' ')
 

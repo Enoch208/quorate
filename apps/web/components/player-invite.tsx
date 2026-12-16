@@ -22,7 +22,7 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
         {possible
           ? <>With {players} players, the share is <b>{possible.share}&nbsp;test&nbsp;CKB each</b>.</>
           : <>A full team pays <b>{rates[0].share}&nbsp;test&nbsp;CKB each</b>. Smaller groups pay more.</>}
-        {' '}You only pay when the pitch is booked within your limit.
+        {' '}You only pay if enough players join to bring the share within your limit.
       </p>
       <fieldset disabled={busy}>
         <legend><Icon icon={LockKeyholeIcon} /> What’s the most you’ll pay?</legend>

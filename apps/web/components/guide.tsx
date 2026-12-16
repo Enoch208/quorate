@@ -23,7 +23,7 @@ const steps = [
   {
     id: 'book',
     title: 'Pay your share',
-    text: `Ten players split ${display(game.total)} test CKB. If your limit is ${display(nine.share)}, you pay ${price} when the venue confirms. The other ${display(nine.share - game.share)} is never charged.`,
+    text: `Ten players split ${display(game.total)} test CKB. If all ten join and your limit is ${display(nine.share)}, you pay ${price}. The other ${display(nine.share - game.share)} is never charged.`,
     action: 'Join the game',
   },
   {

@@ -16,7 +16,7 @@ import './scroll.css'
 export const metadata: Metadata = {
   title: 'Quorate — Split the cost of five-a-side',
   description:
-    'Book a five-a-side pitch without paying for the whole team. Each player sets a private limit and pays an equal share once the venue confirms.',
+    'Book a five-a-side pitch without paying for the whole team. Each player sets a private limit and pays an equal share only if enough players join.',
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {

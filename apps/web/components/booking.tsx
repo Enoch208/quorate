@@ -26,7 +26,7 @@ function Limit({ limit, select }: { limit: bigint; select: (value: bigint) => vo
   return (
     <>
       <p>
-        Join as the tenth player and it’s <b>{price}&nbsp;test&nbsp;CKB&nbsp;each</b>. You only pay when the venue confirms.
+        Join as the tenth player and it’s <b>{price}&nbsp;test&nbsp;CKB&nbsp;each</b>. You only pay if enough players join.
       </p>
       <fieldset>
         <legend>

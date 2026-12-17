@@ -80,6 +80,11 @@ const answers = [
     `The pitch costs ${display(game.total)} test CKB. Split nine ways, that’s ${display(nine.share)} each. Only ${nine.eligible} players set a limit that high. With eight, the price rises to ${display(eight.share)}. Only ${eight.eligible} can pay that much. With ten players, ${price} each works for everyone.`,
   ],
   [
+    'secured',
+    'When is the pitch secured?',
+    'Public games reserve no pitch. In a private venue game, staff hold the slot on their calendar. Once Quorate verifies the full payment, staff recheck the hold and confirm the booking with a reference. If the venue refuses after collection, it owes each payer a full refund. A paid place doesn’t guarantee attendance. Ask the venue about missed games.',
+  ],
+  [
     'fallback',
     'What happens if the game falls through?',
     'If no group can cover the fee, all holds are released without charge. If the venue refuses the booking after collection, it owes each player what they paid. Unused holds are still released. A venue cancellation also requires repayment of the remaining balance.',

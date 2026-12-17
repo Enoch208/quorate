@@ -21,6 +21,7 @@ const destinations = [
   ['What if more players join after booking?', '#return', 'money back return refund paid game receipt'],
   ['Does the captain pay for everyone upfront?', '#captains', 'cost team cover missing share'],
   ['Why can’t nine play?', '#short', 'group split limit'],
+  ['When is the pitch secured?', '#secured', 'venue staff calendar confirmation attendance missed games'],
   ['What happens if the game falls through?', '#fallback', 'cancel release no booking short'],
   ['Can I be charged more than my limit?', '#cost', 'price go up limits share'],
   ['How do I know if I’ve been paid back?', '#refund', 'refund owed received receipt money'],

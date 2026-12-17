@@ -17,6 +17,8 @@ test('the home page distinguishes simulated prices from recorded payments', asyn
   await expect(payments).toContainText('“Owed to you” until the payment arrives')
   await expect(payments).toContainText(/private Fiber game, claim the payment and keep your wallet online.*live practice.*claims refunds automatically/)
   await expect(page.locator('#refund p')).toContainText(/Owed to you.*Simulate receiving.*claims refunds for all ten team wallets.*Claim.*Received/)
+  await page.locator('#secured summary').press('Enter')
+  await expect(page.locator('#secured p')).toHaveText(/Public games reserve no pitch.*staff hold the slot.*verifies the full payment.*confirm the booking.*refuses.*full refund.*doesn’t guarantee attendance/)
   await expect(page.locator('#fallback p')).toContainText(/released without charge.*refuses.*owes each player/)
   await expect(payments.getByRole('heading', { name: 'Recorded on Fiber testnet' })).toBeVisible()
   await expect(payments.locator('dd span')).toHaveText(['Released', 'Collected', 'Per earlier player'])

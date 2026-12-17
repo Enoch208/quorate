@@ -6,16 +6,14 @@ import FootballPitchIcon from '@hugeicons/core-free-icons/FootballPitchIcon'
 import ArrowDown01Icon from '@hugeicons/core-free-icons/ArrowDown01Icon'
 import { Icon } from './icon'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { fromLondonInput, toLondonInput } from '../lib/fixture-time'
+import { fromLondonInput } from '../lib/fixture-time'
 import { createGame } from '../lib/game-client'
-import { amount, type NewGame } from '../lib/games'
+import { fees, gaps, hour, type Preferences, useCaptainDraft } from './captain-draft'
+import { amount } from '../lib/games'
 import { Arrow } from './brand'
 import { focusBooking, GameFacts, GameShell } from './game-shell'
 
-const fees = ['72.00', '108.00', '144.00']
-const gaps = [1, 2, 4, 24]
 const players = { nine: 9, eight: 8, empty: 0 }
-const hour = 60 * 60 * 1000
 
 function Rates({ total }: { total: string }) {
   const rates = schedule(amount(total), football.map(({ size }) => size))
@@ -34,48 +32,42 @@ function Rates({ total }: { total: string }) {
   )
 }
 
-type Preferences = Pick<NewGame, 'venue' | 'total'> & { start: string; lead: number }
-
 export function CreateGame({ previous }: { previous?: Preferences }) {
   const repeating = Boolean(previous)
-  const [venue, setVenue] = useState(previous?.venue ?? 'Riverside')
-  const [start, setStart] = useState(previous?.start)
-  const [lead, setLead] = useState(previous?.lead ?? 2)
-  const [total, setTotal] = useState(previous?.total ?? fees[0])
-  const [seed, setSeed] = useState<NewGame['seed']>(repeating ? 'empty' : 'nine')
-  const [draft, setDraft] = useState<NewGame | null>(null)
+  const { fields, update, warning: storageWarning, clear } = useCaptainDraft(previous)
   const [publishing, setPublishing] = useState(false)
   const [error, setError] = useState('')
-  const key = useRef('')
   const pending = useRef(false)
   const message = useRef<HTMLParagraphElement>(null)
-
-  useEffect(() => {
-    if (!repeating) setStart(`${toLondonInput(new Date(Date.now() + 48 * hour)).slice(0, 10)}T19:00`)
-  }, [repeating])
 
   useEffect(() => {
     if (error) message.current?.focus()
   }, [error])
 
-  function step(next: NewGame | null) {
+  if (!fields) {
+    return <GameShell title="Organise a game."><p role="status">Preparing your invitation…</p></GameShell>
+  }
+
+  const { venue, start, lead, total, seed, review: key } = fields
+
+  function step(review: string) {
     setError('')
-    setDraft(next)
+    update({ review })
     focusBooking()
   }
 
-  const startsAt = fromLondonInput(start ?? '')
+  const startsAt = fromLondonInput(start)
   const cutoff = Date.parse(startsAt) - lead * hour
   const deadline = Number.isFinite(cutoff) ? new Date(cutoff).toISOString() : ''
-  const preview = draft ?? { venue: venue.trim(), startsAt, deadline, total, seed }
+  const preview = { venue: venue.trim(), startsAt, deadline, total, seed }
+  const draft = key ? preview : null
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (venue.trim().length < 2) return setError('Enter a venue with at least two characters.')
     if (!startsAt || !Number.isFinite(cutoff)) return setError('Choose a valid kick-off time in London.')
     if (cutoff <= Date.now()) return setError('The joining deadline has passed. Choose a later kick-off or a shorter gap.')
-    key.current = crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
-    step(preview)
+    step(crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-'))
   }
 
   async function publish() {
@@ -84,17 +76,14 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
     setPublishing(true)
     setError('')
     try {
-      const game = await createGame(draft, key.current)
+      const game = await createGame(draft, key)
+      clear()
       window.location.replace(`/games/${encodeURIComponent(game.id)}`)
     } catch (reason) {
       pending.current = false
       setPublishing(false)
       setError(reason instanceof Error ? reason.message : 'Couldn’t publish this game. Try again.')
     }
-  }
-
-  if (start === undefined) {
-    return <GameShell title="Organise a game."><p role="status">Preparing your invitation…</p></GameShell>
   }
 
   const warning = error && <p ref={message} className="captain-error" role="alert" tabIndex={-1}>{error}</p>
@@ -108,10 +97,11 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
         </GameFacts>
       }
     >
+      {storageWarning && <p role="alert">{storageWarning}</p>}
       {draft ? (
         <div className="captain">
           <div className="back-row">
-            <button type="button" disabled={publishing} onClick={() => step(null)}>
+            <button type="button" disabled={publishing} onClick={() => step('')}>
               <Icon icon={ArrowLeft02Icon} /> Edit details
             </button>
             <span>Step 2 of 2</span>
@@ -128,22 +118,22 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
           <p className="fine">Anyone with the link can join. You can join as a player too.</p>
         </div>
       ) : (
-        <form className="captain" onSubmit={review}>
+        <form className="captain" onSubmit={review} onChange={() => setError('')}>
           <div className="back-row">
             <h2><Icon icon={FootballPitchIcon} />Game details</h2><span>Step 1 of 2</span>
           </div>
           <label className="captain-field">
             Venue
-            <input required name="venue" value={venue} onChange={(event) => setVenue(event.target.value)} maxLength={80} />
+            <input required name="venue" value={venue} onChange={(event) => update({ venue: event.target.value })} maxLength={80} />
           </label>
           <div className="captain-timing">
             <label className="captain-field">
               Kick-off
-              <input required name="startsAt" type="datetime-local" value={start} onChange={(event) => setStart(event.target.value)} />
+              <input required name="startsAt" type="datetime-local" value={start} onChange={(event) => update({ start: event.target.value })} />
             </label>
             <label className="captain-field">
               Join by
-              <select name="lead" value={lead} onChange={(event) => setLead(Number(event.target.value))}>
+              <select name="lead" value={lead} onChange={(event) => update({ lead: Number(event.target.value) })}>
                 {previous && !gaps.includes(previous.lead) && <option value={previous.lead}>Same gap as last time</option>}
                 {gaps.map((value) => <option key={value} value={value}>{value} hour{value > 1 ? 's' : ''} before kick-off</option>)}
               </select>
@@ -156,7 +146,7 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
             <div className="options">
               {fees.map((fee) => (
                 <label key={fee}>
-                  <input type="radio" name="fee" checked={fee === total} onChange={() => setTotal(fee)} />
+                  <input type="radio" name="fee" checked={fee === total} onChange={() => update({ total: fee })} />
                   <b>{fee}</b>
                 </label>
               ))}
@@ -166,7 +156,7 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
             Starting group
             <select name="seed" value={seed} onChange={(event) => {
               const value = event.target.value
-              if (value === 'nine' || value === 'eight' || value === 'empty') setSeed(value)
+              if (value === 'nine' || value === 'eight' || value === 'empty') update({ seed: value })
             }}>
               <option value="nine">9 demo players</option>
               <option value="eight">8 demo players</option>
@@ -182,7 +172,7 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
           {warning}
           <div className="actions">
             <button type="submit" className="pill">Review invitation <Arrow /></button>
-            {!repeating && <a className="plain" href="/dashboard/testnet">Use Fiber testnet</a>}
+            {!repeating && <a className="plain" href="/evidence">See recorded Fiber runs</a>}
           </div>
         </form>
       )}

@@ -65,7 +65,7 @@ test('public evidence matches the recorded and partial scenarios without a game 
 
 test('the demo sidebar links to readable evidence on phones and desktop', async ({ page }) => {
   await page.goto('/demo')
-  const link = page.getByRole('navigation', { name: 'Explore' }).getByRole('link', { name: 'Testnet evidence' })
+  const link = page.getByRole('navigation', { name: 'Explore' }).getByRole('link', { name: 'Recorded Fiber runs' })
   await link.click()
   await expect(page).toHaveURL('/evidence')
   await expect(link).toHaveAttribute('aria-current', 'page')

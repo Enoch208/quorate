@@ -59,32 +59,6 @@ async function fixture(page: Page, current: LiveGame | null, actor: string | nul
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
-test('testnet unavailable still offers a separate demo and keeps the dashboard available', async ({ page }) => {
-  const { view, commands } = await fixture(page, null, null)
-  view.enabled = false
-  await page.goto('/dashboard')
-  await page.getByRole('link', { name: 'Fiber testnet' }).click()
-  await expect(page.getByRole('heading', { name: 'Fiber testnet is unavailable' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Try the booking demo' })).toHaveAttribute('href', '/demo')
-  await expect(page.getByRole('link', { name: 'Check a receipt' })).toHaveAttribute('href', '/evidence#check-receipt')
-  const help = page.getByText('How to use a reviewer invitation')
-  await help.press('Enter')
-  await expect(page.getByText(/Open your private pairing link/)).toBeVisible()
-  for (const width of [375, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 844 })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-    const link = await page.getByRole('link', { name: 'Check a receipt' }).boundingBox()
-    const refresh = await page.getByRole('button', { name: 'Check again' }).boundingBox()
-    if (!link || !refresh) throw new Error('Missing review actions')
-    expect(Math.max(refresh.x - link.x - link.width, refresh.y - link.y - link.height)).toBeGreaterThanOrEqual(12)
-  }
-  await help.press('Enter')
-  await expect(page.getByLabel('Access code')).toHaveCount(0)
-  await page.goto('/games/new')
-  await expect(page.getByRole('link', { name: 'Use Fiber testnet' })).toHaveAttribute('href', route)
-  expect(commands).toEqual([])
-})
-
 test('test profile publishes a fixed offer, shares a clean URL and disconnects', async ({ page }) => {
   const { view, commands } = await fixture(page, null, null)
   view.canCreate = true

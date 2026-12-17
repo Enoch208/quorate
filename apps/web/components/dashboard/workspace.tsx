@@ -24,7 +24,7 @@ import { useMyGames } from '../../lib/game-client'
 import type { GameView } from '../../lib/games'
 import { Logo } from '../brand'
 import { Icon } from '../icon'
-import { SiteSearch } from '../search'
+import { evidenceSearch, SiteSearch } from '../search'
 import { due, fixtureLink } from './data'
 import { JoinDialog } from './join-dialog'
 
@@ -33,7 +33,6 @@ const routes = [
   { href: '/dashboard/games', title: 'My games', icon: FootballPitchIcon },
   { href: '/dashboard/receipts', title: 'Receipts', icon: ReceiptTextIcon },
   { href: '/dashboard/refunds', title: 'Refunds', icon: Wallet03Icon },
-  { href: '/dashboard/testnet', title: 'Fiber testnet', icon: NetworkIcon },
 ]
 const Games = createContext<GameView[]>([])
 
@@ -74,7 +73,7 @@ export function Workspace({ children, detail, current }: WorkspaceProps) {
     [testnet ? 'Create a demo game' : 'Create a game', '/games/new', 'organise captain'],
     ['Riverside demo', '/demo', 'try a booking'],
     ['Refund demo', '/demo/returns', 'money back'],
-    ['Testnet evidence', '/evidence', 'recorded runs'],
+    evidenceSearch,
   ]
   const openSearch = useCallback(() => {
     drawer.current?.close()
@@ -116,19 +115,23 @@ export function Workspace({ children, detail, current }: WorkspaceProps) {
             {href === '/dashboard/refunds' && !!owed && <span>{owed}</span>}
           </Link>
         ))}
+        {section === '/dashboard/testnet' && <Link href="/dashboard/testnet" aria-current="page" onClick={() => drawer.current?.close()}>
+          <Icon icon={NetworkIcon} />Fiber testnet
+        </Link>}
       </nav>
       <nav aria-label="Explore">
         <a href="/demo" aria-current={path === '/demo' ? 'page' : undefined}><Icon icon={PlayCircleIcon} />Booking demo<Icon icon={ArrowUpRight01Icon} className="rail-exit" /></a>
         <a href="/demo/returns" aria-current={path === '/demo/returns' ? 'page' : undefined}><Icon icon={TransactionHistoryIcon} />Refund demo<Icon icon={ArrowUpRight01Icon} className="rail-exit" /></a>
         <Link href="/evidence" aria-current={path === '/evidence' ? 'page' : undefined} onClick={() => drawer.current?.close()}>
-          <Icon icon={DocumentValidationIcon} />Testnet evidence
+          <Icon icon={DocumentValidationIcon} />Recorded Fiber runs
         </Link>
       </nav>
       <div className="rail-bottom">
         <a href="/#questions"><Icon icon={HelpCircleIcon} />Help & FAQs</a>
         <div className="workspace-info">
           <Icon icon={testnet ? NetworkIcon : UserIcon} />
-          {testnet ? <div>Fiber testnet<small>Test CKB only</small></div> : <div>Demo workspace<small>Linked to this browser</small></div>}
+          {path === '/evidence' ? <div>Recorded runs<small>Read only</small></div>
+            : testnet ? <div>Fiber testnet<small>Test CKB only</small></div> : <div>Demo workspace<small>Linked to this browser</small></div>}
         </div>
       </div>
     </>

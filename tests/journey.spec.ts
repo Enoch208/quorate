@@ -21,7 +21,7 @@ async function close(captain: Page) {
   await expect(captain.locator('h1')).toHaveText('Ready to book.')
   await captain.getByRole('button', { name: 'Close now' }).click()
   await captain.getByRole('button', { name: 'Confirm booking' }).click()
-  await expect(captain.locator('h1')).toHaveText('The pitch is booked.')
+  await expect(captain.locator('h1')).toHaveText('Demo booking complete.')
 }
 
 function row(page: Page, label: string) {
@@ -78,11 +78,11 @@ test('two late joins reduce the share and the receipt distinguishes owed from re
     await tenth.getByRole('button', { name: 'Join for 7.20 test CKB' }).click()
     await expect(tenth.locator('h1')).toHaveText('Your place is booked.')
     await ninth.reload()
-    await expect(row(ninth, 'Still owed to you')).toHaveText('0.80')
+    await expect(row(ninth, 'Owed to you')).toHaveText('0.80')
     await expect(row(ninth, 'Received back')).toHaveText('0.00')
-    await ninth.getByRole('button', { name: 'Receive 0.80 test CKB' }).click()
+    await ninth.getByRole('button', { name: 'Simulate receiving 0.80 test CKB' }).click()
     await expect(row(ninth, 'Received back')).toHaveText('0.80')
-    await expect(row(ninth, 'Still owed to you')).toHaveCount(0)
+    await expect(row(ninth, 'Owed to you')).toHaveCount(0)
     await page.reload()
     await expect(row(page, 'Refunds owed')).toHaveText('14.40')
     await page.getByRole('button', { name: 'Simulate all refunds' }).click()
@@ -149,7 +149,7 @@ test('a cancelled invitation releases the hold without creating a refund', async
     await player.getByRole('link', { name: 'View receipt' }).click()
     await expect(row(player, 'Released without charge')).toHaveText('7.20')
     await expect(row(player, 'Paid')).toHaveText('0.00')
-    await expect(player.getByRole('button', { name: /Receive / })).toHaveCount(0)
+    await expect(player.getByRole('button', { name: /Simulate receiving / })).toHaveCount(0)
     await player.getByRole('button', { name: 'Open sidebar' }).click()
     await player.getByRole('link', { name: 'Refunds' }).click()
     await expect(player.getByText('No refunds yet')).toBeVisible()

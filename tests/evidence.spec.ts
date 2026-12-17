@@ -13,7 +13,11 @@ test('the home page distinguishes simulated prices from recorded payments', asyn
   await page.keyboard.press('Escape')
 
   const payments = page.getByRole('region', { name: 'What you pay' })
-  await expect(payments.getByRole('listitem')).toHaveText([/private limit/, /afford an equal share/, /claim the difference back/])
+  await expect(payments.getByRole('listitem')).toHaveText([/private limit/, /afford an equal share/, /share falls automatically.*venue owes you the difference/])
+  await expect(payments).toContainText('“Owed to you” until the payment arrives')
+  await expect(payments).toContainText('claim the payment and keep your wallet online')
+  await expect(page.locator('#refund p')).toContainText(/Owed to you.*Simulate receiving.*Claim.*Received/)
+  await expect(page.locator('#fallback p')).toContainText(/released without charge.*refuses.*owes each player/)
   await expect(payments.getByRole('heading', { name: 'Recorded on Fiber testnet' })).toBeVisible()
   await expect(payments.locator('dd span')).toHaveText(['Released', 'Collected', 'Per earlier player'])
   const date = await payments.locator('time').innerText()

@@ -71,7 +71,7 @@ for (const [width, height] of [
       animations: 'disabled',
     })
     await page.getByRole('radio', { name: /8\.00/ }).check()
-    await expect(page.getByText(/We hold 8\.00 test CKB and release 0\.80/)).toBeVisible()
+    await expect(page.locator('.fine[aria-live]')).toHaveText('We hold your private limit of 8.00 test CKB. The unused 0.80 is never charged.')
     await page.getByRole('button', { name: /Join for up to 8\.00/ }).click()
     await expect(page.getByRole('heading', { name: 'Demo booking complete.' })).toBeVisible()
     await expect(page.locator('.ledger')).toContainText('Your share7.20')

@@ -27,7 +27,7 @@ function Limit({ limit, select }: { limit: bigint; select: (value: bigint) => vo
   return (
     <>
       <p>
-        Join as the tenth player and it’s <b>{price}&nbsp;test&nbsp;CKB&nbsp;each</b>. You only pay if enough players join.
+        As the tenth player you pay <b>{price}&nbsp;test&nbsp;CKB</b>. This demo skips to the deadline.
       </p>
       <fieldset>
         <legend>
@@ -46,10 +46,10 @@ function Limit({ limit, select }: { limit: bigint; select: (value: bigint) => vo
           ))}
         </div>
       </fieldset>
-      <p className="fine">
-        Your limit is private. {limit === game.share
-          ? `At this price, all ${full.size} players need to join.`
-          : `We hold ${display(limit)} test CKB and release ${display(limit - game.share)} before you pay.`}
+      <p className="fine" aria-live="polite">
+        We hold your private limit of {display(limit)}&nbsp;test&nbsp;CKB. {limit === game.share
+          ? `All ${full.size} must join at this price.`
+          : `The unused ${display(limit - game.share)} is never charged.`}
       </p>
       <Disclosure title="Why can’t nine play?">
         <p>
@@ -124,13 +124,13 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
       ) : stage === 'returns' ? (
         <>
           <p>
-            Eight of you paid {display(paidGame.before.share)} test CKB each. If two more join, your share drops to {price} and the venue owes you the difference.
+            Eight of you paid {display(paidGame.before.share)} test CKB each. If two more join, your share falls automatically to {price}. The venue owes you the difference.
           </p>
           <Ledger
             rows={[
               ['You paid', paidGame.before.share],
               ['Your share with ten players', paidGame.after.share],
-              ['You’d get back', paidGame.credit],
+              ['The venue would owe you', paidGame.credit],
             ]}
           />
         </>

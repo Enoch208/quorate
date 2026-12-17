@@ -58,7 +58,7 @@ test('dashboard links reconcile a player’s hold, release and refund when the c
     await captain.getByRole('button', { name: 'Join for 10.80 test CKB' }).click()
     await captain.getByRole('link', { name: 'View receipt' }).click()
     await expect(amount(page, 'Paid')).toHaveText('10.80')
-    await expect(amount(page, 'Still owed to you')).toHaveCount(0)
+    await expect(amount(page, 'Owed to you')).toHaveCount(0)
 
     await dashboard(player, 'Refunds')
     await expect(fixture(player)).toContainText('1.20 due · 0.00 received')
@@ -68,7 +68,7 @@ test('dashboard links reconcile a player’s hold, release and refund when the c
     await expect(amount(player, 'Released without charge')).toHaveText('1.50')
     await expect(amount(player, 'Paid')).toHaveText('12.00')
     await expect(amount(player, 'Your current share')).toHaveText('10.80')
-    await expect(amount(player, 'Still owed to you')).toHaveText('1.20')
+    await expect(amount(player, 'Owed to you')).toHaveText('1.20')
     await expect(amount(player, 'Received back')).toHaveText('0.00')
 
     await dashboard(page, 'Refunds')
@@ -87,14 +87,14 @@ test('dashboard links reconcile a player’s hold, release and refund when the c
     await expect(fixture(player)).toContainText('1.20 received')
     await fixture(player).click()
     await expect(amount(player, 'Received back')).toHaveText('1.20')
-    await expect(amount(player, 'Still owed to you')).toHaveCount(0)
-    await expect(phone.getByRole('button', { name: /Receive 1\.20/ })).toHaveCount(0)
+    await expect(amount(player, 'Owed to you')).toHaveCount(0)
+    await expect(phone.getByRole('button', { name: /Simulate receiving 1\.20/ })).toHaveCount(0)
     const exportLink = phone.getByRole('link', { name: 'Download receipt' })
     const receipt = decodeURIComponent(await exportLink.getAttribute('href') ?? '')
     expect(receipt).toContain('Released without charge,1.50')
     expect(receipt).toContain('Received back,1.20')
     expect(receipt).toContain('Venue kept,108.00')
-    expect(receipt).not.toContain('Still owed to you')
+    expect(receipt).not.toContain('Owed to you')
   } finally {
     await player.close()
   }

@@ -15,10 +15,10 @@ export function Payments() {
         <h2 id="payments-title">What you pay</h2>
         <ul>
           <li>You never pay above your private limit.</li>
-          <li>Nobody pays unless the group can afford an equal share.</li>
-          <li>If more players join later, you can claim the difference back.</li>
+          <li>Nobody pays unless enough players can afford an equal share.</li>
+          <li>When more players join a paid game, your share falls automatically. The venue owes you the difference.</li>
         </ul>
-        <p>Quorate uses conditional payments on Fiber Network to settle your share and cancel unused holds without a charge or refund.</p>
+        <p>Your receipt shows “Owed to you” until the payment arrives. In the demo, simulate receipt. On Fiber testnet, claim the payment and keep your wallet online. The venue pays your own wallet directly.</p>
       </div>
       <div className="recorded">
         <h3>Recorded on Fiber testnet</h3>
@@ -58,9 +58,9 @@ export function ReturnsStory() {
         <div className="repayment-copy">
           <h2 id="return-title">When more join,<br />you pay less.</h2>
           <p>
-            In a second game, eight of you paid {before}&nbsp;test&nbsp;CKB each. Two more join, so your share drops to {price}.
+            In a separate game, eight players paid {before}&nbsp;test&nbsp;CKB each. Two more join. Your share drops automatically to {price}.
           </p>
-          <p>The venue owes each of you <b>{credit} test CKB</b>. Your receipt shows when the money arrives.</p>
+          <p>The venue owes each earlier player <b>{credit} test CKB</b>. Simulate all eight refunds to see the receipt change from “Owed to you” to “You received”.</p>
           <a className="pill" href="/demo/returns">Try the refund demo <Arrow /></a>
         </div>
       </div>
@@ -82,7 +82,7 @@ const answers = [
   [
     'fallback',
     'What happens if the game falls through?',
-    'If the pitch never gets booked, Quorate releases the money held for the game. Nobody pays. If the venue cancels after you’ve paid, it owes you a full refund.',
+    'If no group can cover the fee, all holds are released without charge. If the venue refuses the booking after collection, it owes each player what they paid. Unused holds are still released. A venue cancellation also requires repayment of the remaining balance.',
   ],
   [
     'cost',
@@ -92,7 +92,7 @@ const answers = [
   [
     'refund',
     'How do I know if I’ve been paid back?',
-    'Check your receipt. “Owed to you” means the venue still needs to pay you. “You received” means the money has arrived.',
+    'Your share falls automatically. “Owed to you” stays on the receipt until the venue pays you back. In a shared demo, open your receipt in this browser and choose “Simulate receiving”. The captain can simulate all refunds. On private Fiber testnet, choose “Claim”, then confirm the request. Keep your wallet online so the venue can pay it directly. If you go offline, reconnect and refresh the receipt. Check for “Received”.',
   ],
   [
     'funds',

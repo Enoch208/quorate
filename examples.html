@@ -69,7 +69,7 @@ summary{font-weight:650;font-size:15px}details p{font-size:15px;max-width:800px;
 <div class="note"><b id="question"></b><p id="answer"></p></div>
 </section>
 </div>
-<details><summary>How the split works</summary><p id="math"></p><p id="proof"></p><p>These are fictional participants. In a real group, each person sees their own limit. The same calculation runs for both bookings. A released hold frees unused capacity. A payment back is a separate transfer after collection.</p></details>
+<details><summary>How the split works</summary><p id="math"></p><p id="proof"></p><p>These are fictional participants. In a real group, each person sees their own limit. The same calculation runs for both bookings. Unused holds are released without charge. If the venue refuses after collection, it owes each payer their payment back. On Fiber testnet each player claims it and keeps their own wallet online to receive it.</p></details>
 <footer class="end"><span>Local example only. No wallet connection, live Fiber payments or actual reservations. All fees are set to zero.</span><span>Quorate</span></footer>
 <noscript>Enable JavaScript to run the two local examples.</noscript>
 </main>
@@ -230,14 +230,14 @@ function view(){
     answer=school?'Yes, if you join. Five people can each pay 12, so Jo can take the class without spending more.':'Only seven can afford 8 or more. The venue needs at least eight players. Nobody has to cover a friend’s share.'
   }else if(!expanded){
     title=growth?'Eight have already paid.':school?'Five students are in.':'All ten can play.'
-    story=growth?'Two more friends can join at 7.20 each. Their payments will lower the price for the eight who paid 9.':school?'The tutor gets 60. All five paid 12, including you and Jo. One place is still open, and Mo wants it.':'The pitch is booked for 72. Everyone pays 7.20. The captain pays only their own share.'
+    story=growth?'Two more friends can join at 7.20 each. Their payments will lower the price for the eight who paid 9.':school?'The tutor gets 60. All five paid 12, including you and Jo. One place is still open, and Mo wants it.':'The demo collects '+format(paid)+'. Everyone pays '+format(amount)+'. No venue was contacted.'
     cta=growth?'Admit two for 7.20 each':school?'Add Mo for 10.00':'See a paid game get cheaper'
     question=growth?'What changes for Jo?':'What happened to the extra '+format(plan.freed)+'?'
-    answer=growth?'Jo already paid 9. With ten players the price falls to 7.20. The difference must go back to Jo’s wallet.':'The unused part of the group’s spending limits was released before collection. Nobody needs a refund for it.'
+    answer=growth?'Jo already paid '+format(amount)+'. With ten players the share falls automatically to '+format(next[0])+'. The venue owes Jo a separate payment to Jo’s wallet.':'The unused part of the group’s spending limits was released without charge. Nobody needs a refund for it.'
   }else{
     const n=e.credits.length, k=format(e.credits[0])
     title=finished?(school?'Six students. Just 10 each.':'Ten players. Just 7.20 each.'):(school?'Mo has joined the class.':'Both friends are in.')
-    story=finished?'Each of the first '+n+' '+name+'s got '+k+' back. The '+payer.toLowerCase()+' keeps the original '+format(offer.total)+'.':'Each of the first '+n+' '+name+'s is owed '+k+'. Follow the money back to their wallets.'
+    story=finished?'Each of the first '+n+' '+name+'s got '+k+' back. The '+payer.toLowerCase()+' keeps the original '+format(offer.total)+'.':'Each of the first '+n+' '+name+'s is owed '+k+'. Simulate the payments to see what they receive.'
     cta=finished?(school?'Back to football':'Try a group class'):'Simulate '+n+' payments back'
     question=finished?'Jo’s final receipt':'Jo’s return is pending'
     answer='Jo paid '+format(amount)+'. '+(finished?'After receiving '+k+' back, Jo’s final cost is '+format(e.due)+'.':'Jo is owed '+k+'. The receipt stays open until the payment arrives.')
@@ -246,9 +246,9 @@ function view(){
   const rows=!booked?[
     ['Fixed booking price',format(offer.total)],['People interested',roster.length],['Price if you join',format(amount)],['Collected so far',format(0n)],['Your limit if you join',format(amount)]
   ]:expanded?[
-    ['Initial payments',format(paid)],['New payments','+ '+format(incoming)],['Paid back','− '+format(credited)],['Still owed back',format(owed)],[payer+' keeps',format(gross-credited-owed)]
+    ['Initial payments',format(paid)],['New payments','+ '+format(incoming)],['Paid back','− '+format(credited)],['Still owed back',format(owed)],[payer+(finished?' keeps':' will keep'),format(gross-credited-owed)]
   ]:[
-    ['Group amount reserved',format(plan.paid+plan.freed)],['Released before collection',format(plan.freed)],['Paid per person',format(amount)],['Payments back',format(0n)],[payer+' receives',format(paid)]]
+    ['Group amount reserved',format(plan.paid+plan.freed)],['Released without charge',format(plan.freed)],['Paid per person',format(amount)],['Payments back',format(0n)],[payer+' receives',format(paid)]]
   show('receipt',!booked?'Before you join':expanded?(finished?'Returns complete':'Money due back'):'Booking confirmed')
   const div=$('lines')
   div.replaceChildren()

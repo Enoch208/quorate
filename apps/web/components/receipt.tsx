@@ -29,10 +29,10 @@ export function Receipt({ stage, limit }: { stage: Stage; limit: bigint }) {
   const message = closed
     ? `With nine players, the pitch would have cost ${display(waiting.options[1].share)} test CKB each. That was above two players’ limits, so nobody paid.`
     : booked
-      ? `Riverside confirmed the booking. All ten players paid ${price} test CKB each.`
+      ? `All ten players paid ${price} test CKB each in this demo. No venue was contacted.`
       : paid
-        ? `The venue paid you back. Your final cost is ${price} test CKB.`
-        : `Two more players joined. Your share fell from ${display(before.share)} to ${price} test CKB. The venue still owes you the difference.`
+        ? `The demo shows the venue’s payment to your wallet. Your final cost is ${price} test CKB.`
+        : `Two more players joined. Your share fell automatically from ${display(before.share)} to ${price} test CKB. The venue still owes you the difference.`
   return (
     <>
       <div className="result">
@@ -72,7 +72,7 @@ export function Receipt({ stage, limit }: { stage: Stage; limit: bigint }) {
       )}
       {booked && limit > game.share && <p className="fine">The unused {display(limit - game.share)} test CKB was never charged.</p>}
       {closed && <p className="fine">Joining as the tenth player brings the price down to {price} test CKB each.</p>}
-      {stage === 'due' && <p className="fine">You haven’t received your refund yet.</p>}
+      {stage === 'due' && <p className="fine">Simulate the payments to see the refunds arrive. On Fiber testnet, each player claims their own payment and keeps their wallet online.</p>}
     </>
   )
 }

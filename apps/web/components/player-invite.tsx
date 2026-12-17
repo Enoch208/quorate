@@ -44,7 +44,7 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
       <Disclosure title="When can I change my mind?">
         <p>
           Return in this browser to change your limit or leave before the captain closes the game or the deadline passes.
-          If you miss out, your hold is released. If more join after you pay, the venue owes you the difference.
+          If you miss out, your hold is released without charge. If more join after you pay, your share falls automatically. Your receipt shows what the venue owes.
         </p>
       </Disclosure>
       <div className="actions">
@@ -112,12 +112,12 @@ function outcome(game: GameView) {
   if (game.state === 'unfilled') return 'The team couldn’t agree on an equal share. Nobody paid.'
   if (game.me?.status === 'released') return 'The booked price was above your limit. You weren’t charged.'
   if (!game.me) return 'This invitation is closed to new players.'
-  if (amount(game.me.owed) > 0n) return 'More players joined. Open your receipt to receive the difference.'
-  if (amount(game.me.received) > 0n) return 'The venue paid you back. Your receipt shows the new cost.'
+  if (amount(game.me.owed) > 0n) return 'Your share fell automatically. The venue owes you the difference. Open your receipt to simulate receiving it.'
+  if (amount(game.me.received) > 0n) return 'The demo shows the venue paid you back. Check your receipt for the new cost.'
   if (game.count === game.rates[0].size || Date.parse(game.startsAt) <= Date.now()) {
     return `You paid ${game.me.paid} test CKB. Your receipt shows how the team split the cost.`
   }
-  return `You paid ${game.me.paid} test CKB. If more players join, your receipt will show what you’re owed.`
+  return `You paid ${game.me.paid} test CKB. If more players join, your share falls automatically. Check your receipt for what the venue owes you.`
 }
 
 export function PlayerInvite({ game, busy, act }: PlayerControls) {

@@ -76,7 +76,7 @@ export function PlayerGame({ id, receipt = false }: { id: string; receipt?: bool
         )}
         <p className="fine player-context">
           {game.seed !== 'empty' && `This demo started with ${game.seed} sample players. `}
-          Test CKB has no cash value.
+          This is a simulation in test CKB. No money moves.
         </p>
       </div>
     </GameShell>

@@ -13,7 +13,7 @@ import { Ledger } from './receipt'
 
 const titles = {
   open: 'Invite your team.',
-  booked: 'The pitch is booked.',
+  booked: 'Demo booking complete.',
   unfilled: 'The game is off.',
   cancelled: 'Game cancelled.',
 }
@@ -56,9 +56,10 @@ function Outcome({ game }: { game: GameView }) {
     <>
       <p role="status">
         {game.match ? <>The share is <b>{game.match.share}&nbsp;test&nbsp;CKB</b> each.</> : 'Nobody paid.'}
-        {pending && ' The venue owes a refund to earlier players.'}
+        {game.state === 'booked' && ' No venue was contacted.'}
+        {pending && ' The venue owes earlier players the difference. Players can simulate receipt individually or you can simulate all refunds.'}
         {game.state === 'unfilled' && ' No group could split the pitch fee within everyone’s limits.'}
-        {game.state !== 'booked' && ' All holds were released.'}
+        {game.state !== 'booked' && ' All holds were released without charge.'}
       </p>
       <Ledger rows={game.state === 'booked' ? [
         ['Total collected', amount(collected)],
@@ -133,7 +134,7 @@ export function ManageGame({ id }: { id: string }) {
           <div ref={prompt} className="captain-confirm">
             <p>{cancel || !game.match
               ? 'This ends the invitation and releases all holds. Nobody will be charged.'
-              : 'This books the pitch for the eligible players and collects their shares. You cannot undo the booking.'}</p>
+              : 'This demo collects the selected players’ shares and releases unused holds. No venue is contacted. You can’t undo this step.'}</p>
             <div className="actions">
               <button type="button" className="pill" disabled={busy} onClick={() => confirm(decision.action)}>
                 {busy ? 'Closing…' : cancel ? 'Confirm cancellation' : game.match ? 'Confirm booking' : 'Close without booking'}

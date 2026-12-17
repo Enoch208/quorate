@@ -22,7 +22,7 @@ function personalRows(me: PlayerView): Rows {
   const owed = amount(me.owed)
   if (received || owed) rows.push(['Received back', received])
   rows.push(['Your current share', paid - received - owed])
-  if (owed) rows.push(['Still owed to you', owed])
+  if (owed) rows.push(['Owed to you', owed])
   return rows
 }
 
@@ -53,9 +53,9 @@ function receiptFile(game: GameView, personal: Rows, team: Rows) {
 function description(me: PlayerView) {
   if (me.status === 'waiting') return 'Your limit is on hold. You haven’t paid yet.'
   if (me.status === 'released') return 'Your hold was released in full. You weren’t charged.'
-  if (amount(me.owed) > 0n) return 'Your share fell when more players joined. The venue owes you the difference.'
-  if (amount(me.received) > 0n) return 'The venue returned the difference. Your payments are up to date.'
-  return 'Your share was collected. Any unused part of your limit was released.'
+  if (amount(me.owed) > 0n) return 'Your share fell automatically. The venue owes you the difference. Simulate receiving it here or wait for the captain to simulate all refunds.'
+  if (amount(me.received) > 0n) return 'The demo shows the venue’s payment to your wallet. You’ve received the difference.'
+  return 'The demo collected your share and released any unused hold without charge.'
 }
 
 function CalendarLink({ venue, startsAt }: Pick<GameView, 'venue' | 'startsAt'>) {
@@ -82,13 +82,14 @@ export function PlayerReceipt({ game, busy, act }: PlayerControls) {
         {game.state === 'unfilled' && 'Too few players could pay the same share. '}
         {game.state === 'booked' && me.status === 'released' && 'The booked share exceeded your limit. '}
         {description(me)}
+        {game.state === 'booked' && ' No venue was contacted.'}
       </p>
       <div className="statement-heading"><h2><Icon icon={ReceiptTextIcon} />Your receipt</h2><span>test CKB</span></div>
       <Ledger rows={personal} />
       <div className="actions">
         {due && (
           <button className="pill" type="button" disabled={busy} onClick={() => act({ action: 'receive' })}>
-            {busy ? 'Receiving…' : `Receive ${me.owed} test CKB`}
+            {busy ? 'Updating…' : `Simulate receiving ${me.owed} test CKB`}
           </button>
         )}
         <a className={due ? 'plain' : 'pill'} download="quorate-receipt.csv" href={receiptFile(game, personal, team)}>

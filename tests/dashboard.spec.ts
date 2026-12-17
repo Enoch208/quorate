@@ -82,7 +82,7 @@ test('money and refunds show personal amounts apart from team totals and respond
   await expect(page.locator('h1')).toHaveText('Receipts')
   await expect(page.locator('.record-status')).toHaveText('0.80 owed')
   await page.getByRole('link', { name: /Clissold Park/ }).click()
-  await page.getByRole('button', { name: 'Receive 0.80 test CKB' }).click()
+  await page.getByRole('button', { name: 'Simulate receiving 0.80 test CKB' }).click()
   await expect(page.locator('h1')).toContainText('You received')
   await page.getByRole('link', { name: 'Dashboard' }).click()
   await expect(page.locator('.money dd')).toHaveText(['0.00', '8.00', '0.00', '0.80'])

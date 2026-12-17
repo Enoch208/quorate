@@ -31,6 +31,7 @@ function EvidenceRow({ scenario, partial }: { scenario: Scenario; partial?: bool
         <time dateTime={session.isoDate}>{session.date}</time>
         {digests?.map(([label, digest]) => <span key={digest}>{label} <code>{digest}</code></span>)}
         <a className="text-link" href={`/evidence/records#${id}`}>Read {id} record</a>
+        {id === 'F07' && <a className="text-link" href="/evidence?recording=B#check-receipt">Verify recording B</a>}
       </div>
       {local && <p className="evidence-note"><strong>Local test</strong> {local}</p>}
       {missing && <p className="evidence-note">{missing}</p>}

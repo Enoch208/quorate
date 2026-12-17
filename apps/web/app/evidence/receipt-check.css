@@ -9,7 +9,7 @@
   color:var(--muted);font:400 14px/1.5 var(--type);letter-spacing:-.005em
 }
 .receipt-controls .options {margin:20px 0 14px;padding:4px;border:0;min-width:0}
-.receipt-controls .options label {min-height:44px;font-weight:540;font-size:15px}
+.receipt-controls .options label {min-height:58px;font-weight:540;font-size:15px}
 .receipt-controls p {max-width:32em}
 .receipt-actions {display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;margin-top:20px;font-size:15px}
 .receipt-controls .pill[aria-disabled=true] {opacity:.75;cursor:wait;transform:none}

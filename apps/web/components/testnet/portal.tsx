@@ -100,7 +100,7 @@ function Unavailable({ view, refresh }: { view: TestnetView; refresh: () => void
       )}
       <div className="actions">
         {!view.phone && <a className="pill" href="/demo">Try the booking demo <Arrow /></a>}
-        {!view.phone && !view.weeklyPhone && <a className="plain" href="/evidence#check-receipt">Check a receipt</a>}
+        {!view.phone && !view.weeklyPhone && <a className="plain" href="/evidence#check-receipt">Verify a signed team recording</a>}
         <button type="button" className="plain" onClick={refresh}>Check again</button>
       </div>
     </div>

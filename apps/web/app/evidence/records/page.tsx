@@ -23,6 +23,7 @@ export default function RunRecords() {
               <blockquote>{quotes.map(quote => <p key={quote}>{quote}</p>)}</blockquote>
               {missing && <p className="evidence-note">{missing}</p>}
               <a href={`/evidence#${id}`} className="text-link"><Icon icon={ArrowLeft02Icon} />Back to {id}</a>
+              {id === 'F07' && <div><a href="/evidence?recording=B#check-receipt" className="text-link">Verify recording B · Late pair</a></div>}
             </section>
           )
         })}

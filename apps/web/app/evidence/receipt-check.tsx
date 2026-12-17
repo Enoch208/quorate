@@ -18,7 +18,7 @@ type Receipt = 'ready' | 'checking' | 'failed' | Report
 const recordings = {
   A: {
     label: 'Booked',
-    detail: `Ten players paid ${display(game.share)}\u00a0test\u00a0CKB each. The venue released the rest without charge.`,
+    detail: `Ten players paid ${display(game.share)}\u00a0test\u00a0CKB each. The venue released the rest without charge. This recording ends at booking. F19 used a different wallet for the tenth player.`,
     collected: quoted.collected, released: quoted.released, repaid: 0n,
   },
   A0: {
@@ -27,8 +27,8 @@ const recordings = {
     collected: waiting.collected, released: waiting.released, repaid: 0n,
   },
   B: {
-    label: 'Refunds',
-    detail: `Two more players joined. Each of the first eight received ${display(paidGame.credit)}\u00a0test\u00a0CKB back.`,
+    label: 'Late pair',
+    detail: `Two players joined together after booking. Each of the first eight received ${display(paidGame.credit)}\u00a0test\u00a0CKB back.`,
     collected: paidGame.gross, released: 0n, repaid: paidGame.returned,
   },
 }
@@ -113,13 +113,13 @@ export function ReceiptCheck({ initial }: { initial: RecordedGame }) {
     <section className="receipt-check" id="check-receipt" aria-labelledby="receipt-title">
       <div className="receipt-body">
         <div className="receipt-controls">
-          <h2 id="receipt-title">Check a receipt</h2>
-          <div className="receipt-origin">Run {selected} · Team wallets · <time dateTime={session.isoDate}>{session.date}</time></div>
+          <h2 id="receipt-title">Verify a signed team recording</h2>
+          <div className="receipt-origin">Recording {selected} · Team wallets · <time dateTime={session.isoDate}>{session.date}</time></div>
           <fieldset className="options" aria-label="Recorded game">
             {(['A', 'A0', 'B'] as const).map(id => (
               <label key={id}>
                 <input type="radio" name="recording" value={id} checked={id === selected} onChange={() => choose(id)} />
-                {recordings[id].label}
+                {id}<span>{recordings[id].label}</span>
               </label>
             ))}
           </fieldset>
@@ -127,7 +127,7 @@ export function ReceiptCheck({ initial }: { initial: RecordedGame }) {
           <div className="receipt-actions">
             <button type="button" className="pill" aria-disabled={checking} onClick={verify}>
               <Icon icon={DocumentValidationIcon} />
-              {checking ? 'Checking…' : report ? 'Check again' : receipt === 'failed' ? 'Try again' : 'Verify receipt'}
+              {checking ? 'Checking…' : report ? 'Check again' : receipt === 'failed' ? 'Try again' : 'Verify recording'}
             </button>
             <a className="text-link" href={`/evidence-data/${selected}.json`} download>
               <Icon icon={Download02Icon} />Download JSON
@@ -151,7 +151,7 @@ export function ReceiptCheck({ initial }: { initial: RecordedGame }) {
       </div>
       {report && <WalletBreakdown report={report} selected={selected} />}
       <div className="receipt-method">
-        <p>Your browser checks our signed records and the maths. It doesn’t query live Fiber wallets.</p>
+        <p>Your live receipt stays on the live site. This check verifies the team’s signature and balances without querying live Fiber wallets.</p>
         <a className="text-link" download href="/evidence-data/Quorate-check.zip">
           <Icon icon={Download02Icon} />Offline check (ZIP)
         </a>

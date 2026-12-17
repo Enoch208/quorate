@@ -26,7 +26,7 @@ Open the [recorded Fiber testnet runs](https://usequorate.xyz/evidence). Each li
 4. [F11](https://usequorate.xyz/evidence#F11) recovered from two worker interruptions without duplicate payments.
 5. [F13](https://usequorate.xyz/evidence#F13) kept a refund due while the wallet was offline. The team has yet to test a venue losing and regaining the channel capacity to pay.
 
-[Check a receipt](https://usequorate.xyz/evidence#check-receipt) to verify Quorate’s signature and reconcile the player balances for three recorded games. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.
+[Verify a signed team recording](https://usequorate.xyz/evidence#check-receipt) to verify Quorate’s signature and reconcile the player balances for three recorded games. A0 was unfilled, A ends with a booking and B shows the late pair in F07. Your live receipt stays on the live site. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.
 
 For a live practice review, the operator can [prepare a separate wallet invitation](docs/fiber-reviewer.md). The reviewer controls the tenth wallet and approves each payment in their browser.
 

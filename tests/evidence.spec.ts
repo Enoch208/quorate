@@ -90,22 +90,24 @@ test('the receipt check matches the three recorded games without a wallet or pri
     if (new URL(req.url()).pathname.startsWith('/api/') || req.method() !== 'GET') requests.push(req.url())
   })
   await page.goto('/evidence#check-receipt')
-  const check = page.getByRole('region', { name: 'Check a receipt' })
+  const check = page.getByRole('region', { name: 'Verify a signed team recording' })
+  await expect(check).toContainText('Your live receipt stays on the live site')
+  await expect(check).toContainText(/ends at booking.*F19 used a different wallet/)
   const result = check.getByRole('status')
   await expect(check.getByRole('radio', { name: 'Booked' })).toBeChecked()
   const options = [
     { id: 'A', label: 'Booked', totals: ['12.60', '72.00', '0.00', '72.00'], count: 10, transfers: 24 },
     { id: 'A0', label: 'Unfilled', totals: ['77.40', '0.00', '0.00', '0.00'], count: 9, transfers: 23 },
-    { id: 'B', label: 'Refunds', totals: ['0.00', '86.40', '14.40', '72.00'], count: 10, transfers: 34 },
+    { id: 'B', label: 'Late pair', totals: ['0.00', '86.40', '14.40', '72.00'], count: 10, transfers: 34 },
   ]
   for (const { id, label, totals, count, transfers } of options) {
-    const radio = check.getByRole('radio', { name: label })
+    const radio = check.getByRole('radio', { name: `${id} ${label}` })
     await radio.check()
     await expect(result).toBeEmpty()
     await expect(check.getByRole('heading', { name: /Expected totals/ })).toBeVisible()
     await expect(check.locator('dd')).toHaveText(totals)
     await expect(check.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('href', `/evidence-data/${id}.json`)
-    await check.getByRole('button', { name: 'Verify receipt' }).press('Enter')
+    await check.getByRole('button', { name: 'Verify recording' }).press('Enter')
     await expect(result).toHaveText(`Signature verified. Balances match across ${transfers} transfers.`)
     await expect(check.getByRole('heading', { name: /Checked totals/ })).toBeVisible()
     await expect(check.locator('dd')).toHaveText(totals)
@@ -130,8 +132,8 @@ test('the receipt check matches the three recorded games without a wallet or pri
 
 test('an altered recording clears the previous result and offers a retry', async ({ page }) => {
   await page.goto('/evidence')
-  const check = page.getByRole('region', { name: 'Check a receipt' })
-  await check.getByRole('button', { name: 'Verify receipt' }).click()
+  const check = page.getByRole('region', { name: 'Verify a signed team recording' })
+  await check.getByRole('button', { name: 'Verify recording' }).click()
   await expect(check.getByRole('status')).toContainText('Balances match')
   const recording = await readFile('apps/web/public/evidence-data/A.json', 'utf8')
   await page.route('**/evidence-data/A.json', route =>
@@ -150,8 +152,8 @@ test('a modified audit signature cannot verify even when the transaction amounts
   audit.signature = (audit.signature[0] === 'A' ? 'B' : 'A') + audit.signature.slice(1)
   await page.route('**/evidence-data/A.audit.json', route => route.fulfill({ json: audit }))
   await page.goto('/evidence')
-  const check = page.getByRole('region', { name: 'Check a receipt' })
-  await check.getByRole('button', { name: 'Verify receipt' }).click()
+  const check = page.getByRole('region', { name: 'Verify a signed team recording' })
+  await check.getByRole('button', { name: 'Verify recording' }).click()
   await expect(check.getByRole('alert')).toContainText('Couldn’t verify')
   await expect(check.getByRole('status')).toBeEmpty()
   await expect(check.getByText(/Checked totals/)).toHaveCount(0)
@@ -194,7 +196,7 @@ test('the judge route links to five checks and explains the holds at ten players
 
 test('each run links to a public excerpt from the named guide section', async ({ page }) => {
   await page.goto('/evidence')
-  const links = await page.locator('.evidence-source a').evaluateAll(items => items.map(item => item.getAttribute('href')))
+  const links = await page.locator('.evidence-source a[href^="/evidence/records"]').evaluateAll(items => items.map(item => item.getAttribute('href')))
   await page.goto('/evidence/records')
   const records = await page.locator('.record-excerpt').evaluateAll(items => items.map(item => ({
     id: item.id,
@@ -202,6 +204,9 @@ test('each run links to a public excerpt from the named guide section', async ({
     quotes: Array.from(item.querySelectorAll('blockquote p'), p => p.textContent),
     back: item.querySelector('a')?.getAttribute('href'),
   })))
+  await page.locator('#F07').getByRole('link', { name: /Verify recording B/ }).click()
+  await expect(page.getByRole('radio', { name: 'B Late pair' })).toBeChecked()
+  await expect(page.locator('#F07').getByRole('link', { name: 'Verify recording B' })).toHaveAttribute('href', '/evidence?recording=B#check-receipt')
   expect(links).toEqual(records.map(record => `/evidence/records#${record.id}`))
   for (const { id, source, quotes, back } of records) {
     const [path, heading] = (source ?? '').split(' · ')

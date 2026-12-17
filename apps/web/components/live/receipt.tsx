@@ -58,6 +58,8 @@ function MyProof({ receipt, actions }: { receipt: Receipt; actions: React.ReactN
 type Lines = [string, bigint][]
 
 function Personal({ receipt }: { receipt: Receipt }) {
+  const holds = receipt.proofs.filter(p => p.yours && p.kind === 'hold')
+  const cleared = holds.length > 1 && holds.every(p => p.status === 'Paid' || p.status === 'Released')
   const rows: Lines = []
   if (receipt.limit) rows.push(['Your limit', amount(receipt.limit)])
   if (amount(receipt.held)) rows.push(['On hold', amount(receipt.held)])
@@ -68,6 +70,7 @@ function Personal({ receipt }: { receipt: Receipt }) {
   return (
     <>
       <h2>Your receipt · test CKB</h2>
+      {cleared && <p className="fine">{holds.length} holds · {receipt.paid} collected · {receipt.released} released</p>}
       <Ledger rows={rows} />
     </>
   )
@@ -89,8 +92,8 @@ export function Result({ game, receipt, actions }: { game: Progress; receipt?: R
       <h2>Team payments · test CKB</h2>
       <Ledger rows={rows} />
       {game.pending > 0 && <p>Still checking {game.pending} {game.pending === 1 ? 'hold' : 'holds'}.</p>}
-      <p className="fine">{game.checked ? <>Last verified on Fiber at <time dateTime={game.checked}>
-        {game.checked.slice(11, 19)} UTC</time>.</> : 'No payments verified yet.'} Released holds were never charged.</p>
+      {(!game.checked || game.complete) && <p className="fine">{game.checked ? <>Last verified on Fiber at <time dateTime={game.checked}>
+        {game.checked.slice(11, 19)} UTC</time>.</> : 'No payments verified yet.'} Released holds were never charged.</p>}
       {receipt && <TeamProof receipt={receipt} />}
     </>
   )

@@ -73,7 +73,8 @@ for (const [limit, release, unused] of [['7.20', '12.60', 14], ['9.00', '14.40',
     assert.equal(w.holds.size, 23)
     assert(nine.receipt.canJoin)
     const waiting = await spectator.send()
-    assert.match(waiting.reason ?? '', /game is running.*try again in \d+ minutes?/i)
+    const deadline = new Date(nine.current.slot.deadline).toISOString().slice(11, 16)
+    assert.equal(waiting.reason, `A game is running. Another player has until ${deadline} UTC to join. This page updates automatically.`)
     assert.equal(waiting.watching?.players, 9)
     assert(!waiting.receipt && !waiting.current && !JSON.stringify(waiting).includes(id))
     await assert.rejects(spectator.send(start), /game is running/)
@@ -84,7 +85,9 @@ for (const [limit, release, unused] of [['7.20', '12.60', 14], ['9.00', '14.40',
     const step = () => tick(db, p, w.port, id)
     while ((await player.read()).current.state === 'open') assert(await step())
     assert.equal((await player.read()).receipt.held, limit)
-    assert.equal((await spectator.send()).watching?.state, 'settling')
+    const settling = await spectator.send()
+    assert.equal(settling.watching?.state, 'settling')
+    assert.match(settling.reason ?? '', /Waiting for the holds and refunds to clear.*updates automatically/)
     if (limit === '7.20') {
       const blind = { ...w.port, async observe(): Promise<never> { throw new Error('Readback unavailable') } }
       const held = w.holds.size

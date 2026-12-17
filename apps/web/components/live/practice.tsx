@@ -20,9 +20,14 @@ export function PracticeScreen({ view, busy, watched, error, refresh, play }: Re
   const warning = error && (
     <p role="alert" className="live-problem">{error} <button className="plain" onClick={refresh} type="button">Refresh</button></p>
   )
-  const notice = <>{view?.reason && <p>{view.reason}</p>}{warning}</>
+  const notice = <>
+    {view?.reason && <p>{view.reason}</p>}
+    {view?.watching && <a className="plain" href={`${evidence}?recording=B#check-receipt`}>Verify recording B · Late pair</a>}
+    {warning}
+  </>
   const links = (
     <div className="actions">
+      {view?.available && view.receipt && <p className="fine">This browser keeps only your latest receipt for up to 12 hours. Playing again replaces it.</p>}
       {view?.available && <button className="pill" type="button" disabled={disabled} onClick={start}>
         {busy ? 'Starting…' : view.receipt ? 'Play again' : 'Play a real testnet game'} <Arrow />
       </button>}
@@ -40,11 +45,11 @@ export function PracticeScreen({ view, busy, watched, error, refresh, play }: Re
       {game ? (
         <>
           <LiveGame game={game} receipt={view?.receipt} disabled={disabled} play={play}
-            notice={game.complete ? warning : notice} actions={game.complete ? <>{!view?.watching && view?.reason && <p>{view.reason}</p>}{links}</> : null} />
+            notice={notice} actions={game.complete ? links : null} />
           {view?.current && view.watching && (
             <section className="live-watch" role="status">
               <h2>Another game is running</h2>
-              <p>{view.reason} {view.watching.players} of 10 joined. The venue has collected {view.watching.collected} test CKB
+              <p>{view.watching.players} of 10 joined. The venue has collected {view.watching.collected} test CKB
                 and returned {view.watching.refunded}.</p>
             </section>
           )}

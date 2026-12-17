@@ -14,10 +14,12 @@ const denied = () => new Problem('Refresh to check your own game before continui
 const actions = ['publish', 'grant', 'practiceLineup', 'join', 'close', 'cancel', 'confirm', 'claim']
 
 export function running(g: RecordGame, now: number) {
-  if (g.engine.state !== 'open' || g.engine.players.length === 10)
-    return 'A game is running. You can start here as soon as all the holds and refunds clear.'
-  const minutes = Math.max(1, Math.ceil((Date.parse(g.slot.deadline) - now) / 60000))
-  return `A game is running. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}, or watch here for the next opening.`
+  const deadline = new Date(g.slot.deadline)
+  const joining = g.engine.state === 'open' && g.engine.players.length < 10 && now < deadline.getTime()
+  const update = joining
+    ? `Another player has until ${deadline.toISOString().slice(11, 16)} UTC to join.`
+    : 'Waiting for the holds and refunds to clear.'
+  return `A game is running. ${update} This page updates automatically.`
 }
 
 export async function judgeStatus(db: DB | postgres.TransactionSql, p: Profile, now: number) {

@@ -54,7 +54,7 @@ export async function liveView(db: DB, p: Profile, session: string): Promise<Liv
   const [{ games, active, limit }, online] = await Promise.all([judgeStatus(db, p, now), operating(db, p.pool)])
   const own = session && games.find(g => g.judgeSession === session)
   const watching = active && active !== own
-  const reason = watching ? limit ? `A game is running. ${limit}` : running(active, now) : active ? null :
+  const reason = watching ? [running(active, now), limit].filter(Boolean).join(' ') : active ? null :
     limit ?? (online ? null : 'The wallets are offline. We’ll check again shortly.')
   const view: LiveView = { available: !active && !reason, reason }
   if (own) {

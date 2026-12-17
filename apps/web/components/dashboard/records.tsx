@@ -52,7 +52,7 @@ function matches(game: GameView, filter: string) {
     case 'Upcoming': return active(game)
     case 'Held': return game.me?.status === 'waiting'
     case 'Paid': return game.me?.status === 'booked'
-    case 'Released': return game.me?.status === 'released'
+    case 'Released': return amount(game.me?.released ?? '0') > 0n
     case 'Due': return due(game) > 0n
     case 'Received': return amount(game.captain ? game.ledger.refunded : game.me?.received ?? '0') > 0n
     default: return true
@@ -68,7 +68,7 @@ function detail({ me, captain, ledger, rates, count }: GameView, section: Sectio
   if (section === 'receipts' && me) {
     if (me.status === 'waiting') return `${me.held} held`
     if (me.status === 'released') return `${me.released} released`
-    return `${me.paid} paid`
+    return amount(me.released) > 0n ? `${me.paid} paid · ${me.released} released` : `${me.paid} paid`
   }
   return `${count} of ${rates[0].size} players`
 }
@@ -100,7 +100,7 @@ export function GameList({ games, section = 'games' }: { games: GameView[]; sect
       {ordered.map(game => {
         const receipt = section === 'receipts'
         const href = receipt ? `/receipts/${game.id}` : fixtureLink(game)
-        const role = receipt ? 'Player' : game.captain ? 'Captain' : 'Player'
+        const role = game.captain ? game.me ? 'Captain + player' : 'Captain' : 'Player'
         const pending = receipt ? amount(game.me?.owed ?? '0') : due(game)
         return (
           <li key={game.id}>
@@ -141,7 +141,7 @@ export function Records({ section }: { section: Section }) {
   return (
     <section className="records" aria-label="Game records">
       <div className="record-tools">
-        <label><Icon icon={Search01Icon} /><input type="search" placeholder="Search by venue or date" aria-label="Search by venue or date"
+        <label><Icon icon={Search01Icon} /><input type="search" placeholder="Venue or date" aria-label="Search by venue or date"
           value={query} onChange={event => setQuery(event.target.value)} /></label>
         <select aria-label="Filter records" value={filter} onChange={event => setFilter(event.target.value)}>
           {filters[section].map(value => <option key={value}>{value}</option>)}

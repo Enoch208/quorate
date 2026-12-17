@@ -43,6 +43,11 @@
   .game-row h3 {margin:0 0 5px}
   .record-tools select {max-width:42%;padding-inline:6px}
 }
+@media(max-width:374px) {
+  .record-tools {flex-wrap:wrap}
+  .record-tools label {width:100%}
+  .record-tools select {max-width:none;width:100%}
+}
 @media(forced-colors:active) {
   .record-tools input:focus,.invite-dialog input:focus {outline:2px solid Highlight}
 }

@@ -2,7 +2,7 @@
 
 import { display, quoted, waiting } from '@quorate/domain'
 import { useState } from 'react'
-import { Arrow, price } from './brand'
+import { Arrow, price, testCurrency } from './brand'
 import { Phone } from './phone'
 
 const [ten, nine] = waiting.options
@@ -15,6 +15,7 @@ export function Match() {
       <div className="quote container" data-joined={preview}>
         <div className="intro">
           <h2 id="game-title">With you,<br />all ten can play.</h2>
+          <p className="currency-note">{testCurrency}</p>
           <div className="choices">
             <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
               {nine.size} interested

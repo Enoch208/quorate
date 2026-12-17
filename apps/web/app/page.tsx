@@ -7,7 +7,7 @@ import { Navigation } from '../components/navigation'
 import { Arrow, Header, Logo, Sky } from '../components/brand'
 import { Match } from '../components/match'
 import { Guide } from '../components/guide'
-import { ReturnsStory, Questions } from '../components/story'
+import { Payments, ReturnsStory, Questions } from '../components/story'
 
 function Campaign() {
   return (
@@ -71,6 +71,7 @@ export default function Home() {
         <Campaign />
         <Navigation />
         <Match />
+        <Payments />
         <div className="story">
           <Guide />
           <ReturnsStory />

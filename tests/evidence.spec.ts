@@ -1,6 +1,35 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
+test('the home page distinguishes simulated prices from recorded payments', async ({ page }) => {
+  await page.goto('/')
+  const currency = page.locator('#game .currency-note')
+  await expect(currency).toHaveText(/Test CKB.*currency.*Fiber and CKB test networks.*no cash value.*simulation.*without a wallet/)
+  const explanation = await currency.innerText()
+  await page.locator('#funds summary').press('Enter')
+  await expect(page.locator('#funds p')).toHaveText(explanation)
+  await page.locator('.campaign .watch').press('Enter')
+  await expect(page.getByRole('dialog').getByText(explanation)).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  const payments = page.getByRole('region', { name: 'What you pay' })
+  await expect(payments.getByRole('listitem')).toHaveText([/private limit/, /afford an equal share/, /automatically get the difference back/])
+  await expect(payments.getByRole('heading', { name: 'Recorded on Fiber testnet' })).toBeVisible()
+  await expect(payments.locator('dd span')).toHaveText(['Released', 'Collected', 'Per earlier player'])
+  const date = await payments.locator('time').innerText()
+  const amounts = await payments.locator('dd').allInnerTexts()
+  const price = await payments.locator('dt b').innerText()
+  const link = payments.getByRole('link', { name: 'See all recorded runs' })
+  await link.press('Enter')
+  await expect(page).toHaveURL('/evidence')
+  for (const [index, id] of ['F05', 'F19', 'F07'].entries()) {
+    const run = page.locator(`#${id}`)
+    await expect(run.locator('time')).toHaveText(date)
+    expect(amounts[index]).toContain(await run.locator('dd').innerText())
+  }
+  await expect(page.locator('#F19 h3')).toContainText(price.split(' ')[0])
+})
+
 test('public evidence matches the recorded and partial scenarios without a game or wallet session', async ({ page }) => {
   const requests: string[] = []
   page.on('request', request => {

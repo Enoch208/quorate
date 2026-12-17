@@ -68,8 +68,8 @@
 .watch svg {fill:currentColor;transition:transform .26s var(--ease)}
 .watch:hover svg {transform:scale(1.18)}
 .film {
-  background:transparent;margin:auto;overflow:visible;
-  width:min(96vw,100dvh - 138px,940px);max-width:none;max-height:none
+  background:transparent;margin:auto;overflow:visible;padding-top:54px;
+  width:min(96vw,100dvh - 210px,940px);max-width:none;max-height:none
 }
 .film::backdrop {background:#040817e8;backdrop-filter:blur(14px)}
 .film video {display:block;width:100%;aspect-ratio:1;background:var(--night);border-radius:18px}
@@ -77,18 +77,19 @@
   background:#ffffff26;color:white;display:grid;place-items:center;
   width:44px;height:44px;border-radius:50%
 }
-.close-film {position:absolute;right:0;bottom:calc(100% + 10px)}
+.close-film {position:absolute;right:0;top:0}
 .playback {
   display:flex;align-items:center;gap:14px;min-height:54px;padding-top:10px;
   font:500 14px/1.2 "Inter Variable",var(--type);font-variant-numeric:tabular-nums
 }
 .playback input {flex:1;min-width:0;accent-color:#d4e2ff;cursor:pointer;height:38px}
 .film button:hover {background:#ffffff40}
-@media(max-height:510px) and (orientation:landscape) {
-  .film {width:calc(100dvh - 76px)}
-  .close-film {right:-58px;bottom:auto;top:0}
+.film .currency-note {margin:10px auto 0;max-width:44em;text-align:center;text-wrap:balance}
+@media(max-height:510px) and (min-aspect-ratio:4/3) {
+  .film[open] {display:grid;grid-template-columns:min(100dvh - 76px,55vw) 1fr;column-gap:24px;width:min(94vw,100dvh + 280px);padding:0}
+  .film .currency-note {grid-area:1/2/3/3;align-self:center;text-align:left;margin:44px 0 0}
 }
-.film p {position:absolute;inset:35% 0 auto;text-align:center;padding:24px;background:var(--night)}
+.film [role=alert] {position:absolute;inset:35% 0 auto;text-align:center;padding:24px;background:var(--night)}
 .film a {text-decoration:underline}
 @media(max-height:630px) {
   .hero-actions {gap:5px}

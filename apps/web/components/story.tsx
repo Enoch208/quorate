@@ -1,11 +1,47 @@
 import PlusSignIcon from '@hugeicons/core-free-icons/PlusSignIcon'
 import { display, game, paidGame, waiting } from '@quorate/domain'
-import { Arrow, price } from './brand'
+import { session } from '../app/evidence/runs'
+import { Arrow, price, testCurrency } from './brand'
 import { Icon } from './icon'
 
 const [, nine] = waiting.options
 const credit = display(paidGame.credit)
 const before = display(paidGame.before.share)
+
+export function Payments() {
+  return (
+    <section className="payments container" aria-labelledby="payments-title">
+      <div>
+        <h2 id="payments-title">What you pay</h2>
+        <ul>
+          <li>You never pay above your private limit.</li>
+          <li>Nobody pays unless the group can afford an equal share.</li>
+          <li>If more players join later, you automatically get the difference back.</li>
+        </ul>
+        <p>Quorate uses conditional payments on Fiber Network to settle your share and cancel unused holds without a charge or refund.</p>
+      </div>
+      <div className="recorded">
+        <h3>Recorded on Fiber testnet</h3>
+        <p>Private runs on <time dateTime={session.isoDate}>{session.date}</time>. This site simulates payments.</p>
+        <dl>
+          <div>
+            <dt>Nine players couldn’t afford the split. Nobody paid.</dt>
+            <dd>{display(waiting.released)} <small>test CKB</small><span>Released</span></dd>
+          </div>
+          <div>
+            <dt>Ten paid <b>{price} test CKB</b> each. Unused holds were released.</dt>
+            <dd>{display(game.total)} <small>test CKB</small><span>Collected</span></dd>
+          </div>
+          <div>
+            <dt>Two joined a paid game. Eight players got money back.</dt>
+            <dd>{credit} <small>test CKB</small><span>Per earlier player</span></dd>
+          </div>
+        </dl>
+        <a className="step-link" href="/evidence">See all recorded runs <Arrow /></a>
+      </div>
+    </section>
+  )
+}
 
 export function ReturnsStory() {
   return (
@@ -61,7 +97,7 @@ const answers = [
   [
     'funds',
     'What is test CKB?',
-    'It’s the currency we use to show how the booking works. It has no cash value. Both games are simulations, so you can try them without a wallet or an account.',
+    testCurrency,
   ],
 ]
 

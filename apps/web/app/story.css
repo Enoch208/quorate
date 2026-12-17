@@ -1,4 +1,32 @@
 #main {overflow-x:clip}
+.payments {
+  display:grid;grid-template-columns:41% 53%;justify-content:space-between;align-items:center;
+  padding-block:clamp(72px,7vw,112px);border-block:1px solid #d6dbf436;
+  font-size:clamp(18px,1.4vw,24px);text-wrap:pretty
+}
+.payments h2 {font-size:clamp(46px,4.35vw,80px)}
+.payments ul {display:grid;gap:12px;margin:28px 0 24px;padding-left:1em}
+.payments li::marker {color:#c7d6ff}
+.payments p {color:#c6cbda}
+.payments h3 {font-size:clamp(22px,1.85vw,30px);letter-spacing:-.014em}
+.recorded p,.recorded small,.recorded span {font:400 clamp(14px,1.1vw,16px)/1.5 var(--type);color:#c6cbda}
+.recorded p {margin-top:8px}
+.recorded time,.recorded b,.recorded dd {white-space:nowrap}
+.recorded dl {margin-top:24px;font-size:clamp(18px,1.28vw,21px)}
+.recorded :where(dl)>div {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid #d6dbf436}
+.recorded dt {max-width:21em}
+.recorded b {font-weight:500}
+.recorded dd {font:550 1.06em/1.45 "Inter Variable",var(--type);font-variant-numeric:tabular-nums;text-align:right}
+.recorded span {display:block}
+.recorded .step-link {margin:0}
+@media(max-width:900px) {
+  .payments {grid-template-columns:100%;max-width:680px;gap:28px;padding-block:48px;font-size:16px}
+  .payments h2 {font-size:clamp(38px,9vw,64px)}
+  .payments ul {margin-block:24px 16px;gap:8px}
+  .recorded dl {margin-top:16px;font-size:16px}
+  .recorded :where(dl)>div {padding-block:12px;gap:12px}
+  .recorded .step-link {font-size:16px}
+}
 .questions {color:var(--ink);background:white}
 .questions .container {display:grid;grid-template-columns:38% 1fr;gap:7%;padding-block:clamp(72px,7vw,112px)}
 .questions h2 {margin-bottom:30px;font-size:clamp(40px,4.35vw,80px)}

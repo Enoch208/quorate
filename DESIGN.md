@@ -8,7 +8,7 @@ This standard covers the website, booking flow, receipts, overlays, error states
 
 | Surface | Required order | Existing implementation |
 | --- | --- | --- |
-| Homepage | Promise, one booking action, optional film, price comparison, walkthrough, refund example, questions | [Home](apps/web/app/page.tsx) |
+| Homepage | Promise, one booking action, optional film, price comparison, payment rules and recorded testnet runs, walkthrough, refund example, questions | [Home](apps/web/app/page.tsx) |
 | Price comparison | What changes, player count control, price per player, reason, join action | [Match](apps/web/components/match.tsx) and [phone](apps/web/components/phone.tsx) |
 | Walkthrough | One open explanation, its matching visual and an action that opens the relevant example | [Guide](apps/web/components/guide.tsx) and [scenes](apps/web/components/match-scenes.tsx) |
 | Dashboard | Sidebar, page title, join and create actions, next decision, personal money, week and fixtures | [Workspace](apps/web/components/dashboard/workspace.tsx) and [overview](apps/web/components/dashboard/overview.tsx) |

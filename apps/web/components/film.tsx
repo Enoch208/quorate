@@ -6,6 +6,7 @@ import PlayIcon from '@hugeicons/core-free-icons/PlayIcon'
 import ReplayIcon from '@hugeicons/core-free-icons/ReplayIcon'
 import { display, game, waiting } from '@quorate/domain'
 import { useRef, useState } from 'react'
+import { testCurrency } from './brand'
 import { Icon } from './icon'
 
 const nine = waiting.options[1]
@@ -56,6 +57,7 @@ export function WatchFilm() {
         ref={dialog}
         className="film"
         aria-label="Riverside booking demo"
+        aria-description={testCurrency}
         onClose={() => film.current?.pause()}
         onPointerDown={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close()
@@ -96,6 +98,7 @@ export function WatchFilm() {
           />
           <span>0:{String(Math.floor(time)).padStart(2, '0')} / 0:20</span>
         </div>
+        <div className="currency-note">{testCurrency}</div>
         {error && <p role="alert">Video unavailable. <a href="/demo">Try the simulation</a></p>}
       </dialog>
     </>

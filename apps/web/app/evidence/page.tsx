@@ -38,7 +38,8 @@ function EvidenceRow({ scenario, partial }: { scenario: Scenario; partial?: bool
   )
 }
 
-export default function EvidencePage() {
+export default async function EvidencePage({ searchParams }: { searchParams: Promise<{ recording?: string | string[] }> }) {
+  const { recording } = await searchParams
   return (
     <Workspace>
       <div className="evidence">
@@ -48,7 +49,7 @@ export default function EvidencePage() {
           <p>{session.disclosure}</p>
         </div>
         <JudgeRoute />
-        <ReceiptCheck />
+        <ReceiptCheck initial={recording === 'B' ? 'B' : 'A'} />
         {groups.map(({ title, scenarios, partial }) => (
           <section key={title} aria-label={title}>
             <h2>{title}</h2>

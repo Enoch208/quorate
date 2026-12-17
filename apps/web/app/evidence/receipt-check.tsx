@@ -83,8 +83,8 @@ function WalletBreakdown({ report, selected }: { report: Report; selected: Recor
   )
 }
 
-export function ReceiptCheck() {
-  const [selected, setSelected] = useState<RecordedGame>('A')
+export function ReceiptCheck({ initial }: { initial: RecordedGame }) {
+  const [selected, setSelected] = useState<RecordedGame>(initial)
   const [receipt, setReceipt] = useState<Receipt>('ready')
   const request = useRef(0)
   const recording = recordings[selected]

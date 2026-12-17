@@ -12,9 +12,11 @@ The [hosted demo](https://usequorate.xyz/) simulates bookings and payments in te
 2. In the [booking demo](https://usequorate.xyz/demo), choose **See what happens without me**. Nobody pays. Select **Try joining** and join at 7.20 test CKB. Check the receipt.
 3. In the [refund demo](https://usequorate.xyz/demo/returns), add two players to a separate paid game. You’re owed 1.80 test CKB. Choose **Simulate all eight refunds** to see the money arrive.
 4. Return to either walkthrough in the same tab to see your progress. Only shared games appear in dashboard totals.
-5. On [live.usequorate.xyz](https://live.usequorate.xyz), choose **Play a real testnet game**. Nine prepared teammates are already holding their limits. Join at 7.20 and watch the real Fiber testnet collection, the released holds and the refunds arrive, with each payment hash under **Proof**. One game runs at a time.
+5. On [live.usequorate.xyz](https://live.usequorate.xyz), choose **Play a real testnet game**. Wait for nine prepared wallets to hold their limits. Join at 9.00 and watch the real Fiber testnet collection, the released holds and the refunds arrive, with each payment hash under **Proof**. One game runs at a time.
 
 ## Three-minute judge route
+
+**[Play on Fiber · choose 9.00](https://live.usequorate.xyz)**. Start a practice game, wait for nine team wallets, then set the tenth wallet’s limit. The team runs all ten wallets. One game runs at a time. If busy, [verify recording B · Refunds](https://usequorate.xyz/evidence?recording=B#check-receipt).
 
 Open the [recorded Fiber testnet runs](https://usequorate.xyz/evidence). Each links to an excerpt from the team's records. The [verification guide](docs/verification.md) lists the supporting tests and run IDs. Amounts are in test CKB.
 

@@ -161,7 +161,16 @@ test('a modified audit signature cannot verify even when the transaction amounts
 
 test('the judge route links to five checks and explains the holds at ten players', async ({ page }) => {
   await page.goto('/evidence')
-  const links = page.getByRole('navigation', { name: 'Three-minute judge route' }).getByRole('link')
+  const route = page.getByRole('navigation', { name: 'Three-minute judge route' })
+  const start = route.getByRole('link').first()
+  await expect(start).toHaveAttribute('href', 'https://live.usequorate.xyz')
+  await expect(start).toContainText(/Play on Fiber · choose 9\.00.*Ten team wallets.*One game at a time/)
+  await route.getByRole('link', { name: /Busy.*recording B/ }).press('Enter')
+  await expect(page.locator('#check-receipt')).toBeInViewport()
+  await expect(page.locator('input[value="B"]')).toBeChecked()
+  await page.goto('/evidence')
+  await expect(route.getByRole('link')).toHaveCount(7)
+  const links = route.locator('a[href^="#"]')
   const stops = ['F05', 'F19', 'F07', 'F11', 'F13']
   await expect(links).toHaveCount(stops.length)
   for (const [index, id] of stops.entries()) {

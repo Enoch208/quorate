@@ -70,6 +70,9 @@ dialog.rail[open] {display:flex}
 .invite-dialog p {font-size:14px;color:#943817}
 .invite-dialog .pill {margin-top:20px;width:100%;min-height:48px}
 .workspace-mobile,.workspace .drawer-only {display:none}
+@media(max-height:800px) {
+  .rail nav+nav {margin-top:12px;padding-block:12px}
+}
 @media(min-width:901px) and (max-width:1100px) {
   .workspace {--rail-size:212px;--gutter:26px}
   aside.rail {padding-inline:10px}

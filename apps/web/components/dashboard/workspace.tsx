@@ -3,6 +3,7 @@
 import ArrowUpRight01Icon from '@hugeicons/core-free-icons/ArrowUpRight01Icon'
 import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon'
 import DashboardSquare01Icon from '@hugeicons/core-free-icons/DashboardSquare01Icon'
+import DocumentValidationIcon from '@hugeicons/core-free-icons/DocumentValidationIcon'
 import FootballPitchIcon from '@hugeicons/core-free-icons/FootballPitchIcon'
 import HelpCircleIcon from '@hugeicons/core-free-icons/HelpCircleIcon'
 import ReceiptTextIcon from '@hugeicons/core-free-icons/ReceiptTextIcon'
@@ -56,7 +57,7 @@ function activeSection(path: string) {
 export function Workspace({ children, detail, current }: WorkspaceProps) {
   const path = usePathname()
   const section = activeSection(path)
-  const testnet = section === '/dashboard/testnet'
+  const testnet = section === '/dashboard/testnet' || section === '/evidence'
   const { games, error, refresh } = useMyGames(!testnet && detail !== 'pending')
   const others = (games ?? []).filter(item => item.id !== current?.id)
   const records = testnet ? [] : current && (current.captain || current.me) ? [current, ...others] : others
@@ -73,6 +74,7 @@ export function Workspace({ children, detail, current }: WorkspaceProps) {
     [testnet ? 'Create a demo game' : 'Create a game', '/games/new', 'organise captain'],
     ['Riverside demo', '/demo', 'try a booking'],
     ['Refund demo', '/demo/returns', 'money back'],
+    ['Testnet evidence', '/evidence', 'recorded runs'],
   ]
   const openSearch = useCallback(() => {
     drawer.current?.close()
@@ -118,6 +120,9 @@ export function Workspace({ children, detail, current }: WorkspaceProps) {
       <nav aria-label="Explore">
         <a href="/demo" aria-current={path === '/demo' ? 'page' : undefined}><Icon icon={PlayCircleIcon} />Booking demo<Icon icon={ArrowUpRight01Icon} className="rail-exit" /></a>
         <a href="/demo/returns" aria-current={path === '/demo/returns' ? 'page' : undefined}><Icon icon={TransactionHistoryIcon} />Refund demo<Icon icon={ArrowUpRight01Icon} className="rail-exit" /></a>
+        <Link href="/evidence" aria-current={path === '/evidence' ? 'page' : undefined} onClick={() => drawer.current?.close()}>
+          <Icon icon={DocumentValidationIcon} />Testnet evidence
+        </Link>
       </nav>
       <div className="rail-bottom">
         <a href="/#questions"><Icon icon={HelpCircleIcon} />Help & FAQs</a>

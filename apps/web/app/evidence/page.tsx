@@ -1,0 +1,57 @@
+import ArrowUp02Icon from '@hugeicons/core-free-icons/ArrowUp02Icon'
+import { Workspace } from '../../components/dashboard/workspace'
+import { Icon } from '../../components/icon'
+import { groups, type Scenario, session } from './runs'
+import '../dashboard/records.css'
+import './evidence.css'
+
+export const metadata = {
+  title: 'Testnet evidence — Quorate',
+  description: 'Private Fiber testnet results for bookings, refunds, restarts and wallet maintenance. The hosted demos are simulations.',
+}
+
+function EvidenceRow({ scenario, partial }: { scenario: Scenario; partial?: boolean }) {
+  const { id, title, result, figure, digests, local, missing } = scenario
+  return (
+    <li id={id} className="evidence-row">
+      <h3><span className="record-icon">{id}</span>{title}</h3>
+      <p className="evidence-result">{result}</p>
+      {figure && (
+        <dl>
+          <dt>{figure[0]}</dt>
+          <dd>{figure[1]}{typeof figure[1] === 'string' && <small> test CKB</small>}</dd>
+        </dl>
+      )}
+      <div className="evidence-source">
+        <span>{partial ? 'Partial' : 'Recorded on testnet'}</span>
+        <time dateTime={session.isoDate}>{session.date}</time>
+        {digests?.map(([label, digest]) => <span key={digest}>{label} <code>{digest}</code></span>)}
+      </div>
+      {local && <p className="evidence-note"><strong>Local test</strong> {local}</p>}
+      {missing && <p className="evidence-note">{missing}</p>}
+    </li>
+  )
+}
+
+export default function EvidencePage() {
+  return (
+    <Workspace>
+      <div className="evidence">
+        <div className="workspace-head"><h1>Testnet evidence</h1></div>
+        <div className="evidence-intro">
+          <p>{session.introduction}</p>
+          <p>{session.disclosure}</p>
+        </div>
+        {groups.map(({ title, scenarios, partial }) => (
+          <section key={title} aria-label={title}>
+            <h2>{title}</h2>
+            <ul className="game-rows">
+              {scenarios.map(scenario => <EvidenceRow key={scenario.id} scenario={scenario} partial={partial} />)}
+            </ul>
+          </section>
+        ))}
+        <a className="text-link" href="#workspace-content">Back to top <Icon icon={ArrowUp02Icon} /></a>
+      </div>
+    </Workspace>
+  )
+}

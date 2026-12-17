@@ -12,6 +12,7 @@ The [hosted demo](https://usequorate.xyz/) simulates bookings and payments in te
 2. In the [booking demo](https://usequorate.xyz/demo), choose **See what happens without me**. Nobody pays. Select **Try joining** and join at 7.20 test CKB. Check the receipt.
 3. In the [refund demo](https://usequorate.xyz/demo/returns), add two players to a separate paid game. You’re owed 1.80 test CKB. Choose **Simulate all eight refunds** to see the money arrive.
 4. Return to either walkthrough in the same tab to see your progress. Only shared games appear in dashboard totals.
+5. On [live.usequorate.xyz](https://live.usequorate.xyz), choose **Play a real testnet game**. Nine prepared teammates are already holding their limits. Join at 7.20 and watch the real Fiber testnet collection, the released holds and the refunds arrive, with each payment hash under **Proof**. One game runs at a time.
 
 ## Three-minute judge route
 
@@ -51,7 +52,7 @@ The first Fiber booking needs a funded wallet. Setting one up takes longer than 
 
 ## What runs where?
 
-The hosted site runs the simulation with live Fiber payments switched off. The team recorded payments separately on Fiber testnet. Those runs used a practice calendar. No real pitch was booked.
+The hosted site runs the simulation. [live.usequorate.xyz](https://live.usequorate.xyz) runs one real Fiber testnet game at a time: nine team-run prepared wallets are in, you join as the tenth, and the page shows the collection, released holds and refunds with their payment hashes. The game is then cancelled and every player is refunded. The team recorded further payments on Fiber testnet. All runs use a practice calendar. No real pitch was booked.
 
 | What you can check here | Status |
 |---|---|

@@ -21,7 +21,7 @@ function Campaign() {
             <a href="/demo" className="pill launch">Try as a player <Arrow /></a>
             <a href="/games/new" className="captain-link">Captain a game</a>
           </div>
-          <small>Simulation in test CKB. No wallet or real booking.</small>
+          <small>Simulation in test CKB. No wallet needed. <a className="live-link" href="https://live.usequorate.xyz">Or play a real Fiber testnet game</a></small>
           <WatchFilm />
         </div>
       </div>

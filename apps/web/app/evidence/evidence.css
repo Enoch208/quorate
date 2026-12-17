@@ -1,5 +1,7 @@
 .evidence {container:evidence / inline-size;font-variant-numeric:tabular-nums}
 .evidence p {text-wrap:pretty}
+.hold-parts span,.hold-example p {font-size:14px;color:var(--muted)}
+.hold-example p+p,.record-excerpt p+p {margin-top:10px}
 .evidence-intro {display:grid;grid-template-columns:1.2fr 1fr;gap:var(--column-gap);align-items:center}
 .evidence-intro p+p {border-left:1px solid var(--line);padding-left:var(--column-gap);color:var(--muted);font-size:15px}
 .evidence-intro p:first-child {font-size:clamp(16px,1.22vw,18px)}
@@ -38,4 +40,30 @@
   .evidence-row dl {grid-area:auto;display:flex;align-items:baseline;justify-content:space-between;gap:8px;text-align:left}
   .evidence-row dd {font-size:18px}
   .evidence-source {font-size:13px;gap:4px 12px;margin-top:0}
+}
+.judge-route {margin-top:28px}
+.judge-route a {
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;
+  min-height:48px;padding:10px 0;border-top:1px solid var(--line)
+}
+.judge-route a:last-child {border-bottom:1px solid var(--line)}
+.judge-route b {font:550 15px 'Inter Variable',var(--type)}
+.judge-route :is(b,svg),.judge-route a:hover {color:#284cb7}
+.evidence-row:target .record-icon {background:#e4ebff;color:#254dbb}
+.evidence-source .text-link {font-size:14px}
+.hold-example {grid-column:1/-1;max-width:41em;margin-top:8px}
+.hold-example figcaption {font-weight:550}
+.hold-parts {display:grid;grid-template-columns:repeat(3,1fr);margin-block:12px;background:var(--paper);border-radius:16px}
+.hold-parts>div {text-align:center;padding:12px 0;position:relative}
+.hold-parts>div+div::before {content:"+";position:absolute;left:0;top:50%;translate:-50% -50%;color:var(--muted)}
+.hold-parts b {display:block;font:550 21px 'Inter Variable',var(--type);font-variant-numeric:tabular-nums}
+.hold-example summary {display:inline-flex;align-items:center;min-height:44px;gap:6px;color:#2a50bc;font-size:15px;font-weight:540}
+.hold-example details[open] svg {rotate:180deg}
+.record-excerpt {border-top:1px solid var(--line);padding-top:22px}
+.record-excerpt blockquote {margin:16px 0 6px;border-left:3px solid var(--blue);padding-left:16px;max-width:44em}
+@container evidence (width < 500px) {
+  .judge-route a {gap:12px;font-size:15px}
+  .hold-parts span {font-size:13px}
+  .hold-parts b {font-size:18px}
+  .record-excerpt .evidence-note {overflow-wrap:anywhere}
 }

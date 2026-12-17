@@ -156,4 +156,49 @@ test('a modified audit signature cannot verify even when the transaction amounts
   await expect(check.getByRole('status')).toBeEmpty()
   await expect(check.getByText(/Checked totals/)).toHaveCount(0)
   await expect(check.getByRole('link', { name: 'Download signed report' })).toHaveCount(0)
+
+test('the judge route links to five checks and explains the holds at ten players', async ({ page }) => {
+  await page.goto('/evidence')
+  const links = page.getByRole('navigation', { name: 'Three-minute judge route' }).getByRole('link')
+  const stops = ['F05', 'F19', 'F07', 'F11', 'F13']
+  await expect(links).toHaveCount(stops.length)
+  for (const [index, id] of stops.entries()) {
+    await links.nth(index).press('Enter')
+    await expect(page).toHaveURL(`/evidence#${id}`)
+    await expect(page.locator(`#${id} h3`)).toBeInViewport()
+  }
+  await expect(links.last()).toContainText('Partial')
+  await links.nth(1).press('Enter')
+  const figure = page.locator('#F19 figure')
+  await expect(figure.locator('figcaption')).toContainText('9.00 test CKB')
+  await expect(figure.locator('b')).toHaveText(['7.20', '0.80', '1.00'])
+  await expect(figure.locator('.hold-parts span')).toHaveText(['Collected', 'Cancelled', 'Cancelled'])
+  await figure.locator('summary').press('Enter')
+  await expect(figure.getByText(/A refund is a new payment/)).toBeVisible()
+  await page.getByRole('link', { name: 'Read F19 record' }).click()
+  await expect(page.locator('#F19 blockquote')).toBeInViewport()
+  await page.getByRole('link', { name: 'Back to F19' }).click()
+  await expect(page.locator('#F19 h3')).toBeInViewport()
+})
+
+test('each run links to a public excerpt from the named guide section', async ({ page }) => {
+  await page.goto('/evidence')
+  const links = await page.locator('.evidence-source a').evaluateAll(items => items.map(item => item.getAttribute('href')))
+  await page.goto('/evidence/records')
+  const records = await page.locator('.record-excerpt').evaluateAll(items => items.map(item => ({
+    id: item.id,
+    source: item.querySelector('.evidence-note')?.textContent,
+    quotes: Array.from(item.querySelectorAll('blockquote p'), p => p.textContent),
+    back: item.querySelector('a')?.getAttribute('href'),
+  })))
+  expect(links).toEqual(records.map(record => `/evidence/records#${record.id}`))
+  for (const { id, source, quotes, back } of records) {
+    const [path, heading] = (source ?? '').split(' · ')
+    expect(path).toMatch(/^docs\/[a-z-]+\.md$/)
+    const file = await readFile(path, 'utf8')
+    const section = file.split(`# ${heading}\n`)[1]?.split(/\n##? /)[0]
+    expect(quotes.length).toBeGreaterThan(0)
+    for (const quote of quotes) expect(section, id).toContain(quote)
+    expect(back).toBe(`/evidence#${id}`)
+  }
 })

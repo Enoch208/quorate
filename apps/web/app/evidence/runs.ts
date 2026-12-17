@@ -1,5 +1,7 @@
+import type { excerpts } from './records/excerpts'
+
 export type Scenario = {
-  id: `F${number}`
+  id: keyof typeof excerpts
   title: string
   result: string
   figure?: [label: string, value: `${number}.${number}` | number]
@@ -37,7 +39,7 @@ export const groups: Group[] = [
       },
       {
         id: 'F19', title: 'The tenth player books the pitch at 7.20',
-        result: 'Seven players set a limit of 9 and three chose 7.20. P10 approved the last share in the browser. Of 24 holds worth 84.60, ten settled and 14 released 12.60. Cancelling the practice booking returned 72.00.',
+        result: 'Seven players set a limit of 9 and three chose 7.20. The tenth player (P10) approved the last share in the browser. Of 24 holds worth 84.60, ten settled and 14 released 12.60. Cancelling the practice booking returned 72.00.',
         figure: ['Collected', '72.00'], digests: [['Run', browserBooking]],
       },
       {
@@ -153,7 +155,7 @@ export const groups: Group[] = [
         id: 'F13', title: 'An offline player claims a refund',
         result: 'On testnet, P10’s refund stayed due while the browser was closed. Both wallets confirmed receipt after reconnection.',
         digests: [['Run', interrupted]], local: 'A refused payment left the amount due.',
-        missing: 'We have yet to exhaust and restore outbound liquidity on testnet.',
+        missing: 'We have yet to test a venue losing and regaining the channel capacity to send a refund on testnet.',
       },
       {
         id: 'F23', title: 'A browser wallet loses its connection',

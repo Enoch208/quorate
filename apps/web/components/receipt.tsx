@@ -26,6 +26,7 @@ export function Receipt({ stage, limit }: { stage: Stage; limit: bigint }) {
   const paid = stage === 'received'
   const closed = stage === 'closed'
   const booked = stage === 'booked'
+  const record = closed ? 'F05' : booked ? 'F19' : 'F07'
   const message = closed
     ? `With nine players, the pitch would have cost ${display(waiting.options[1].share)} test CKB each. That was above two players’ limits, so nobody paid.`
     : booked
@@ -73,6 +74,9 @@ export function Receipt({ stage, limit }: { stage: Stage; limit: bigint }) {
       {booked && limit > game.share && <p className="fine">The unused {display(limit - game.share)} test CKB was never charged.</p>}
       {closed && <p className="fine">Joining as the tenth player brings the price down to {price} test CKB each.</p>}
       {stage === 'due' && <p className="fine">Simulate the payments to see the refunds arrive. On Fiber testnet, each player claims their own payment and keeps their wallet online.</p>}
+      <a className="plain" href={`/evidence#${record}`}>
+        Compare Fiber run {record}{booked && ` at a ${price} limit`}
+      </a>
     </>
   )
 }

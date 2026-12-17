@@ -47,6 +47,7 @@ type WorkspaceProps = {
 }
 
 function activeSection(path: string) {
+  if (path.startsWith('/evidence/')) return '/evidence'
   if (path.startsWith('/dashboard/testnet/')) return '/dashboard/testnet'
   if (path.startsWith('/receipts/')) return '/dashboard/receipts'
   if (path.startsWith('/games/') || path.startsWith('/join/')) return '/dashboard/games'
@@ -122,7 +123,7 @@ export function Workspace({ children, detail, current }: WorkspaceProps) {
       <nav aria-label="Explore">
         <a href="/demo" aria-current={path === '/demo' ? 'page' : undefined}><Icon icon={PlayCircleIcon} />Booking demo<Icon icon={ArrowUpRight01Icon} className="rail-exit" /></a>
         <a href="/demo/returns" aria-current={path === '/demo/returns' ? 'page' : undefined}><Icon icon={TransactionHistoryIcon} />Refund demo<Icon icon={ArrowUpRight01Icon} className="rail-exit" /></a>
-        <Link href="/evidence" aria-current={path === '/evidence' ? 'page' : undefined} onClick={() => drawer.current?.close()}>
+        <Link href="/evidence" aria-current={section === '/evidence' ? 'page' : undefined} onClick={() => drawer.current?.close()}>
           <Icon icon={DocumentValidationIcon} />Recorded Fiber runs
         </Link>
       </nav>
@@ -130,7 +131,7 @@ export function Workspace({ children, detail, current }: WorkspaceProps) {
         <a href="/#questions"><Icon icon={HelpCircleIcon} />Help & FAQs</a>
         <div className="workspace-info">
           <Icon icon={testnet ? NetworkIcon : UserIcon} />
-          {path === '/evidence' ? <div>Recorded runs<small>Read only</small></div>
+          {section === '/evidence' ? <div>Recorded runs<small>Read only</small></div>
             : testnet ? <div>Fiber testnet<small>Test CKB only</small></div> : <div>Demo workspace<small>Linked to this browser</small></div>}
         </div>
       </div>

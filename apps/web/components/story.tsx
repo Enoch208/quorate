@@ -18,22 +18,22 @@ export function Payments() {
           <li>Nobody pays unless enough players can afford an equal share.</li>
           <li>When more players join a paid game, your share falls automatically. The venue owes you the difference.</li>
         </ul>
-        <p>Your receipt shows “Owed to you” until the payment arrives. In the demo, simulate receipt. On Fiber testnet, claim the payment and keep your wallet online. The venue pays your own wallet directly.</p>
+        <p>Your receipt shows “Owed to you” until the payment arrives. In the demo, use the button on your receipt to simulate the payment. On Fiber testnet, claim the payment and keep your wallet online. The venue pays your own wallet directly.</p>
       </div>
       <div className="recorded">
         <h3>Recorded on Fiber testnet</h3>
         <p>Private runs on <time dateTime={session.isoDate}>{session.date}</time>. This site simulates payments.</p>
         <dl>
           <div>
-            <dt>Nine players couldn’t afford the split. Nobody paid.</dt>
+            <dt><a href="/evidence#F05">Nine players couldn’t afford the split. Nobody paid.</a></dt>
             <dd>{display(waiting.released)} <small>test CKB</small><span>Released</span></dd>
           </div>
           <div>
-            <dt>Ten paid <b>{price} test CKB</b> each. Unused holds were released.</dt>
+            <dt><a href="/evidence#F19">Ten paid <b>{price} test CKB</b> each. Unused holds were released.</a></dt>
             <dd>{display(game.total)} <small>test CKB</small><span>Collected</span></dd>
           </div>
           <div>
-            <dt>Two joined a paid game. Eight players got money back.</dt>
+            <dt><a href="/evidence#F07">Two joined a paid game. Eight players got money back.</a></dt>
             <dd>{credit} <small>test CKB</small><span>Per earlier player</span></dd>
           </div>
         </dl>

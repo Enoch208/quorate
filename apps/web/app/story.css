@@ -15,6 +15,8 @@
 .recorded dl {margin-top:24px;font-size:clamp(18px,1.28vw,21px)}
 .recorded :where(dl)>div {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid #d6dbf436}
 .recorded dt {max-width:21em}
+:where(.recorded dt) a {display:block;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#b8c9ff80}
+:where(.recorded dt) a:hover {text-decoration-color:currentColor}
 .recorded b {font-weight:500}
 .recorded dd {font:550 1.06em/1.45 "Inter Variable",var(--type);font-variant-numeric:tabular-nums;text-align:right}
 .recorded span {display:block}

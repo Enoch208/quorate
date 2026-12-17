@@ -1,6 +1,7 @@
 import ArrowUp02Icon from '@hugeicons/core-free-icons/ArrowUp02Icon'
 import { Workspace } from '../../components/dashboard/workspace'
 import { Icon } from '../../components/icon'
+import { Holds, JudgeRoute } from './guide'
 import { ReceiptCheck } from './receipt-check'
 import { groups, type Scenario, session } from './runs'
 import '../dashboard/records.css'
@@ -24,10 +25,12 @@ function EvidenceRow({ scenario, partial }: { scenario: Scenario; partial?: bool
           <dd>{figure[1]}{typeof figure[1] === 'string' && <small> test CKB</small>}</dd>
         </dl>
       )}
+      {id === 'F19' && <Holds />}
       <div className="evidence-source">
         <span>{partial ? 'Partial' : 'Recorded on testnet'}</span>
         <time dateTime={session.isoDate}>{session.date}</time>
         {digests?.map(([label, digest]) => <span key={digest}>{label} <code>{digest}</code></span>)}
+        <a className="text-link" href={`/evidence/records#${id}`}>Read {id} record</a>
       </div>
       {local && <p className="evidence-note"><strong>Local test</strong> {local}</p>}
       {missing && <p className="evidence-note">{missing}</p>}
@@ -44,6 +47,7 @@ export default function EvidencePage() {
           <p>{session.introduction}</p>
           <p>{session.disclosure}</p>
         </div>
+        <JudgeRoute />
         <ReceiptCheck />
         {groups.map(({ title, scenarios, partial }) => (
           <section key={title} aria-label={title}>

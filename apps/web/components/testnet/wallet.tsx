@@ -5,7 +5,7 @@ import { Icon } from '../icon'
 import { localTime } from './venue'
 
 export type ApprovalWallet = { kind: 'phone'; origin?: string; device?: boolean } | { kind: 'local' }
-export const deviceNotice = 'This browser signs your Fiber payments. Keep your wallet open for approvals, booking and refunds.'
+export const deviceNotice = 'This browser signs your Fiber payments. Keep your wallet tab open. If your phone sleeps, return to that tab to reconnect.'
 export const phoneNotice = 'This phone signs your approval. A dedicated Fiber node on your Mac signs the payment.'
 
 export function useElapsed(iso: string | undefined) {
@@ -48,7 +48,7 @@ export function WalletRequest({ game, blocked, wallet }: { game: LiveGame; block
         </a>
       </div>
       <p className="fine">{wallet.kind === 'phone' && wallet.device
-        ? 'Review the invoice in your original wallet tab. Return here to check your receipt.'
+        ? 'Approve or decline in your original wallet tab. Return here to check your receipt before requesting another payment.'
         : wallet.kind === 'phone'
         ? 'Your phone wallet opens in a new tab. Approve or decline there, then return to this invitation. Tap Refresh to check the result.'
         : 'Your local wallet opens in a new tab. Approve or decline there, then return here to check the result.'}</p>

@@ -4,6 +4,12 @@ Use this mode when the tenth player should control a Fiber node in their own bro
 
 The [Mac signer](fiber-testnet.md#phone-invitations) uses a different profile. In that mode a phone signs an approval and a Mac node signs the transfer. An invite for one mode cannot migrate an existing payment to the other.
 
+## If the phone loses its connection
+
+Return to the original wallet tab in the same browser. Keep the private network connected and leave that tab in the foreground. The wallet reconnects, checks its identity and the venue peer, and refreshes the balance. Reconnecting never authorises another payment. After a lost reply, check the original game receipt before acting. A refund stays due until the payment verifies. Claim again only when the receipt offers that action.
+
+Keep site data and the original profile. Clearing storage can strand the signing keys. If the browser lacks shared memory or the other required features, stop before pairing. The [browser tests](../tests/device-browser.integration.ts) exercise reconnection using a simulated SDK. The WebKit test build lacked shared memory, so it only verified the unsupported-browser message. Physical phones require their own check.
+
 ## Run a practice booking
 
 1. Keep the host running and connect the phone to the same private network. Scan the current single-use pairing QR in a regular browser. Choose **Create device wallet**. Stay in that browser for the entire run.

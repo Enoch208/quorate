@@ -63,24 +63,28 @@ async function validate(node: Fiber, venue: string, request: WalletRequest) {
   return { amount, history, historyKey, terms, previous }
 }
 
-export async function review(node: Fiber, venue: string, link: string) {
-  const { request, decision } = await post<{request?: WalletRequest; decision?: string}>('/review', { link })
-  if (decision) return
+export async function review(node: Fiber, venue: string, link: string, remember?: (game: string) => void) {
+  const { request, decision, game } = await post<{request?: WalletRequest; decision?: string; game?: string}>('/review', { link })
+  if (decision) {
+    if (game) remember?.(game)
+    return
+  }
   ensure(request)
+  remember?.(request.game)
   const initial = await validate(node, venue, request)
   const reviewed = JSON.stringify(request)
   let decided = false
-  async function act(approved: boolean) {
+  async function act(approved: boolean, connected = () => true) {
     ensure(request && typeof approved === 'boolean' && !decided && JSON.stringify(request) === reviewed)
     decided = true
     const { amount, history, historyKey, terms, previous } = await validate(node, venue, request)
-    ensure(initial.previous === previous && JSON.stringify(request) === reviewed)
+    ensure(connected() && initial.previous === previous && JSON.stringify(request) === reviewed)
     const response = await post<{ recorded?: boolean }>('/decision', { link, decision: approved ? 'approved' : 'refused' })
     ensure(response.recorded === true)
     if (!approved) return
     // Persist consent before entering the SDK. An ambiguous result must never
     // cause an automatic resend, even if the tab is reloaded.
-    ensure(JSON.stringify(request) === reviewed && localStorage.getItem(historyKey) === previous)
+    ensure(connected() && JSON.stringify(request) === reviewed && localStorage.getItem(historyKey) === previous)
     localStorage.setItem(historyKey, JSON.stringify({ terms, hashes: [...history, request.hash] }))
     steps(request, venue, history)
     const sent = await node.sendPayment({ invoice: request.invoice, amount: `0x${amount.toString(16)}`,

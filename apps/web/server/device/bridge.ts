@@ -15,9 +15,18 @@ export function bridge() {
   function connect(socket: WebSocket) {
     if (active) return socket.close(4001)
     active = socket
+    let responsive = true
+    socket.on('pong', () => { responsive = true })
+    const heartbeat = setInterval(() => {
+      if (!responsive || socket.readyState !== 1) return socket.terminate()
+      responsive = false
+      socket.ping()
+    }, 10_000)
     socket.on('message', raw => {
       try {
-        const { id, result, error } = record(JSON.parse(raw.toString()))
+        const message = raw.toString()
+        if (/^check:[a-f0-9-]{36}$/.test(message)) return socket.send(message)
+        const { id, result, error } = record(JSON.parse(message))
         check(typeof id === 'string')
         const item = pending.get(id)
         if (error) item?.fail()
@@ -28,6 +37,7 @@ export function bridge() {
     })
     socket.on('error', () => socket.terminate())
     socket.on('close', () => {
+      clearInterval(heartbeat)
       active = undefined
       for (const job of pending.values()) job.fail()
     })

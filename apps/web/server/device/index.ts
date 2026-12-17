@@ -45,8 +45,9 @@ async function start(path: string) {
   const assets = new Map<string, [string, Buffer | string]>([
     ['/', ['text/html', file('index.html')]], ['/style.css', ['text/css', file('style.css')]],
     ['/font.woff2', ['font/woff2', file('../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2')]],
+    ['/inter.woff2', ['font/woff2', file('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')]],
   ])
-  for (const name of ['client', 'node', 'review']) {
+  for (const name of ['client', 'node', 'review', 'connection']) {
     assets.set(`/${name}.js`, ['text/javascript', stripTypeScriptTypes(file(`${name}.ts`).toString())])
   }
   const dbPath = `${path}.sqlite`
@@ -112,7 +113,7 @@ async function start(path: string) {
         check(binding()?.auth === digest(auth))
         stopRenewal()
         res.setHeader('Set-Cookie', `${prefix}${auth}; Secure; HttpOnly; Path=/; SameSite=Strict; Max-Age=43200`)
-        return json({ peer, venue: venue.key, chain: testnetChain, pinned: binding()?.pubkey })
+        return json({ peer, venue: venue.key, chain: testnetChain, pinned: binding()?.pubkey, phoneOrigin: cfg.phoneOrigin })
       }
       check(authenticated(req.headers.cookie))
       if (req.url === '/setup') {
@@ -138,7 +139,7 @@ async function start(path: string) {
       }
       const { request, transfer, cutoff } = unpack(origin, token, input.link, venue.key)
       const saved = db.prepare('SELECT decision FROM decisions WHERE hash=?').get(request.hash)
-      if (saved) return json(saved)
+      if (saved) return json({ ...saved, game: request.game })
       check(binding()?.pubkey && cutoff > Date.now())
       if (req.url === '/review' || input.decision === 'approved') {
         const offered = await readInvoice({ sender: receiver, receiver, venuePays: false }, transfer)

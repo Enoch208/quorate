@@ -1,6 +1,6 @@
 import type { Fiber } from '@nervosnetwork/fiber-js'
 
-export type Session = { peer: string; venue: string; chain: string; pinned: string | null }
+export type Session = { peer: string; venue: string; chain: string; pinned: string | null; phoneOrigin?: string }
 type Credentials = { key: CryptoKey; iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer; auth: string }
 
 export function ensure(ok: unknown): asserts ok {
@@ -32,7 +32,7 @@ async function credentials(code?: string) {
       read.onerror = () => reject(read.error)
     })
     if (stored) return stored
-    ensure(code && (await post<{ available: boolean }>('/available', { code })).available)
+    ensure(!localStorage.getItem('identity') && code && (await post<{ available: boolean }>('/available', { code })).available)
     const sdk = '/sdk.js'
     const { randomSecretKey } = await import(sdk) as typeof import('@nervosnetwork/fiber-js')
     const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
@@ -54,14 +54,31 @@ async function credentials(code?: string) {
   }
 }
 
+export async function hasVault() {
+  const db = await openVault()
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const req = db.transaction('keys').objectStore('keys').count('testnet')
+      req.onsuccess = () => resolve(req.result === 1)
+      req.onerror = () => reject(req.error)
+    })
+  } finally {
+    db.close()
+  }
+}
+
 export async function start(code?: string) {
   await credentials(code)
   // Require a successful readback of the non-extractable key before pairing.
   const { key, iv, data, auth } = await credentials()
   const session = await post<Session>('/session', { auth, code })
-  const { peer, venue, chain, pinned } = session
+  const { peer, venue, chain, pinned, phoneOrigin } = session
   ensure(chain === '0x10639e0895502b5688a6be8cf69460d76541bfa4821629d86d62ba0aae3f9606')
   ensure(peer.startsWith(`/dns4/${location.hostname}/tcp/${location.port}/wss/p2p/`))
+  if (phoneOrigin) {
+    const url = new URL(phoneOrigin)
+    ensure(url.protocol === 'https:' && url.origin === phoneOrigin && url.hostname === location.hostname && url.origin !== location.origin)
+  }
   const sdk = '/sdk.js'
   const { Fiber } = await import(sdk) as typeof import('@nervosnetwork/fiber-js')
   const node = new Fiber()
@@ -79,17 +96,29 @@ export async function start(code?: string) {
   const fingerprint = [venue, info.pubkey].join('/')
   ensure((!pinned && !localStorage.getItem('identity')) || localStorage.getItem('identity') === fingerprint)
   localStorage.setItem('identity', fingerprint)
-  if (!(await node.listPeers()).peers.some(p => p.pubkey === venue)) {
-    await node.connectPeer({ address: peer, save: false }).catch(() => undefined)
-  }
-  for (let n = 0; n < 30; n++) {
-    if ((await node.listPeers()).peers.some(p => p.pubkey === venue)) {
-      await post('/identity', { pubkey: info.pubkey, script: info.default_funding_lock_script })
-      return { node, venue, pubkey: info.pubkey }
+  const connected = async () => (await node.listPeers()).peers.some(p => p.pubkey === venue)
+  async function verifyPeer() {
+    ensure(localStorage.getItem('identity') === fingerprint)
+    if (await connected()) return
+    try {
+      await node.connectPeer({ address: peer, save: false })
+    } catch (error) {
+      if (!await connected()) throw error
     }
-    await new Promise(r => setTimeout(r, 500))
+    for (let n = 0; n < 30; n++) {
+      if (await connected()) return
+      await new Promise(r => setTimeout(r, 500))
+    }
+    throw new Error('Peer offline.')
   }
-  throw new Error('Peer offline.')
+  async function renew() {
+    const current = await post<Session>('/session', { auth })
+    ensure(current.chain === chain && current.peer === peer && current.venue === venue && current.pinned === info.pubkey &&
+      current.phoneOrigin === phoneOrigin && localStorage.getItem('identity') === fingerprint)
+  }
+  await verifyPeer()
+  await post('/identity', { pubkey: info.pubkey, script: info.default_funding_lock_script })
+  return { node, venue, pubkey: info.pubkey, phoneOrigin, renew, verifyPeer }
 }
 
 // The control socket can observe evidence and request a refund invoice. Spending
@@ -123,20 +152,5 @@ export async function observe(node: Fiber, method: string, params: Record<string
     if (method === 'get_payment' && message.includes('Payment session not found') && message.includes(payment_hash)) return null
     if (method === 'get_invoice' && message.includes('invoice not found')) return null
     throw error
-  }
-}
-
-export function connect(node: Fiber, notify: (online: boolean) => void) {
-  const ws = new WebSocket(`wss://${location.host}/control`)
-  ws.onopen = () => notify(true)
-  ws.onclose = () => notify(false)
-  ws.onmessage = async e => {
-    const { id, method, params } = JSON.parse(e.data)
-    try {
-      const result = await observe(node, method, params)
-      ws.send(JSON.stringify({ id, result }, (_, value) => value === undefined ? null : value))
-    } catch {
-      if (ws.readyState === 1) ws.send(JSON.stringify({ id, error: true }))
-    }
   }
 }

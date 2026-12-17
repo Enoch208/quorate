@@ -65,6 +65,7 @@ export function TestnetGame({ game, actor, checking, wallet, phoneOrigin, practi
   const explanation = elapsed ? 'Check your receipt for releases and refunds before trying again.'
     : forming ? 'Both captains must agree on the full roster before anyone can reserve a share.'
     : game.canClaim ? 'Request your refund from the venue’s wallet.'
+    : phone && wallet.device && game.owed !== '0.00' ? 'Return to your original wallet tab and keep it visible. Check this receipt again after both wallets confirm the refund.'
     : open && game.exactEight && game.canJoin ? 'You can leave before the captain closes joining or the deadline passes.'
     : request && game.limit ? `Check the ${request.amount} test CKB request against your ${game.limit} test CKB limit.`
     : calendarStatus(game, venue) ?? context[game.state]

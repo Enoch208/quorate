@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { registerHooks } from 'node:module'
 import { test, type TestContext } from 'node:test'
-import { approvedCall } from '../apps/web/server/device/bridge.ts'
+import { approvedCall, bridge } from '../apps/web/server/device/bridge.ts'
 import { observe } from '../apps/web/server/device/node.ts'
 import type { WalletRequest } from '../apps/web/server/signer/request.ts'
 
@@ -186,6 +187,56 @@ test('a lost reply cannot resend the original hash after reopening the approval'
   assert.equal(sends.length, 1)
   state.reviewed = true
   assert.equal(await open(), undefined)
+})
+
+test('disconnecting during consent prevents spending before and after the decision is recorded', async t => {
+  const { open, sends, decisions, journal } = wallet(t)
+  const first = await open()
+  assert(first)
+  await assert.rejects(() => first.act(true, () => false))
+  assert.deepEqual(decisions, [])
+  const second = await open()
+  assert(second)
+  let checks = 0
+  await assert.rejects(() => second.act(true, () => ++checks === 1))
+  assert.deepEqual(decisions, ['approved'])
+  assert.equal(sends.length, 0)
+  assert.equal(journal.size, 0)
+})
+
+test('the bridge drops stale control sockets and rejects outstanding reads before a new session', async t => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const link = bridge()
+  function connect() {
+    const outgoing: string[] = []
+    const socket = Object.assign(new EventEmitter(), {
+      readyState: 1,
+      close: t.mock.fn(),
+      ping: t.mock.fn(),
+      send: (s: string) => outgoing.push(s),
+      terminate: () => socket.emit('close'),
+    })
+    link.connect(socket as unknown as Parameters<typeof link.connect>[0])
+    return { socket, outgoing }
+  }
+  const { socket, outgoing } = connect()
+  const challenge = `check:${crypto.randomUUID()}`
+  socket.emit('message', challenge)
+  assert.deepEqual(outgoing, [challenge])
+  assert.equal(connect().socket.close.mock.callCount(), 1)
+  t.mock.timers.tick(10_000)
+  assert.equal(socket.ping.mock.callCount(), 1)
+  socket.emit('pong')
+  t.mock.timers.tick(10_000)
+  const pending = link.ask('node_info', {})
+  t.mock.timers.tick(10_000)
+  await assert.rejects(pending, /Device unavailable/)
+  assert.throws(() => link.ask('node_info', {}))
+  const next = connect()
+  const read = link.ask('node_info', {})
+  next.socket.emit('message', JSON.stringify({ id: JSON.parse(next.outgoing[0]).id, result: 'ready' }))
+  assert.equal(await read, 'ready')
+  link.close()
 })
 
 test('changed terms, stale approvals and double-clicks cannot submit a second payment', async t => {

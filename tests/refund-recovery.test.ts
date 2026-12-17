@@ -1,11 +1,52 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { FiberError } from '../apps/web/server/fiber/rpc.ts'
 import { command, createGame, render } from '../apps/web/server/payments/booking.ts'
 import { add } from '../apps/web/server/payments/engine-model.ts'
 import { decode, encode, grant } from '../apps/web/server/payments/journal.ts'
 import type { Observation } from '../apps/web/server/payments/port.ts'
 import { dispatch, finish, reserve } from '../apps/web/server/payments/work.ts'
 import { profile, wallets } from './wallet-fixture.ts'
+
+test('a refund survives lost outbound liquidity and a restart with a single transfer', async () => {
+  const p = profile()
+  let g = createGame(p, 'P01')
+  add(g.engine, 'P01', 'refund', 180000000n)
+  const w = wallets()
+  const claim = () => command(p, g, 'P01', { action: 'claim', id: g.id, version: g.version }, true)
+  claim()
+  const original = g.attempts[0].hash
+  const ready = w.port.ready
+  w.port.ready = async () => { throw new FiberError('FIBER_LIQUIDITY') }
+  let now = Date.now()
+  const step = async (op: string) => {
+    now = Math.max(now, g.attempts[0].next)
+    const job = reserve(g, p, now)
+    assert(job)
+    assert.equal(job.op, op)
+    assert.equal(job.a.hash, original)
+    finish(g, job, await dispatch(w.port, p, job), now)
+  }
+  for (let i = 0; i < 2; i++) {
+    await step('invoice')
+    g = decode(encode(g))
+    assert.equal(g.attempts[0].failure, 'FIBER_LIQUIDITY')
+    const receipt = render(g, 'P01', now, true)
+    assert.equal(receipt.owed, '1.80')
+    assert.equal(receipt.received, '0.00')
+    assert.throws(claim)
+    assert.equal(w.calls.size, 0)
+  }
+  w.port.ready = ready
+  await step('invoice')
+  await step('send')
+  await step('settle')
+  assert.equal(render(g, 'P01', now, true).received, '1.80')
+  assert.equal(render(g, 'P01', now, true).owed, '0.00')
+  assert.deepEqual([...w.paid.keys()], [original])
+  assert.equal(w.calls.size, 1)
+  assert.throws(claim)
+})
 
 async function interrupted() {
   const p = { ...profile(), device: true, phoneOrigin: 'https://test.invalid', walletOrigin: 'https://wallet.invalid' }

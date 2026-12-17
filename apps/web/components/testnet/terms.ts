@@ -94,6 +94,10 @@ export function terms(game: LiveGame, review: Instruction, wallet?: ApprovalWall
     case 'leave':
       return { button: 'Leave game', text: 'Give up your place. Any held amount will be marked for release. Check your receipt for confirmation.' }
     case 'claim':
+      if (wallet?.kind === 'phone' && wallet.device) return {
+        button: `Request ${refundAmount(game)}`,
+        text: 'After requesting the refund, switch to your original wallet tab. Keep it visible while it reconnects. Your receipt will show the amount as due until both wallets confirm.',
+      }
       return { button: `Request ${refundAmount(game)}`, text: 'Request a transfer from the venue to your wallet. The amount stays due until the receiving wallet confirms it.' }
   }
 }

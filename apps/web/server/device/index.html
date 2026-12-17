@@ -8,7 +8,13 @@
 <body>
 <header><strong>Quorate</strong>Fiber testnet</header>
 <main>
-<p id="network">Device wallet</p><h1 id="title">Opening wallet…</h1>
+<p id="network">Device wallet</p>
+<div hidden id="recovery">
+<h1 id="connection">Checking wallet</h1>
+<p role="status" id="guidance"></p>
+<button type="button" hidden id="resume">Reconnect</button>
+</div>
+<div id="content"><h1 id="title">Opening wallet…</h1>
 <p role="status" id="status">Checking this browser.</p>
 <section hidden id="details"><h2 id="venue">Venue</h2><p id="slot"></p>
 <dl><div><dt>Payment limit</dt><dd id="limit"></dd></div><div><dt>Fee</dt><dd>0.00 test CKB</dd></div></dl></section>
@@ -17,6 +23,7 @@
 <button type="button" hidden id="approve">Approve</button><button type="button" hidden id="decline">Decline</button>
 <button type="button" hidden id="retry">Reconnect</button>
 <a hidden href="/" id="invite" target="_blank" rel="noopener noreferrer">Open practice invitation</a>
+</div>
 <section hidden id="info"><h2>Channel</h2>
 <dl><div><dt>Status</dt><dd id="state"></dd></div><div><dt>Available</dt><dd id="balance"></dd></div></dl>
 <details><summary>Wallet identity</summary><p id="public"></p></details></section>

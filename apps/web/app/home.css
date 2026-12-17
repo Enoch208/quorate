@@ -15,7 +15,10 @@
 }
 .sky::before {
   content:"";position:absolute;inset:0;z-index:1;
-  background:radial-gradient(ellipse 34% 17% at 50% 55%,#090d1f88 15%,transparent)
+  background:radial-gradient(ellipse 34% 20% at 50% 55%,#090d1f65,transparent)
+}
+.campaign .sky::before {
+  background:radial-gradient(ellipse 46% 13% at 50% 55%,#090d1f94 52%,transparent)
 }
 .hero-copy {
   position:absolute;bottom:40%;display:flex;flex-direction:column;align-items:center;
@@ -75,7 +78,7 @@
   .hero-copy h1 {font-size:min(14.3vw,14svh)}
   .hero-copy p {font-size:clamp(18px,3.65vw,23px)}
   .campaign-tools {left:20px;right:20px}
-  .sky::before {background:radial-gradient(ellipse 84% 14% at 50% 55%,#0a102880 35%,transparent)}
+  .campaign .sky::before {background:radial-gradient(ellipse 84% 14% at 50% 55%,#0a102880 35%,transparent)}
 }
 @media(max-width:600px) {
   .hero-copy h1 {font-size:clamp(42px,min(15.45vw,14svh),88px)}

@@ -2,16 +2,26 @@
 
 **Can we play tonight at a price everyone can afford?**
 
-The pitch fee is fixed, but your share depends on who turns up. Each player sets a private limit and Quorate finds the largest group that can afford an equal split. Nobody pays until the group can cover the fee, and you get the difference back if more friends join later.
+Each player sets a private limit. Quorate finds the largest group that can split the fixed pitch fee equally. The captain pays nothing upfront. Nobody pays unless the group can cover the fee. When more players join a paid game, your share falls automatically. Your receipt shows **Owed to you** until the venue pays the difference into your own wallet.
 
 ## Try it
 
-Allow 2 minutes for both simulations. You don’t need a wallet or an account. The demos use test CKB, which has no cash value.
+The [hosted demo](https://usequorate.xyz/) simulates bookings and payments in test CKB. No wallet, real money or pitch reservation is involved. Choose **Watch demo**, **Try as a player** or [**Captain a game**](https://usequorate.xyz/games/new).
 
 1. On the [home page](https://usequorate.xyz/), choose **See the split**. Switch from **9 interested** to **10 with you** to see the price fall.
 2. In the [booking demo](https://usequorate.xyz/demo), choose **See what happens without me**. Nobody pays. Select **Try joining** and join at 7.20 test CKB. Check the receipt.
 3. In the [refund demo](https://usequorate.xyz/demo/returns), add two players to a separate paid game. You’re owed 1.80 test CKB. Choose **Simulate all eight refunds** to see the money arrive.
-4. Compare the receipts with the [recorded Fiber testnet runs](https://usequorate.xyz/evidence).
+4. Return to either walkthrough in the same tab to see your progress. Only shared games appear in dashboard totals.
+
+## Three-minute judge route
+
+Open the [recorded Fiber testnet runs](https://usequorate.xyz/evidence). Each links to an excerpt from the team's records. The [verification guide](docs/verification.md) lists the supporting tests and run IDs. Amounts are in test CKB.
+
+1. [F05](https://usequorate.xyz/evidence#F05) released 77.40 without charging anyone.
+2. [F19](https://usequorate.xyz/evidence#F19) collected ten shares and cancelled 14 unused holds.
+3. [F07](https://usequorate.xyz/evidence#F07) paid 1.80 back to each of eight earlier players.
+4. [F11](https://usequorate.xyz/evidence#F11) recovered from two worker interruptions without duplicate payments.
+5. [F13](https://usequorate.xyz/evidence#F13) kept a refund due while the wallet was offline. The team has yet to test a venue losing and regaining the channel capacity to pay.
 
 [Check a receipt](https://usequorate.xyz/evidence#check-receipt) to verify Quorate’s signature and reconcile the player balances for three recorded games. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.
 
@@ -21,9 +31,19 @@ For a live practice review, the operator can [prepare a separate wallet invitati
 
 [Fiber Network](https://github.com/nervosnetwork/fiber) runs on CKB. Its payment channels let players and venues send money both ways over the same connection each week.
 
-Quorate uses conditional payments to hold up to each player’s limit. Once the group can afford the pitch, Quorate settles each player’s share and cancels unused holds without charge. If the group falls short, it cancels every hold.
+A limit can cover several possible prices. Each part is a conditional payment. The venue collects only the parts needed for the final share and cancels the rest without charge.
 
-When more players join a paid game, the venue sends the difference directly to each earlier player over those channels. Players can check the payment in their own wallets. The captain never has to collect or redistribute money.
+| Players sharing 72.00 test CKB | 7.20 hold | 0.80 hold | 1.00 hold | Total paid from a 9.00 limit |
+|---|---|---|---|---:|
+| Ten | Collected | Cancelled | Cancelled | 7.20 |
+| Nine | Collected | Collected | Cancelled | 8.00 |
+| Eight | Collected | Collected | Collected | 9.00 |
+
+In [F19](docs/fiber-device.md#verification-record), seven players had three holds each. Three had one each. This made 24 holds for ten people. The tenth player approved one 7.20 hold with keys in their browser. A 9.00 limit can require three approvals.
+
+If the group falls short before collection, every hold is released without charge. If the venue refuses after collection, it owes each player the full amount collected from them. A refund is a new payment. In [F07](docs/fiber-testnet.md#private-testnet-results), the venue paid each earlier player 1.80 after the share fell from 9.00 to 7.20.
+
+On private Fiber testnet, open your receipt, choose **Claim** and confirm **Request**. Keep your wallet online. If it disconnects, reconnect and refresh the receipt. Check for **Received**. Quorate verifies payment at both wallets. The venue pays each wallet directly.
 
 With a [card pre-authorisation](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method), a venue can also hold funds, capture a smaller amount and release the rest. Releasing a hold cannot return money already collected. The venue can issue a [partial card refund](https://docs.stripe.com/refunds). On Fiber, the return is a new payment in the other direction.
 
@@ -44,7 +64,7 @@ The hosted site runs the simulation with live Fiber payments switched off. The t
 | Hosted wallet | [One routed return](docs/hosted-rehearsal.md) reached a native signer after reconnect. The receiver gained 1.80 test CKB. |
 | Test pool maintenance | [27 live fixtures](docs/maintenance.md#testnet-record) including 25 full games, one unfilled game and one late admission. All 260 maintenance credits verified. [Recovery checks](docs/maintenance.md#recovery-checks) covered real deadlines, an independent payer, daily limits and a restored spare. |
 
-Refreshing keeps your place in the current tab. **Start over** resets the selected example. **Create a game** stores a simulated game on the hosted server so other browsers can join it.
+**Start over** resets the selected walkthrough. Publishing a shared game saves it on the server so other browsers can join. An unpublished draft stays in the current tab.
 
 ## Run the web demo locally
 
@@ -57,12 +77,12 @@ pnpm dev
 
 ## Organise a shared game
 
-Open the [dashboard](http://localhost:5240/dashboard). **My games** lists your fixtures. **Receipts** shows your own holds and payments. **Refunds** separates money owed from money received. The Riverside example on the overview is separate from your totals.
+Open the [hosted dashboard](https://usequorate.xyz/dashboard) or your [local dashboard](http://localhost:5240/dashboard). **My games** lists your fixtures. **Receipts** shows your own holds and payments. **Refunds** separates money owed from money received. The Riverside example on the overview is separate from your totals.
 
 1. Choose **New game**, set the pitch fee and kick-off in London time, then review and publish the invitation. Use nine sample players for a one-player finish, eight for late arrivals or an empty group for your own team.
 2. Copy the link. Open it in a second browser profile on the same server. Choose a limit. Until the captain closes the invitation or the deadline passes, you can edit it or leave.
-3. In the original browser, choose **Close now** and check the proposed split. If the group falls short, all holds are released. Once booked, each player can open their receipt, export a CSV or download a demo calendar event.
-4. To try a refund, book eight players at 9 each. Joining one at a time, the ninth pays 8 and the tenth pays 7.20. After 15.20 in refunds, the venue keeps 72 of the 87.20 collected. The separate refund demo admits both players together.
+3. In the original browser, choose **Close now** and check the proposed split. With eight sample players and a ninth at 7.20, a nine-way split costs 8.00. Only eight can cover it. Those eight can book at 9.00 each. The ninth gets no place and pays nothing if joining closes now. Each player can open their receipt and export a CSV. Players with a place can also download a demo calendar event.
+4. In a separate game, book eight players at 9.00 each. The ninth joins at 8.00. The tenth joins at 7.20. On the ninth player’s receipt, check **Owed to you**, choose **Simulate receiving 0.80 test CKB** and check **Received back**. The captain can choose **Simulate all refunds**. After 15.20 in refunds, the venue keeps 72.00 of the 87.20 collected.
 5. **Play again** prepares the next weekly game with a fresh invitation and empty roster. Review the new date and fee before publishing.
 
 This demo uses a browser cookie for identity and a writable SQLite database at `apps/web/.data/games.sqlite`. Clearing the cookie removes access to that profile. Visitors need to reach the same server. A localhost link only works on the host computer. Active pages refresh every five seconds. Deadlines are applied on the next request for that game. No venue is contacted and no funds move.
@@ -71,7 +91,7 @@ This demo uses a browser cookie for identity and a writable SQLite database at `
 
 Open the [example page](./examples.html) in any current browser. It runs entirely on your device: no install, account, network connection or test tokens. All amounts are illustrative test CKB.
 
-1. **Football.** Nine friends want a pitch costing 72. Only seven can pay 8. Join at 7.20 and all ten can play. The unused 12.60 of their combined limits is released before collection.
+1. **Football.** Nine friends want a pitch costing 72. Only seven can pay 8. Join at 7.20 and all ten can play. The unused 12.60 of their combined limits is released without charge.
 2. **Paid game.** Try a separate booking where eight have already paid 9 each. Admit two more at 7.20 and simulate eight payments back. The venue collects 86.40 in total, sends back 14.40 and keeps 72.
 3. **Group class.** Join as the fifth student at 12. Add Mo at 10 and simulate five payments of 2 back. Jo’s final cost is 10 and the tutor keeps 60.
 
@@ -79,7 +99,7 @@ Open **How the split works** to check the arithmetic. **Start over** resets the 
 
 ## Who controls the money?
 
-In the [Fiber testnet workspace](http://localhost:5240/dashboard/testnet), each tester connects with a private access code. The prepared profile uses team-operated wallets. In the interactive profile, P10 signs each decision in a [separate wallet](apps/web/server/signer/README.md). Its local Fiber node holds the channel keys. The other nine players use prepared wallets.
+In the [private Fiber testnet workspace](docs/fiber-testnet.md), each tester connects with a private access code. The prepared profile uses team-operated wallets. In the interactive profile, P10 signs each decision in a [separate wallet](apps/web/server/signer/README.md). Its local Fiber node holds the channel keys. The other nine players use prepared wallets.
 
 The venue can offer a slot in the [operator console](docs/fiber-testnet.md#venue-console). Staff block the field on their own calendars and record the reference before anyone can join. A cancellation after collection creates a repayment claim for each affected player. The practice calendar is separate and never books a pitch.
 

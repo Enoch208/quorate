@@ -50,7 +50,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: Pro
           <p>{session.disclosure}</p>
         </div>
         <JudgeRoute />
-        <ReceiptCheck initial={recording === 'B' ? 'B' : 'A'} />
+        <ReceiptCheck initial={recording === 'B' || recording === 'A0' ? recording : 'A'} />
         {groups.map(({ title, scenarios, partial }) => (
           <section key={title} aria-label={title}>
             <h2>{title}</h2>

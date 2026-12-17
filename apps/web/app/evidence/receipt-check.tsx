@@ -95,6 +95,9 @@ export function ReceiptCheck({ initial }: { initial: RecordedGame }) {
     request.current++
     setSelected(id)
     setReceipt('ready')
+    const url = new URL(window.location.href)
+    url.searchParams.set('recording', id)
+    window.history.replaceState(null, '', url)
   }
 
   async function verify() {

@@ -113,6 +113,7 @@ test('money due is distinct from money received on the paid game', async ({ page
   await expect(page).toHaveURL(/demo\/returns$/)
   await page.getByRole('button', { name: /Add two players/ }).click()
   await expect(page.getByRole('heading')).toHaveText('You’re owed 1.80 test CKB.')
+  await expect(page.locator('.booking-content')).toContainText(/shared demo.*Simulate receiving.*private Fiber game.*claim your refund.*Live practice claims refunds automatically/)
   await expect(page.locator('.ledger')).toContainText('Owed to you1.80')
   await expect(page.locator('.ledger')).not.toContainText('You received')
   await expect(page.locator('.ledger')).toContainText('Owed to the first eight14.40')

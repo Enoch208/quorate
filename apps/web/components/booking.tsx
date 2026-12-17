@@ -124,7 +124,7 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
       ) : stage === 'returns' ? (
         <>
           <p>
-            In this separate game you paid {display(paidGame.before.share)} test CKB each. If two more join, your share falls automatically to {price}. The venue owes you the difference.
+            In this walkthrough you simulate all eight refunds. You each paid {display(paidGame.before.share)} test CKB. If two more join, your share falls automatically to {price}. The venue owes you the difference.
           </p>
           <Ledger
             rows={[

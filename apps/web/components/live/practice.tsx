@@ -54,7 +54,7 @@ export function PracticeScreen({ view, busy, watched, error, refresh, play }: Re
           <Sky />
           <div className="live-welcome">
             <h1 tabIndex={-1}>Be the tenth player.</h1>
-            <p>Nine teammates can’t cover a {display(pitch)} test CKB pitch. Choose your limit and watch each payment and refund.</p>
+            <p>Choose the tenth team wallet’s limit for a {display(pitch)} test CKB pitch. After collection we cancel the practice booking to show a full refund. Quorate claims it for each team wallet.</p>
             <div role="status" className="live-launch">
               {notice}
               {view?.available && <button type="button" className="pill launch" disabled={disabled} onClick={start}>

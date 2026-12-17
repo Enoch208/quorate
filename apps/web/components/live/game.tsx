@@ -29,7 +29,7 @@ function Limit({ receipt, disabled, play }: Control & { receipt: Receipt }) {
           ))}
         </div>
       </fieldset>
-      <p className="fine">Your wallet holds up to {limit}. With ten players, the venue collects {ten} each.
+      <p className="fine">The team-run wallet holds up to {limit}. With ten players, the venue collects {ten} each.
         Any extra is released. We then cancel the practice booking and refund everyone.</p>
       <div className="actions">
         <button type="submit" className="pill" disabled={disabled}>Join for up to {limit} test CKB <Arrow /></button>

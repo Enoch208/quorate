@@ -73,7 +73,7 @@ export function Receipt({ stage, limit }: { stage: Stage; limit: bigint }) {
       )}
       {booked && limit > game.share && <p className="fine">The unused {display(limit - game.share)} test CKB was never charged.</p>}
       {closed && <p className="fine">Joining as the tenth player brings the price down to {price} test CKB each.</p>}
-      {stage === 'due' && <p className="fine">Simulate the payments to see the refunds arrive. On Fiber testnet, each player claims their own payment and keeps their wallet online.</p>}
+      {stage === 'due' && <p className="fine">In a shared demo, choose “Simulate receiving” on your receipt. In a private Fiber game, claim your refund and keep your wallet online. Live practice claims refunds automatically for all ten team wallets.</p>}
       <a className="plain" href={`/evidence#${record}`}>
         Compare Fiber run {record}{booked && ` at a ${price} limit`}
       </a>

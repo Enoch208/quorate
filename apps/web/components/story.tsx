@@ -18,7 +18,7 @@ export function Payments() {
           <li>Nobody pays unless enough players can afford an equal share.</li>
           <li>When more players join a paid game, your share falls automatically. The venue owes you the difference.</li>
         </ul>
-        <p>Your receipt shows “Owed to you” until the payment arrives. In the demo, use the button on your receipt to simulate the payment. On Fiber testnet, claim the payment and keep your wallet online. The venue pays your own wallet directly.</p>
+        <p>Your receipt shows “Owed to you” until the payment arrives. In a shared demo, choose “Simulate receiving”. In a private Fiber game, claim the payment and keep your wallet online. In live practice, Quorate claims refunds automatically for the team wallets.</p>
       </div>
       <div className="recorded">
         <h3>Recorded on Fiber testnet</h3>
@@ -92,7 +92,7 @@ const answers = [
   [
     'refund',
     'How do I know if I’ve been paid back?',
-    'Your share falls automatically. “Owed to you” stays on the receipt until the venue pays you back. In a shared demo, open your receipt in this browser and choose “Simulate receiving”. The captain can simulate all refunds. On private Fiber testnet, choose “Claim”, then confirm the request. Keep your wallet online so the venue can pay it directly. If you go offline, reconnect and refresh the receipt. Check for “Received”.',
+    'Your share falls automatically. “Owed to you” stays on the receipt until the venue pays you back. In a shared demo, open your receipt in this browser and choose “Simulate receiving”. The captain can simulate all refunds. In live practice, Quorate claims refunds for all ten team wallets. On private Fiber testnet, choose “Claim”, then confirm the request. Keep your wallet online so the venue can pay it directly. If you go offline, reconnect and refresh the receipt. Check for “Received”.',
   ],
   [
     'funds',

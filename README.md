@@ -2,7 +2,7 @@
 
 **Can we play tonight at a price everyone can afford?**
 
-Each player sets a private limit. Quorate finds the largest group that can split the fixed pitch fee equally. The captain pays nothing upfront. Nobody pays unless the group can cover the fee. When more players join a paid game, your share falls automatically. Your receipt shows **Owed to you** until the venue pays the difference into your own wallet.
+Each player sets a private limit. Quorate finds the largest group that can split the fixed pitch fee equally. The captain pays nothing upfront. Nobody pays unless the group can cover the fee. When more players join a paid game, your share falls automatically. Your receipt shows **Owed to you** until the venue pays you back.
 
 ## Try it
 
@@ -46,6 +46,8 @@ In [F19](docs/fiber-device.md#verification-record), seven players had three hold
 
 If the group falls short before collection, every hold is released without charge. If the venue refuses after collection, it owes each player the full amount collected from them. A refund is a new payment. In [F07](docs/fiber-testnet.md#private-testnet-results), the venue paid each earlier player 1.80 after the share fell from 9.00 to 7.20.
 
+In a shared simulation, each player can choose **Simulate receiving** on their receipt. The captain can also simulate all refunds. In public live practice, the worker claims each refund automatically for the team wallets.
+
 On private Fiber testnet, open your receipt, choose **Claim** and confirm **Request**. Keep your wallet online. If it disconnects, reconnect and refresh the receipt. Check for **Received**. Quorate verifies payment at both wallets. The venue pays each wallet directly.
 
 With a [card pre-authorisation](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method), a venue can also hold funds, capture a smaller amount and release the rest. Releasing a hold cannot return money already collected. The venue can issue a [partial card refund](https://docs.stripe.com/refunds). On Fiber, the return is a new payment in the other direction.
@@ -54,14 +56,15 @@ The first Fiber booking needs a funded wallet. Setting one up takes longer than 
 
 ## What runs where?
 
-The hosted site runs the simulation. [live.usequorate.xyz](https://live.usequorate.xyz) runs one real Fiber testnet game at a time: nine team-run prepared wallets are in, you join as the tenth, and the page shows the collection, released holds and refunds with their payment hashes. The game is then cancelled and every player is refunded. The team recorded further payments on Fiber testnet. All runs use a practice calendar. No real pitch was booked.
+The hosted demo runs the simulation. In [live practice](https://live.usequorate.xyz), the team runs the venue and all ten wallets. You choose the tenth wallet’s limit. We cancel the practice booking after collection to show a full refund. The team recorded further payments on Fiber testnet. All runs use a practice calendar. No real pitch was booked.
 
 | What you can check here | Status |
 |---|---|
 | Football and group class | Interactive local examples using the same price and repayment functions |
 | Captain and player dashboard | Play through a shared booking with separate browser profiles or sample players |
 | Demo venue, holds, receipts and refunds | The hosted site simulates bookings and payments in test CKB with zero fees. |
-| Fiber testnet | Disabled by default. Five [private practice runs](docs/fiber-device.md#verification-record) covered 133 attempts with a browser-controlled P10 wallet. See the [testnet evidence](https://usequorate.xyz/evidence). A physical phone and real pitch still need separate checks. |
+| Public live practice | One real Fiber testnet game at a time. Check the collection, releases and separate refunds on the live receipt. |
+| Private Fiber testnet workspace | Disabled by default. Five [private practice runs](docs/fiber-device.md#verification-record) covered 133 attempts with a browser-controlled P10 wallet. See the [testnet evidence](https://usequorate.xyz/evidence). A physical phone and real pitch still need separate checks. |
 | Recovery and receipts | Verified two worker restarts and an offline refund on testnet. Players can report a receipt line and follow the venue’s response in their private inbox. |
 | Weekly plans | [Both six-week outcomes](docs/standing.md#six-week-rehearsal) verified on Fiber testnet with managed test wallets and compressed booking windows. Phone payments require separate approval. |
 | Hosted wallet | [One routed return](docs/hosted-rehearsal.md) reached a native signer after reconnect. The receiver gained 1.80 test CKB. |

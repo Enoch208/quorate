@@ -15,6 +15,56 @@ The pilot uses one private Linux host. A phone opens the owner desk over Tailsca
 
 All use the same pinned DNS name. Do not publish the Docker ports. The browser wallet needs the original HTTPS origin and its browser storage for future approvals. The operator is trusted to serve the software and manage the test accounts. Use a separate private host and test balances only.
 
+## Optional public judge desk
+
+The judge needs a browser and one judge code. The team controls the venue and all ten prepared wallets. This mode makes real Fiber testnet payments on a practice calendar. Test CKB has no cash value. The judge needs no private network, phone or personal wallet.
+
+The controller starts a separate worker and HTTPS desk when `/pilot/judge/https.json` exists at startup. It does not wait for phone pairing. Keep this directory private with mode 0700 and files at 0600. Leave both private desk profiles unchanged. Paths here are inside the pilot container.
+
+1. Prepare `/pilot/judge/profile.json` using the testnet `chain`, `database` and `nodes` from the full prepared profile in `/pilot/nodes/profile.json`. Use V and P01 through P10 exactly. Each node has its pinned compressed public `key`, private RPC `url` and optional authentication `token`. Use the original prepared P10 node. The device profile puts that node at P11 and has a browser gateway at P10. Do not copy those assignments.
+2. Give the judge profile its own random 32-byte lowercase hex `key`. Set `codes` to a map of V and P01 through P10 to distinct SHA-256 hex digests of fresh random codes. Set `practiceDigest` to the SHA-256 hex digest of a separate high-entropy judge code without a trailing newline. Only the judge code signs in here. Keep all other credentials private. Preserve this profile, key and database across restarts.
+3. Include the following practice fields. Replace the example origin with the exact public HTTPS origin, without a trailing slash. Choose a UTC daily limit from 1 to 50. The dates form a rolling template. Use a distinct resource, an IANA time zone and a kick-off at least two minutes after the joining deadline. Omit `device`, `phoneOrigin`, `walletOrigin`, `operatorDesk`, `standing`, `exactEight` and any price reduction.
+
+```json
+{
+  "judge": { "origin": "https://judge.example.org", "dailyGames": 5 },
+  "slot": {
+    "venue": "Quorate practice pitch",
+    "deadline": "2026-12-18T17:00:00Z",
+    "startsAt": "2026-12-18T18:00:00Z"
+  },
+  "inventory": {
+    "mode": "operator",
+    "practice": true,
+    "resource": "Judge practice pitch",
+    "timeZone": "UTC",
+    "endsAt": "2026-12-18T19:00:00Z"
+  }
+}
+```
+
+Use the [existing two-way probe and channel checks](fiber-testnet.md#activate-only-for-an-authorised-run) for this wallet group. Each publication checks for 9.00 spendable test CKB per player. The daily cap counts published games, including cancelled and unfilled ones. It resets at midnight UTC. Other profiles using these channels also consume capacity. There is no automatic refill here.
+
+Install a valid certificate chain and key for the public hostname. Add `/pilot/judge/https.json` last, using the same public origin as the profile.
+
+```json
+{
+  "bind": "127.0.0.1",
+  "listenPort": 8752,
+  "webPort": 5298,
+  "origin": "https://judge.example.org",
+  "profile": "/pilot/judge/profile.json",
+  "certificate": "/pilot/judge/fullchain.pem",
+  "key": "/pilot/judge/privkey.pem"
+}
+```
+
+Forward public TCP port 443 to `127.0.0.1:8752` inside the pilot network namespace. Preserve TLS through to the desk. The peer must be exactly `127.0.0.1`. Preserve Host and Origin and add no forwarding headers or PROXY protocol. The desk limits all visitors together to 500 requests, 60 posts and 12 logins per minute. Keep the UI upstream, private desks, database and RPC endpoints private.
+
+Open the public origin. Publish as P01, grant the practice slot as V and approve the nine-player review as P01. Once nine holds are verified, switch to P10 and choose a limit. Wait for ten verified players, close as P01 and confirm as V after collection. At a 7.20 limit, check the receipt for 72.00 collected and 12.60 released. Closing with only nine should release 77.40 without a charge.
+
+Stay signed in until the receipt is complete. Each login has its own games. Other judges see aggregate progress and a retry time. Joining runs for 10–15 minutes. The worker still enforces deadlines if a browser closes. Disconnecting or restarting the desk invalidates the session. A fresh code entry cannot take over that game. Preserve the worker and journal for any unfinished payments or refunds.
+
 ## Deploying this installation
 
 The scripts in [scripts/pilot](../scripts/pilot) supervise an already provisioned installation. They do not create balances or recover channels from seed keys. The base is `~/.local/share/quorate-pilot`, owned by the service account with directory mode 700 and sensitive files mode 600.

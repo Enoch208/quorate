@@ -14,16 +14,17 @@ import { SupportPanel } from './support'
 import { WeeklyPanel } from './weekly'
 import { ReportPanel } from './report'
 import { TestnetGame } from './game'
-import { TestnetList } from './list'
+import { stage, TestnetList } from './list'
 import { type ApprovalWallet, deviceNotice, phoneNotice } from './wallet'
 
 const roles = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11', 'V'] as const
 
-type RoleProps = { actor: string; busy: boolean; submit: Submit; phoneOnly: boolean; substitute?: true }
+type RoleProps = { actor: string; busy: boolean; submit: Submit; phoneOnly: boolean; substitute?: true; judge?: true }
 
-function PracticeRoles({ actor, busy, submit, phoneOnly, substitute }: RoleProps) {
+function PracticeRoles({ actor, busy, submit, phoneOnly, substitute, judge }: RoleProps) {
   const [selection, select] = useState(actor)
-  const available = roles.filter(item => (!phoneOnly || item !== 'P10') && (substitute || item !== 'P11'))
+  const available = judge ? ['P01', 'V', 'P10', ...roles.slice(1, 9)] :
+    roles.filter(item => (!phoneOnly || item !== 'P10') && (substitute || item !== 'P11'))
   const role = available.find(item => item === selection)
   const disabled = busy || !role || role === actor
   function change(event: FormEvent<HTMLFormElement>) {
@@ -36,7 +37,7 @@ function PracticeRoles({ actor, busy, submit, phoneOnly, substitute }: RoleProps
       <select id="practice-role" value={selection} onChange={event => select(event.target.value)} disabled={busy}>
         {available.map(value => (
           <option key={value} value={value}>
-            {value === 'P01' ? 'P01 · Captain' : value === 'V' ? 'V · Venue' : value === 'P10' ? 'P10 · Wallet' :
+            {value === 'P01' ? 'P01 · Captain' : value === 'V' ? 'V · Venue' : value === 'P10' ? (judge ? 'P10 · You' : 'P10 · Wallet') :
               value === 'P11' ? 'P11 · Substitute' : `${value} · Player`}
           </option>
         ))}
@@ -46,8 +47,8 @@ function PracticeRoles({ actor, busy, submit, phoneOnly, substitute }: RoleProps
   )
 }
 
-function Access({ submit, busy, phone, device, weekly }: {
-  submit: Submit; busy: boolean; phone: boolean; device?: boolean; weekly?: boolean
+function Access({ submit, busy, phone, device, weekly, judge }: {
+  submit: Submit; busy: boolean; phone: boolean; device?: boolean; weekly?: boolean; judge?: true
 }) {
   const code = useRef<HTMLInputElement>(null)
   async function connect(event: FormEvent<HTMLFormElement>) {
@@ -60,18 +61,19 @@ function Access({ submit, busy, phone, device, weekly }: {
   return (
     <form className="fiber-access records-empty" onSubmit={connect}>
       <Icon icon={LockKeyholeIcon} />
-      <h2>{weekly ? 'Weekly football' : phone ? 'Open your invitation' : 'Connect your test profile'}</h2>
-      <p>{weekly ? 'Enter your weekly wallet code. You’ll review the games and set a spending limit before any automatic payments.' :
+      <h2>{judge ? 'Can you get the game on?' : weekly ? 'Weekly football' : phone ? 'Open your invitation' : 'Connect your test profile'}</h2>
+      <p>{judge ? 'Use one judge code to captain the team, choose your limit as the tenth player and confirm as the venue. No phone or wallet needed.' :
+        weekly ? 'Enter your weekly wallet code. You’ll review the games and set a spending limit before any automatic payments.' :
         phone ? 'Enter your P10 access code to see the game and choose your limit in test CKB.' :
         'Enter the access code for your role. The captain publishes the game, the venue approves the slot and each player reviews their share.'}</p>
       <label>
-        Access code
+        {judge ? 'Judge code' : 'Access code'}
         <input ref={code} type="password" autoComplete="off" autoCapitalize="none" spellCheck={false}
           required maxLength={128} pattern=".*\S.*" disabled={busy} aria-describedby="code-hint" />
       </label>
       <div className="fine" id="code-hint">Keep wallet keys and recovery phrases private.</div>
-      <button type="submit" disabled={busy} className="pill">{busy ? 'Connecting…' : phone ? 'View invitation' : 'Connect profile'} <Arrow /></button>
-      {weekly ? <p className="fine">This managed wallet uses test CKB. Your personal phone wallet stays separate.</p> :
+      <button type="submit" disabled={busy} className="pill">{busy ? 'Connecting…' : judge ? 'Open judge desk' : phone ? 'View invitation' : 'Connect profile'} <Arrow /></button>
+      {judge ? null : weekly ? <p className="fine">This managed wallet uses test CKB. Your personal phone wallet stays separate.</p> :
         phone ? <p className="fine">{device ? deviceNotice : phoneNotice}</p> : <a className="text-link" href="/demo">Try the demo without a code</a>}
     </form>
   )
@@ -115,7 +117,7 @@ export function TestnetPortal({ id }: { id?: string }) {
   const wallet: ApprovalWallet | undefined = phone ? { kind: 'phone', origin: view.phoneWalletOrigin, device: view.device }
     : view?.wallet === 'interactive' ? { kind: 'local' } : undefined
   const blocked = !!(failure || view?.reason)
-  const restricted = phone || !!view?.weeklyPhone || (!!id && !view)
+  const restricted = phone || !!view?.weeklyPhone || !!view?.judge || (!!id && !view)
   useEffect(() => {
     if (!restricted) return
     const stopSearch = (event: KeyboardEvent) => {
@@ -134,10 +136,10 @@ export function TestnetPortal({ id }: { id?: string }) {
           </button>
         )}
       </div>
-      {((id && !restricted) || actor) && (
+      {((id && (!restricted || view?.judge)) || actor) && (
         <div className="fiber-meta">
           {id && !phone && <a className="plain" href="/dashboard/testnet"><Icon icon={ArrowLeft02Icon} />Testnet games</a>}
-          {actor && <span>{actor === 'V' ? 'Venue operator' : actor === 'P01' ? 'Captain P01' : `Player ${actor}`}</span>}
+          {actor && <span>{view?.running ? 'Watching the game' : actor === 'V' ? 'Venue operator' : actor === 'P01' ? 'Captain P01' : `Player ${actor}`}</span>}
           {actor && (
             <button className={phone ? 'plain' : 'icon-button'} type="button" aria-label="Refresh testnet" onClick={refresh} disabled={busy || checking}>
               <Icon icon={RefreshCcwIcon} />
@@ -146,12 +148,13 @@ export function TestnetPortal({ id }: { id?: string }) {
           )}
           {actor && view?.inbox && <Inbox key={actor + (id ?? '')} inbox={view.inbox} busy={busy}
             submit={submit} refresh={refresh} />}
-          {actor && practiceDesk && (
+          {actor && practiceDesk && !view.running && (
             <PracticeRoles key={actor} actor={actor} busy={busy} submit={submit} phoneOnly={!!view.phoneOrigin}
-              substitute={view.substitute} />
+              substitute={view.substitute} judge={view.judge} />
           )}
         </div>
       )}
+      {view?.judge && <p className="fine judge-note">Real Fiber testnet game on team-run prepared wallets. All amounts are in test CKB with no cash value.</p>}
       {failure && (
         <div role="alert" className="fiber-warning">
           {failure} <button type="button" className="plain" disabled={busy} onClick={refresh}>Refresh</button>
@@ -162,13 +165,19 @@ export function TestnetPortal({ id }: { id?: string }) {
       {view?.enabled && (
         <>
           {view.reason && <p className="fiber-warning" role="status">{view.reason}</p>}
-          {phone && (!id || (actor && actor !== 'P10')) ? (
+          {view.running ? (
+            <section className="records-empty" role="status">
+              <h2>{stage[view.running.state]}</h2>
+              <p>{view.running.count} of 10 players · {view.running.pendingCount} pending</p>
+              <p>This page updates automatically. You can start when the desk is free.</p>
+            </section>
+          ) : phone && (!id || (actor && actor !== 'P10')) ? (
             <p role="status">Open the phone invitation from your captain and use your P10 access code.</p>
-          ) : !actor ? <Access busy={busy} submit={submit} phone={phone} device={view.device} weekly={view.weeklyPhone} /> : id ? (
+          ) : !actor ? <Access busy={busy} submit={submit} phone={phone} device={view.device} weekly={view.weeklyPhone} judge={view.judge} /> : id ? (
             view.game?.id === id ? (
               <TestnetGame key={`${actor}-${id}`} actor={actor} game={view.game} submit={submit}
                 blocked={blocked || checking} busy={busy} stale={!!failure} checking={checking}
-                practiceDesk={practiceDesk} phoneOrigin={phone ? undefined : view.phoneOrigin} wallet={wallet} />
+                practiceDesk={practiceDesk} judge={view.judge} phoneOrigin={phone ? undefined : view.phoneOrigin} wallet={wallet} />
             ) : <p role="status">This invitation isn’t available for your profile. Ask the captain for the current link.</p>
           ) : view.weeklyPhone && !view.games.length ? null : <TestnetList view={view} submit={submit} busy={busy || blocked} />}
           {actor && view.support && <SupportPanel key={`support-${actor}-${id}`} support={view.support}

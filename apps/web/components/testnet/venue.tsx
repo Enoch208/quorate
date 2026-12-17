@@ -82,7 +82,7 @@ export function CalendarBlock({ game }: { game: LiveGame }) {
   )
 }
 
-export function Grant({ game, submit, disabled }: { game: LiveGame; submit: Submit; disabled: boolean }) {
+export function Grant({ game, submit, disabled, judge }: { game: LiveGame; submit: Submit; disabled: boolean; judge?: true }) {
   const [error, setError] = useState('')
   const info = game.inventory
   if (!info?.canGrant) return null
@@ -103,15 +103,17 @@ export function Grant({ game, submit, disabled }: { game: LiveGame; submit: Subm
     <form className="fiber-grant" onSubmit={grant}>
       <label htmlFor="calendar-reference">Calendar reference</label>
       <input type="text" name="reference" id="calendar-reference" required maxLength={80}
+        defaultValue={judge ? `Practice-${game.id.slice(0, 12)}` : undefined}
         disabled={disabled} autoComplete="off" spellCheck={false} onChange={() => setError('')}
         aria-invalid={!!error} aria-describedby="reference-hint" />
       <p className="fine" id="reference-hint" role={error ? 'alert' : undefined}>
-        {error || (info.practice ? 'Use the reference from your practice entry.' :
+        {error || (judge ? 'This reference identifies your practice game.' : info.practice ? 'Use the reference from your practice entry.' :
           'Enter the hold ID from your calendar. You’ll enter the final booking reference after payment.')}
       </p>
       <label className="fiber-attestation">
         <input name="attested" type="checkbox" required disabled={disabled} />
-        <span>I’ve blocked this slot exclusively on {info.practice ? 'the practice calendar' : 'all venue calendars'} until {localTime(game, info.expiresAt)}.</span>
+        <span>{judge ? 'Reserve this slot exclusively on the practice calendar' :
+          `I’ve blocked this slot exclusively on ${info.practice ? 'the practice calendar' : 'all venue calendars'}`} until {localTime(game, info.expiresAt)}.</span>
       </label>
       <div className="actions">
         <button type="submit" disabled={disabled} className="pill">Grant exclusive slot <Arrow /></button>

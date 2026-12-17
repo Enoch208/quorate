@@ -2,13 +2,15 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
 import { display, pitch } from '@quorate/domain'
 import type { Slot } from '../../lib/testnet.ts'
-import { testnetChain } from '../fiber/index.ts'
+import { createFiber, testnetChain } from '../fiber/index.ts'
+import { type Judge, judgeConfig } from './judge-config.ts'
 import { type Standing, standingConfig } from './standing-config.ts'
 import { isPublicOrigin } from '../signer/request.ts'
 import { type InventoryConfig, inventoryConfig } from './inventory.ts'
 
 type NodeConfig = { key: string; url: string; token?: string }
 export type Profile = {
+  judge?: Judge
   standing?: Standing
   device?: boolean
   phoneOrigin?: string
@@ -41,7 +43,9 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.mode & 0o077) {
     throw new Error('Choose a locally owned private configuration file with mode 600.')
   }
-  const { nodes, codes, key, chain, slot, database, inventory, walletOrigin, phoneOrigin, practiceDigest, operatorDesk, device, standing: rawStanding, exactEight } = JSON.parse(readFileSync(path, 'utf8'))
+  const { nodes, codes, key, chain, slot, database, inventory, walletOrigin, phoneOrigin, practiceDigest, operatorDesk,
+    device, standing: rawStanding, exactEight, judge: rawJudge } = JSON.parse(readFileSync(path, 'utf8'))
+  const judge = judgeConfig(rawJudge)
   if (
     chain !== testnetChain ||
     typeof key !== 'string' ||
@@ -53,10 +57,14 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   const keys = new Set<string>()
   const grants = new Set<string>()
   const substitute = Object.hasOwn(nodes, 'P11') || Object.hasOwn(codes, 'P11')
+  if (judge && (substitute || !practiceDigest || inventory?.practice !== true || rawStanding !== undefined ||
+    operatorDesk !== undefined || device !== undefined || phoneOrigin !== undefined || walletOrigin !== undefined ||
+    exactEight !== undefined || slot?.reduction !== undefined || (slot?.total !== undefined && slot.total !== display(pitch))))
+    throw new Error('Use a dedicated judge practice profile with ten prepared wallets.')
   if (substitute && !operatorDesk && !practiceDigest)
     throw new Error('Use a separate operator or practice profile for a substitute wallet.')
   const required = substitute ? [...identities, 'P11'] :
-    pair && Object.keys(nodes).length === 2 ? identities.slice(0, 2) : identities
+    pair && !judge && Object.keys(nodes).length === 2 ? identities.slice(0, 2) : identities
   for (const actor of required) {
     const node = nodes[actor]
     if (
@@ -76,6 +84,11 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   }
   if (Object.keys(nodes).length !== required.length || Object.keys(codes).length !== required.length) {
     throw new Error('Unexpected node or grant.')
+  }
+  if (judge) {
+    if (required.some(id => Object.keys(nodes[id]).some(field => !['key', 'url', 'token'].includes(field))))
+      throw new Error('Use prepared node settings for every judge wallet.')
+    createFiber(nodes, chain)
   }
   if (substitute && (!URL.canParse(nodes.P11.url) || identities.some(id =>
     URL.canParse(nodes[id].url) && new URL(nodes[id].url).href === new URL(nodes.P11.url).href))) {
@@ -116,7 +129,7 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
     device !== undefined || (slot.total !== undefined && slot.total !== display(pitch)) || required.length !== identities.length
   ))) throw new Error('Use a dedicated eight-player calendar slot with individual access codes and a total of 72.00 test CKB.')
   if (practiceDigest !== undefined && (typeof practiceDigest !== 'string' || !hex.test(practiceDigest) ||
-    grants.has(practiceDigest) || !walletOrigin || !calendar?.practice)) throw new Error('Use a separate local practice profile.')
+    grants.has(practiceDigest) || (!walletOrigin && !judge) || !calendar?.practice)) throw new Error('Use a separate local practice profile.')
   const standing = standingConfig(rawStanding, nodes)
   if (standing && (practiceDigest || pair || (!calendar && !operatorDesk)))
     throw new Error('Standing wallets require a dedicated venue profile with no shared login.')
@@ -127,11 +140,12 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   if (phoneOrigin) scope.push('phone', phoneOrigin)
   if (device) scope.push('device')
   if (practiceDigest) scope.push('local-practice')
+  if (judge) scope.push('judge.v1')
   if (operatorDesk) scope.push('operator-desk')
   return {
     nodes, codes, key: Buffer.from(key, 'hex'), pool: digest(JSON.stringify(scope)),
     slot: offer && { ...offer, inventory: calendar, ...(exactEight && { exactEight: true }) },
-    database, standing, inventory: calendar, walletOrigin, phoneOrigin, practiceDigest, operatorDesk, device,
+    database, standing, inventory: calendar, walletOrigin, phoneOrigin, practiceDigest, operatorDesk, device, ...(judge && { judge }),
   }
 }
 
@@ -147,6 +161,7 @@ export function login(p: Profile, code: string, local = false) {
   if (local && p.inventory?.practice && p.practiceDigest && timingSafeEqual(input, Buffer.from(p.practiceDigest))) {
     return ['P01', expires, signature(p, 'P01', expires, true), 'practice'].join('.')
   }
+  if (p.judge) return null
   const actor = accounts(p).find(id => timingSafeEqual(input, Buffer.from(p.codes[id])))
   if (!actor || (p.phoneOrigin && actor === 'P10')) return null
   return [actor, expires, signature(p, actor, expires)].join('.')
@@ -155,6 +170,7 @@ export function login(p: Profile, code: string, local = false) {
 export function identify(p: Profile, session = '', local = false) {
   const parts = session.split('.')
   const [actor, expires, mac, scope] = parts
+  if (p.judge && scope !== 'practice') return null
   if (parts.length !== 3 && !(parts.length === 4 && scope === 'practice' && local && p.inventory?.practice && p.practiceDigest)) return null
   if ((p.phoneOrigin && actor === 'P10') || !accounts(p).includes(actor) || !/^\d{13}$/.test(expires) || Number(expires) <= Date.now() || !hex.test(mac ?? ''))
     return null

@@ -25,7 +25,7 @@ const expired = () => new Problem('Review the empty practice game and all nine w
 function eligible(p: Profile, g: RecordGame, actor: string, token: string, online: boolean, now: number) {
   const { engine, inventory } = g
   return online && g.slot.total === regularTotal && !engine.reduced && !g.slot.reduction && actor === 'P01' && token.endsWith('.practice') && !p.operatorDesk && p.practiceDigest &&
-    p.walletOrigin && p.inventory?.practice === true && identify(p, token, true) === actor &&
+    (p.walletOrigin || p.judge) && p.inventory?.practice === true && identify(p, token, true) === actor &&
     g.pool === p.pool && g.owner === actor && !g.reference && !g.lease &&
     inventory?.practice === true && inventory.status === 'leased' && g.slot.inventory?.practice === true &&
     engine.state === 'open' && !engine.combine && !engine.players.length && !engine.legs.length && !g.attempts.length &&

@@ -10,6 +10,7 @@ import { hasSubstitute, type Profile } from './config.ts'
 import { validPrice } from './price.ts'
 import { replayedCalendar, verifyCalendar } from './calendar-store.ts'
 import { review } from './interactive.ts'
+import { checkJudgeCapacity, judgeAccess, judgeReceipt, judgeStatus } from './judge.ts'
 import { lookupOffer, makeOffer, reduceOffer } from './offers.ts'
 import { nextPractice } from './practice.ts'
 import { prepareLineup, previewLineup } from './practice-lineup.ts'
@@ -34,6 +35,7 @@ export async function service(
   id: string | null,
   input?: Command,
   practiceSession = '',
+  judgeSession = '',
 ): Promise<TestnetView> {
   const online = await operating(db, p.pool)
   const view: TestnetView = {
@@ -63,6 +65,8 @@ export async function service(
   if (p.phoneOrigin && actor !== 'P10') view.phoneOrigin = p.phoneOrigin
   if (p.phoneOrigin && actor === 'P10' && !id) throw new Problem('Open your phone invitation.')
   const now = Date.now()
+  const judge = p.judge ? await judgeStatus(db, p, now) : undefined
+  if (judge && !judgeAccess(p, view, judge, judgeSession, practiceSession, id, input, now)) return view
   let attendance: AdmissionResult | undefined
   if (input?.action === 'offer' || input?.action === 'reduce') {
     if (id || !online || !p.operatorDesk || actor !== 'V') throw new Problem('Open the venue dashboard to offer a slot.')
@@ -75,7 +79,7 @@ export async function service(
     view.operatorDesk = p.operatorDesk
     const offer = p.operatorDesk
       ? (actor === 'V' || actor === 'P01') && await lookupOffer(db, p)
-      : actor === 'P01' && nextPractice(p, await load(db, p), now)
+      : actor === 'P01' && !(judge && (id || view.reason)) && nextPractice(p, judge?.games ?? await load(db, p), now)
     if (offer) {
       view.slot = offer.slot
       view.offer = offer.id
@@ -84,7 +88,7 @@ export async function service(
     }
   }
   if (view.slot) {
-    const [lease] = await db`SELECT id FROM q_games WHERE slot=${slotKey(selected)}`
+    const [lease] = judge && input?.action === 'publish' ? [] : await db`SELECT id FROM q_games WHERE slot=${slotKey(selected)}`
     if (lease) delete view.offer
     if (actor === 'V' && p.operatorDesk && view.offer && !p.standing && !view.slot.reduction && !view.reduceAt)
       view.canReduce = online
@@ -95,6 +99,10 @@ export async function service(
       throw new Problem('The venue offer has changed. Refresh and check the slot before publishing.')
     if (!view.canCreate) throw new Problem('Only the captain can publish an available slot.')
     const g = createGame(selected, actor)
+    if (p.judge) {
+      await checkJudgeCapacity(p)
+      g.judgeSession = judgeSession
+    }
     if (!(await publish(db, g, selected, view.offer))) throw new Problem('This slot has already been reserved.')
     delete view.offer
     view.canCreate = false
@@ -134,13 +142,14 @@ export async function service(
       input.action === 'join' || input.action === 'acceptReplacement' ? input.weeklyVersion : undefined)
   }
   const phone = p.phoneOrigin && actor === 'P10'
-  const games = await load(db, p, phone && id ? id : undefined)
-  if (!p.slot?.exactEight && !games.some(g => g.id === id && g.slot.reduction)) view.weekly = await weeklyView(db, p, actor, games, id, now)
-  if (actor === 'V') view.report = await venueReport(db, p, actor, id)
+  const games = judge && !input ? judge.games : await load(db, p, phone && id ? id : undefined)
+  if (!p.judge && !p.slot?.exactEight && !games.some(g => g.id === id && g.slot.reduction)) view.weekly = await weeklyView(db, p, actor, games, id, now)
+  if (!p.judge && actor === 'V') view.report = await venueReport(db, p, actor, id)
   for (const g of games) {
+    if (p.judge && g.judgeSession !== judgeSession) continue
     const groups = g.engine.combine
     const member = groups && !groups.declined && (groups.six.members.includes(actor) || groups.four?.members.includes(actor))
-    if (actor === 'V' || actor === g.owner || member || g.engine.waitlist?.includes(actor) || g.engine.players.some(player => player.id === actor)) {
+    if (p.judge || actor === 'V' || actor === g.owner || member || g.engine.waitlist?.includes(actor) || g.engine.players.some(player => player.id === actor)) {
       view.games.push({ ...g.slot, id: g.id, state: g.engine.state })
     }
     if (id === g.id) {
@@ -153,6 +162,10 @@ export async function service(
         if (game.state === 'open' && !game.limit) game.warning = 'This wallet joins through your signed weekly plan. Review it below.'
       }
       if (practiceSession) game.practiceLineup = await previewLineup(db, p, g, actor, practiceSession, online, Date.now())
+      if (p.judge) {
+        view.game = judgeReceipt(g, actor, game)
+        continue
+      }
       if (!g.engine.exactEight && p.standing?.actor !== actor) decorateCombine(g, actor, game)
       game.admission = await admissionView(db, p, g, actor, attendance)
       game.weeklyCeiling = view.weekly?.ceiling
@@ -165,6 +178,7 @@ export async function service(
     }
   }
   if (id && !view.game) throw new Problem('This invitation is unavailable for this test wallet.')
+  if (p.judge) return view
   view.inbox = await inboxView(db, p, actor, id)
   view.support = await supportView(db, p, actor, games, id)
   return view

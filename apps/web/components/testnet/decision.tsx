@@ -10,7 +10,7 @@ import { type Action, type Instruction, refundAmount, terms } from './terms'
 import { Grant } from './venue'
 import { type ApprovalWallet, WalletRequest } from './wallet'
 
-type Props = { game: LiveGame; submit: Submit; busy: boolean; blocked: boolean; stale: boolean; wallet?: ApprovalWallet }
+type Props = { game: LiveGame; submit: Submit; busy: boolean; blocked: boolean; stale: boolean; wallet?: ApprovalWallet; judge?: true }
 
 function Limit({ game, disabled, choose, wallet }: { game: LiveGame; disabled: boolean; choose: (value: string) => void; wallet?: ApprovalWallet }) {
   const late = game.state === 'booked'
@@ -68,7 +68,7 @@ function Limit({ game, disabled, choose, wallet }: { game: LiveGame; disabled: b
   )
 }
 
-export function Decisions({ game, busy, blocked, stale, wallet, submit }: Props) {
+export function Decisions({ game, busy, blocked, stale, wallet, submit, judge }: Props) {
   const [review, setReview] = useState<Instruction | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
@@ -126,7 +126,7 @@ export function Decisions({ game, busy, blocked, stale, wallet, submit }: Props)
     <>
       {confirmation}
       <div hidden={!!review}>
-        {game.inventory?.canGrant && <Grant key={game.version} game={game} submit={submit} disabled={busy || blocked || stale} />}
+        {game.inventory?.canGrant && <Grant key={game.version} game={game} judge={judge} submit={submit} disabled={busy || blocked || stale} />}
         {wallet && <WalletRequest wallet={wallet} game={game} blocked={blocked || busy || stale} />}
         {game.canJoin && <Limit game={game} wallet={wallet} disabled={disabled('join')} choose={limit => choose('join', limit)} />}
         {actions.some(([show]) => show) && (

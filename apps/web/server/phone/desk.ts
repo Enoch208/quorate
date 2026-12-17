@@ -17,21 +17,29 @@ type Settings = {
   profile: string
   origin: string
   webPort: number
+  listenPort?: number
 }
 
-function privateAddress(ip = '') {
+function deskSource(ip = '', judge = false) {
+  if (judge) return ip === '127.0.0.1'
   const subnet = Number(ip.split('.')[1])
   return isIPv4(ip) && (ip === '127.0.0.1' || (ip.startsWith('100.') && subnet >= 64 && subnet < 128))
 }
 
-export function deskOrigin(p: Profile, cfg: Pick<Settings, 'origin' | 'bind' | 'webPort'>) {
-  const { origin, bind, webPort } = cfg
-  if (!isPublicOrigin(origin) || !p.phoneOrigin || !p.walletOrigin ||
-    p.standing || !(p.operatorDesk || (p.inventory?.practice && p.practiceDigest)) ||
-    !privateAddress(bind) || !Number.isInteger(webPort) || webPort < 1024 || webPort > 65535)
+export function deskOrigin(p: Profile, cfg: Pick<Settings, 'origin' | 'bind' | 'webPort' | 'listenPort'>) {
+  const { origin, bind, webPort, listenPort } = cfg
+  const port = (value?: number) => typeof value === 'number' && Number.isInteger(value) && value >= 1024 && value <= 65535
+  if (!isPublicOrigin(origin) || !port(webPort) || !deskSource(bind, !!p.judge) ||
+    p.standing || !(p.operatorDesk || (p.inventory?.practice && p.practiceDigest)))
     throw new Error('Use a dedicated private practice or operator profile.')
   const url = new URL(origin)
-  if (url.hostname !== new URL(p.phoneOrigin).hostname || (bind === '127.0.0.1' && url.hostname !== bind) ||
+  if (p.judge) {
+    if (origin !== p.judge.origin || p.operatorDesk || p.device || p.walletOrigin || p.phoneOrigin ||
+      !port(listenPort) || listenPort === webPort || listenPort === 8750 || listenPort === 8751)
+      throw new Error('Choose a dedicated loopback port and the configured judge origin.')
+    return url
+  }
+  if (!p.phoneOrigin || !p.walletOrigin || url.hostname !== new URL(p.phoneOrigin).hostname || (bind === '127.0.0.1' && url.hostname !== bind) ||
     Number(url.port) < 1024 || Number(url.port) === webPort ||
     [p.phoneOrigin, p.walletOrigin].some(other => new URL(other).port === url.port))
     throw new Error('Choose a separate HTTPS port on the private invitation host.')
@@ -49,6 +57,7 @@ export async function startDesk(path: string) {
   if (!isAbsolute(certificate)) throw new Error('Use an absolute certificate path.')
   const p = readProfile(profile)
   const url = deskOrigin(p, settings)
+  const judge = !!p.judge
   const tls = { cert: readFileSync(certificate), key: readFileSync(key) }
   const db = connect(p.database)
   const access = deskAccess(db, p, origin)
@@ -62,7 +71,9 @@ export async function startDesk(path: string) {
     res.setHeader('Content-Type', 'application/json')
     try {
       const source = req.socket.remoteAddress
-      if (!privateAddress(source) || req.headers.host !== url.host || Object.keys(req.headers).some(k =>
+      if (judge && (req.headersDistinct.host?.length !== 1 ||
+        (req.headers.origin !== undefined && req.headers.origin !== origin))) return res.writeHead(403).end()
+      if (!deskSource(source, judge) || req.headers.host !== url.host || Object.keys(req.headers).some(k =>
         k === 'forwarded' || k.startsWith('x-forwarded-'))) return res.writeHead(403).end()
       limit(`all/${source}`, 500)
       if (req.method === 'GET' && req.url === '/') return res.writeHead(303, { Location: '/dashboard/testnet' }).end()
@@ -87,11 +98,11 @@ export async function startDesk(path: string) {
       if (res.headersSent) return res.destroy()
       const client = error instanceof Problem || error instanceof SyntaxError
       res.writeHead(client ? 409 : 503).end(JSON.stringify({
-        error: error instanceof Problem ? error.message : 'Refresh the private desk and check the latest booking.',
+        error: error instanceof Problem ? error.message : judge ? 'Refresh the judge desk and check the latest booking.' :
+          'Refresh the private desk and check the latest booking.',
       }))
     }
   })
-  // Bound speculative TLS connections that never send an HTTP request.
   server.setTimeout(30_000)
   async function stop() {
     if (server.listening) await new Promise<void>(done => server.close(() => done()))
@@ -100,7 +111,7 @@ export async function startDesk(path: string) {
   try {
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject)
-      server.listen(Number(url.port), bind, resolve)
+      server.listen(judge ? settings.listenPort : Number(url.port), bind, resolve)
     })
   } catch (error) {
     await stop()

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { setTimeout as wait } from 'node:timers/promises'
+import { readProfile } from '../../apps/web/server/payments/config.ts'
+import { startDesk } from '../../apps/web/server/phone/desk.ts'
 import { startOwner } from '../../apps/web/server/pilot/owner.ts'
 import { personal } from './device.mjs'
 import { weekly } from './weekly.mjs'
@@ -51,6 +54,13 @@ async function main() {
   const origin = port => `https://${hostname}:${port}`
   const tls = { bind, certificate: `${root}/tls.crt`, key: `${root}/tls.key`, webPort: 5298 }
   const settings = { root, tls, origin, worker, child }
+  const judge = `${root}/judge/https.json`
+  if (existsSync(judge)) {
+    const { profile, webPort } = json(judge)
+    assert(profile === `${root}/judge/profile.json` && webPort === tls.webPort && readProfile(profile).judge)
+    worker(profile)
+    await startDesk(judge)
+  }
   const managed = await weekly(settings)
   const device = await personal(settings)
   await startOwner({ ...tls, origin: origin(8742), code: read(`${root}/owner-code.txt`) }, {

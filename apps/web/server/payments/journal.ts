@@ -24,6 +24,7 @@ export type Attempt = {
   next: number
 }
 export type RecordGame = {
+  judgeSession?: string
   standing?: Enrollment
   priceSeal?: string
   inventory?: Inventory

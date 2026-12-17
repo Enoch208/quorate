@@ -8,6 +8,7 @@ import postgres from 'postgres'
 import { digest, type Profile } from './config.ts'
 import { migrateInventory, persistInventory } from './inventory.ts'
 import { decode, encode, latest, type RecordGame, transfer } from './journal.ts'
+import { protectJudgePublish } from './judge.ts'
 import { assertCurrentOffer, migrateOffers } from './offers.ts'
 import type { FiberPort } from './port.ts'
 import { weeklyNotices } from './weekly-notices.ts'
@@ -58,6 +59,7 @@ export function slotKey(p: Profile) {
 }
 export async function publish(db: DB, g: RecordGame, p: Profile, offer?: string, lease?: Lease) {
   return db.begin(async tx => {
+    if (p.judge) await protectJudgePublish(tx, p, g)
     if (p.operatorDesk) {
       if (!offer || g.inventory?.practice !== false || g.owner !== 'P01') return false
       await assertCurrentOffer(tx, p.pool, offer)

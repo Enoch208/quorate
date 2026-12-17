@@ -108,10 +108,10 @@ export function useTestnet(id?: string) {
     setFailure('')
     try {
       const actor = command.action === 'login' || command.action === 'logout' ? null : view?.actor
-      const scoped = view?.phone || command.action === 'inbox' || command.action === 'support'
+      const scoped = view?.phone || view?.judge || command.action === 'inbox' || command.action === 'support'
       const data = await request(scoped ? url : endpoint, command, actor)
       if (ticket !== revision.current) return false
-      if (command.action === 'login' || command.action === 'logout' || command.action === 'switch') {
+      if (!view?.judge && (command.action === 'login' || command.action === 'logout' || command.action === 'switch')) {
         setView(current => current?.phone ? { ...current, actor: null, game: null } : null)
         setStale('')
         const refreshed = await request(url)

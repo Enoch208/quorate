@@ -4,7 +4,7 @@ import type { Play, Progress, Receipt } from '../../lib/live'
 import { Arrow } from '../brand'
 import { Fixture } from '../fixture'
 import { kickOff } from '../testnet/venue'
-import { Proof, Result } from './receipt'
+import { Result, TeamProof } from './receipt'
 
 const [ten, nine, eight] = football.map(rate => display(rate.share))
 
@@ -104,10 +104,9 @@ export function LiveGame({ game, receipt, disabled, play, notice, actions }: Pro
             <>
               <Limit receipt={receipt} disabled={disabled} play={play} />
               {game.checked && <p className="fine">Nine limits verified on Fiber at {game.checked.slice(11, 19)} UTC.</p>}
-              <Proof receipt={receipt} />
+              <TeamProof receipt={receipt} />
             </>
-          ) : <Result game={game} receipt={receipt} />}
-          {actions}
+          ) : <Result game={game} receipt={receipt} actions={actions} />}
         </section>
       </div>
     </div>

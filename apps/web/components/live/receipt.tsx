@@ -1,27 +1,57 @@
 import ArrowDown01Icon from '@hugeicons/core-free-icons/ArrowDown01Icon'
+import { useState } from 'react'
 import { amount } from '../../lib/games'
 import type { Progress, Receipt } from '../../lib/live'
 import { Icon } from '../icon'
 import { Ledger } from '../receipt'
 
-export function Proof({ receipt }: { receipt: Receipt }) {
-  const entries = receipt.proofs.filter(proof => proof.hash)
-  if (!entries.length) return null
-  const ordered = [...entries.filter(p => p.yours), ...entries.filter(p => !p.yours)]
+type Entries = Receipt['proofs']
+
+function Transfers({ entries }: { entries: Entries }) {
   return (
-    <details className="live-proof">
-      <summary>Proof · {entries.length} payment hashes <Icon icon={ArrowDown01Icon} /></summary>
-      <p>Each hash identifies one hold or return on Fiber. Times show the last wallet check in UTC.</p>
+    <div className="live-proof">
+      <p className="fine">Quorate reports the wallet states. These are off-chain Fiber payment hashes.</p>
       <ol>
-        {ordered.map(p => (
+        {entries.map(p => (
           <li key={p.hash}>
-            <strong>{p.yours ? 'Your' : 'Teammate’s'} {p.kind === 'hold' ? 'hold' : 'refund'} · {p.amount} test CKB</strong>
-            <span>{p.status}{p.verifiedAt && <> · <time dateTime={p.verifiedAt}>{p.verifiedAt.slice(11, 19)} UTC</time></>}</span>
+            <strong>{p.yours ? 'Your' : 'Teammate’s'} {p.kind === 'hold' ? 'hold' : 'refund'} · {p.amount} test CKB · {p.status}</strong>
+            <div className="live-states">
+              {p.sender && <span>Sender · {p.sender}</span>}
+              {p.receiver && <span>Receiver · {p.receiver}</span>}
+              {p.fee !== null && <span>Fee · {p.fee} test CKB</span>}
+            </div>
+            {p.verifiedAt && <time dateTime={p.verifiedAt}>Last checked · {p.verifiedAt.slice(11, 19)} UTC</time>}
             <code>{p.hash}</code>
           </li>
         ))}
       </ol>
+    </div>
+  )
+}
+
+export function TeamProof({ receipt }: { receipt: Receipt }) {
+  const others = receipt.proofs.filter(p => !p.yours && p.hash)
+  if (!others.length) return null
+  return (
+    <details>
+      <summary>Other team transfers ({others.length}) <Icon icon={ArrowDown01Icon} /></summary>
+      <Transfers entries={others} />
     </details>
+  )
+}
+
+function MyProof({ receipt, actions }: { receipt: Receipt; actions: React.ReactNode }) {
+  const [open, setOpen] = useState(true)
+  const mine = receipt.proofs.filter(p => p.yours && p.hash)
+  if (!mine.length) return actions
+  return (
+    <>
+      <button type="button" className="plain live-toggle" aria-expanded={open} aria-controls="my-transfers" onClick={() => setOpen(!open)}>
+        See my {mine.length} {mine.length === 1 ? 'transfer' : 'transfers'} <Icon icon={ArrowDown01Icon} />
+      </button>
+      {actions}
+      <div id="my-transfers" hidden={!open}><Transfers entries={mine} /></div>
+    </>
   )
 }
 
@@ -43,7 +73,7 @@ function Personal({ receipt }: { receipt: Receipt }) {
   )
 }
 
-export function Result({ game, receipt }: { game: Progress; receipt?: Receipt }) {
+export function Result({ game, receipt, actions }: { game: Progress; receipt?: Receipt; actions: React.ReactNode }) {
   const rows: Lines = []
   if (amount(game.held)) rows.push(['Still on hold', amount(game.held)])
   const holds = (count: number) => `${count} ${count === 1 ? 'hold' : 'holds'}`
@@ -55,12 +85,13 @@ export function Result({ game, receipt }: { game: Progress; receipt?: Receipt })
   return (
     <>
       {receipt?.limit && <Personal receipt={receipt} />}
+      {receipt ? <MyProof key={receipt.id} receipt={receipt} actions={actions} /> : actions}
       <h2>Team payments · test CKB</h2>
       <Ledger rows={rows} />
       {game.pending > 0 && <p>Still checking {game.pending} {game.pending === 1 ? 'hold' : 'holds'}.</p>}
       <p className="fine">{game.checked ? <>Last verified on Fiber at <time dateTime={game.checked}>
         {game.checked.slice(11, 19)} UTC</time>.</> : 'No payments verified yet.'} Released holds were never charged.</p>
-      {receipt && <Proof receipt={receipt} />}
+      {receipt && <TeamProof receipt={receipt} />}
     </>
   )
 }

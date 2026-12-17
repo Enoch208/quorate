@@ -42,7 +42,7 @@
 .live-game h2,.live-watch h2 {font-size:21px;font-weight:550;line-height:1.18;letter-spacing:-.024em}
 .live-watch p {margin-top:8px}
 .live-game h1+p,.live-story p+p {margin-top:10px}
-.live-story+h2 {margin-top:24px}
+.live-game .booking-content>h2 {margin-top:24px}
 .live-game .booking-layout {margin-top:24px;align-items:start}
 .live-game .fixture {align-self:stretch;max-height:530px}
 .live-game .slot {min-height:clamp(185px,54cqw,290px)}
@@ -53,6 +53,13 @@
 .live-game .options label {outline:1px solid #777f91}
 .live-game .options label:has(:checked) {outline-color:var(--blue)}
 .live-game .options label:has(:focus-visible) {outline:3px solid var(--ink);outline-offset:1px}
+.live-toggle {margin-top:-12px}
+.live-toggle svg {width:19px;height:19px}
+.live-toggle[aria-expanded=true] svg {rotate:180deg}
+.live-toggle+.actions {margin-top:8px}
+.live-proof {font-variant-numeric:tabular-nums}
+.live-game .live-proof p {margin:12px 0}
+.live-states {display:flex;gap:4px 16px;flex-wrap:wrap}
 .live-proof ol {list-style:none;padding:0;margin:0}
 .live-proof li {padding:12px 0;display:grid;gap:5px;font-size:14px;border-top:1px solid var(--line)}
 .live-proof code {overflow-wrap:anywhere;font-size:13px;color:var(--muted);min-width:0}

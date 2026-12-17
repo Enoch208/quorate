@@ -12,7 +12,7 @@ The [hosted demo](https://usequorate.xyz/) simulates bookings and payments in te
 2. In the [booking demo](https://usequorate.xyz/demo), choose **See what happens without me**. Nobody pays. Select **Try joining** and join at 7.20 test CKB. Check the receipt.
 3. In the [refund demo](https://usequorate.xyz/demo/returns), add two players to a separate paid game. You’re owed 1.80 test CKB. Choose **Simulate all eight refunds** to see the money arrive.
 4. Return to either walkthrough in the same tab to see your progress. Only shared games appear in dashboard totals.
-5. On [live.usequorate.xyz](https://live.usequorate.xyz), choose **Play a real testnet game**. Wait for nine prepared wallets to hold their limits. Join at 9.00 and watch the real Fiber testnet collection, the released holds and the refunds arrive, with each payment hash under **Proof**. One game runs at a time.
+5. On [live.usequorate.xyz](https://live.usequorate.xyz), choose **Play a real testnet game**. Wait for nine prepared wallets to hold their limits. Join at 9.00 and watch the real Fiber testnet collection, the released holds and the refunds arrive, with payment hashes under **See my 4 transfers** and **Other team transfers**. One game runs at a time.
 
 ## Three-minute judge route
 
@@ -26,7 +26,7 @@ Open the [recorded Fiber testnet runs](https://usequorate.xyz/evidence). Each li
 4. [F11](https://usequorate.xyz/evidence#F11) recovered from two worker interruptions without duplicate payments.
 5. [F13](https://usequorate.xyz/evidence#F13) kept a refund due while the wallet was offline. The team has yet to test a venue losing and regaining the channel capacity to pay.
 
-[Verify a signed team recording](https://usequorate.xyz/evidence#check-receipt) to verify Quorate’s signature and reconcile the player balances for three recorded games. A0 was unfilled, A ends with a booking and B shows the late pair in F07. Your live receipt stays on the live site. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.
+[Verify a signed team recording](https://usequorate.xyz/evidence#check-receipt) to reconcile the player balances for three recorded games. A0 was unfilled, A ends with a booking and B shows the late pair in F07. Your live receipt stays on the live site. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.
 
 For a live practice review, the operator can [prepare a separate wallet invitation](docs/fiber-reviewer.md). The reviewer controls the tenth wallet and approves each payment in their browser.
 

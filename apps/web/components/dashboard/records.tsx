@@ -18,20 +18,17 @@ const empty = {
   games: {
     icon: Calendar03Icon,
     title: 'No games yet',
-    text: 'Start a game or join one with an invitation from your captain.',
-    link: '/games/new', action: 'Create a game',
+    text: 'Start a shared game or join one with an invitation from your captain.',
   },
   receipts: {
     icon: ReceiptTextIcon,
     title: 'No receipts yet',
-    text: 'When you join a game, your private receipt will show what’s held, paid and released.',
-    link: '/dashboard/games', action: 'View my games',
+    text: 'Join a shared game to see your private receipt here.',
   },
   refunds: {
     icon: TransactionHistoryIcon,
     title: 'No refunds yet',
-    text: 'If more players join after booking, you’ll see what the venue owes and what it’s paid back.',
-    link: '/demo/returns', action: 'Try the refund demo',
+    text: 'Shared games show what the venue owes and what you’ve received.',
   },
 }
 
@@ -128,12 +125,14 @@ export function Records({ section }: { section: Section }) {
   const games = records(useGames(), section)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('All')
-  const { icon, title, text, link, action } = empty[section]
+  const { icon, title, text } = empty[section]
   if (!games.length) {
     return (
       <div className="records-empty">
         <Icon icon={icon} /><h2>{title}</h2><p>{text}</p>
-        <a className="text-link" href={link}>{action} <Arrow /></a>
+        <p>Riverside is a walkthrough. Its receipts stay in this tab and never appear in shared records.</p>
+        <a className="text-link" href={section === 'refunds' ? '/demo/returns' : '/demo'}>Return to the example <Arrow /></a>
+        <a className="text-link" href="/games/new">Create a shared game <Arrow /></a>
       </div>
     )
   }
@@ -150,8 +149,8 @@ export function Records({ section }: { section: Section }) {
       </div>
       <p className="record-note">
         {section === 'games' && 'Games you’ve organised or joined in this browser.'}
-        {section === 'receipts' && 'Your personal amounts in test CKB. Open a receipt for the full breakdown.'}
-        {section === 'refunds' && 'All amounts in test CKB. Team totals cover everyone in games you organise.'}
+        {section === 'receipts' && 'Your receipts for shared games in test CKB. Walkthroughs stay separate.'}
+        {section === 'refunds' && 'Shared games only. Team totals in test CKB cover everyone in games you organise.'}
       </p>
       {results.length ? <GameList games={results} section={section} /> : (
         <div className="records-empty">

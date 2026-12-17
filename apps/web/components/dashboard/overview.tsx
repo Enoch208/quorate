@@ -1,6 +1,6 @@
 'use client'
 
-import { display, game as sample } from '@quorate/domain'
+import { display } from '@quorate/domain'
 import Calendar03Icon from '@hugeicons/core-free-icons/Calendar03Icon'
 import CircleArrowDownLeftIcon from '@hugeicons/core-free-icons/CircleArrowDownLeftIcon'
 import CircleArrowUpRightIcon from '@hugeicons/core-free-icons/CircleArrowUpRightIcon'
@@ -19,7 +19,7 @@ import { Schedule } from './schedule'
 import { useGames } from './workspace'
 
 function action(game?: GameView) {
-  if (!game) return 'Try a booking'
+  if (!game) return 'Open walkthrough'
   if (due(game)) return game.captain ? 'Review refunds' : 'View refund'
   if (game.captain) return 'Manage game'
   return game.state === 'open' ? 'View my place' : 'View receipt'
@@ -27,18 +27,18 @@ function action(game?: GameView) {
 
 function Featured({ game }: { game?: GameView }) {
   const fixture = useExampleFixture()
-  const count = game?.count ?? sample.interested
-  const capacity = game?.rates[0].size ?? sample.capacity
   return (
     <section className="highlight-game pitch-cover" aria-label={game ? 'Featured game' : 'Example game'}>
       <PitchPhoto />
-      <div className="feature-state"><i />{game ? `Demo · ${status(game)}` : 'Demo invitation'}</div>
+      <div className="feature-state"><i />{game ? `Demo · ${status(game)}` : 'Demo · Walkthrough'}</div>
       <h2>{game?.venue ?? 'Riverside five-a-side'}</h2>
       <p>
         <Icon icon={Calendar03Icon} />
         <span>{game ? formatKickoff(game.startsAt) : fixture?.kickoff}</span>
       </p>
-      <p><Icon icon={UserGroupIcon} />{count} of {capacity} {game?.state === 'booked' ? 'booked' : 'interested'}</p>
+      {game
+        ? <p><Icon icon={UserGroupIcon} />{game.count} of {game.rates[0].size} {game.state === 'booked' ? 'booked' : 'interested'}</p>
+        : <p>Progress stays in this tab. Only shared games count towards your totals.</p>}
       <a className="pill" href={game ? fixtureLink(game) : '/demo'}>{action(game)} <Arrow /></a>
     </section>
   )

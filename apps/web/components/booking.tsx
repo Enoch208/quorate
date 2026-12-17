@@ -17,7 +17,7 @@ const headings: Record<Stage, string> = {
   invite: 'One place left at Riverside.',
   closed: 'The game is off.',
   booked: 'Demo booking complete.',
-  returns: 'Two players want to join.',
+  returns: 'Eight players have paid.',
   due: `You’re owed ${display(paidGame.credit)} test CKB.`,
   received: `You received ${display(paidGame.credit)} test CKB.`,
 }
@@ -115,7 +115,7 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
       fixture={
         <Fixture when={fixture.kickoff} count={count} state={roster} total={display(game.total)}
           deadline={stage === 'invite' ? fixture.deadline : undefined}
-          status={isReturn ? 'Separate paid game' : stage === 'invite' ? 'Five-a-side' : stage === 'closed' ? 'No booking' : 'Pitch booked'}
+          status={isReturn ? 'Refund walkthrough' : stage === 'invite' ? 'Booking walkthrough' : stage === 'closed' ? 'No booking' : 'Pitch booked'}
         />
       }
     >
@@ -124,7 +124,7 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
       ) : stage === 'returns' ? (
         <>
           <p>
-            Eight of you paid {display(paidGame.before.share)} test CKB each. If two more join, your share falls automatically to {price}. The venue owes you the difference.
+            In this separate game you paid {display(paidGame.before.share)} test CKB each. If two more join, your share falls automatically to {price}. The venue owes you the difference.
           </p>
           <Ledger
             rows={[
@@ -178,14 +178,17 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
         )}
       </div>
       <div className="back-row demo-nav">
-        <a href="/#game"><Icon icon={ArrowLeft02Icon} />Back to the game</a>
+        <a href="/#game"><Icon icon={ArrowLeft02Icon} />Back to the split</a>
         {stage !== mode && (
           <button type="button" onClick={() => update(mode, game.share)}>
             <Icon icon={RefreshCcwIcon} />Start over
           </button>
         )}
       </div>
-      <p className="fine">Amounts are in test CKB, which has no cash value.</p>
+      <p className="fine">Walkthrough progress stays in this tab. Only shared games appear in your dashboard records. Test CKB has no cash value.</p>
+      <a className="plain" href={isReturn ? '/dashboard/refunds' : '/dashboard/receipts'}>
+        {isReturn ? 'View shared game refunds' : 'View shared game receipts'} <Arrow />
+      </a>
       {warning && <p role="alert">{warning}</p>}
     </GameShell>
   )

@@ -17,6 +17,9 @@
 .live-intro .switch-game {border-color:transparent;background:#ffffff12}
 .live-header .switch-game:hover {border-color:currentColor}
 .live-intro .live-label {background:var(--night);color:#e3e5ee}
+.live-intro .sky::before {
+  background:radial-gradient(ellipse 60% 20% at 50% 55%,#0b0f1ca6 36%,transparent)
+}
 .live-welcome {
   padding:clamp(44px,18svh - 94px,204px) var(--space) 48px;text-align:center;
   display:flex;flex-direction:column;align-items:center

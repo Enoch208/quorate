@@ -65,6 +65,11 @@
   .campaign .hero-actions {top:calc(100% + 58px);gap:6px}
   .hero-roles .launch {min-height:48px}
 }
+@media(max-width:540px) and (max-height:830px) {
+  .campaign {min-height:max(var(--screen,100svh),740px)}
+  .campaign .hero-actions {top:calc(100% + max(54px,8svh));gap:8px}
+  .campaign .campaign-tools {bottom:12px}
+}
 .launch {
   box-shadow:0 0 0 5px #ffffff21,0 8px 30px -10px #10245d88;
   padding:0 1.55em;min-height:clamp(52px,7.4svh,70px);gap:1em;font-size:clamp(18px,1.55vw,22px)

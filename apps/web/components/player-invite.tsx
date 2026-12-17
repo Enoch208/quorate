@@ -24,7 +24,6 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
         {possible
           ? <>Splitting the fee between {players} would cost <b>{possible.share}&nbsp;test&nbsp;CKB each</b>.</>
           : <>A full team pays <b>{rates[0].share}&nbsp;test&nbsp;CKB each</b>. Smaller groups pay more.</>}
-        {' '}You only pay if you get a place when joining closes.
       </p>
       <fieldset disabled={busy}>
         <legend><Icon icon={LockKeyholeIcon} /> What’s the most you’ll pay?</legend>
@@ -45,21 +44,21 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
             ? `${game.match.size} can book without you. You need ${selected.size} players to qualify.`
             : `You need at least ${needed} more ${needed === 1 ? 'player' : 'players'}.`}
           {' '}If joining closes now, you get no place and your hold is released.
-        </> : 'We release any unused hold without charge.'} The captain can close early.
+        </> : 'You only pay if you get a place when joining closes. We release any unused hold without charge.'} The captain can close early.
+        {' '}Teammates don’t see your limit. Return in this browser.
       </p>
-      <p className="fine">Teammates don’t see your limit. Return in this browser.</p>
-      <Disclosure title="When can I change my mind?">
-        <p>
-          Return in this browser to change your limit or leave before the captain closes the game or the deadline passes.
-          If you miss out, your hold is released without charge. If more join after you pay, your share falls automatically. Your receipt shows what the venue owes.
-        </p>
-      </Disclosure>
       <div className="actions">
         <button className="pill" type="button" disabled={busy} onClick={() => act({ action: 'join', limit })}>
           {busy ? 'Saving…' : me ? 'Save limit' : `Join for up to ${limit} test CKB`} <Arrow />
         </button>
         {cancel && <button className="plain" type="button" onClick={cancel} disabled={busy}>Cancel</button>}
       </div>
+      <Disclosure title="When can I change my mind?">
+        <p>
+          Return in this browser to change your limit or leave before the captain closes the game or the deadline passes.
+          If you miss out, your hold is released without charge. If more join after you pay, your share falls automatically. Your receipt shows what the venue owes.
+        </p>
+      </Disclosure>
     </>
   )
 }

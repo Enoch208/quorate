@@ -1,0 +1,13 @@
+{
+  "report": {
+    "schema": "quorate-wallet-audit-v1",
+    "network": "CKB testnet",
+    "game": "A0",
+    "run": "1bd09cd6668e",
+    "transfers": 23,
+    "auditedAt": "2026-12-17T12:54:56.196Z",
+    "commitment": "c9db9dd5cb734777d10737dc2713e2cf98e62877a5085622bfadd57461f5ee48",
+    "sha256": "3c994b4c8535545724e135db71ebbbeabdb4a26471d87b8164c6a7ebf82e30a3"
+  },
+  "signature": "B5g38jPHZH0TCBq+X1Uz1SUTPdwvU52zwPUUmU4h1MMe3MI6q/3s2GCMSK82zmwiUj8x3h9s011bUdyYXp2AsQ=="
+}

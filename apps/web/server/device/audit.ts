@@ -16,6 +16,8 @@ async function main() {
   check(process.env.QUORATE_ENABLE_TESTNET === '1')
   const p = readProfile()
   const args = process.argv.slice(2)
+  const commitments = args[0] === '--commitments'
+  if (commitments) args.shift()
   const managed = args.length === 1 && args[0] === '--managed'
   check(managed || !args.length || (args.length === 2 && args[0] === '--device-file' && args[1]))
   check(managed ? !p.device && !p.walletOrigin && !p.practiceDigest : p.device === true)
@@ -28,6 +30,8 @@ async function main() {
   try {
     if (args[1]) device = deviceDecisions(args[1], p)
     for (const game of await load(db, p)) {
+      const observed: string[] = []
+      if (commitments) check(['booked', 'unfilled', 'cancelled', 'rejected'].includes(game.engine.state))
       const payments = await db`SELECT hash,payer,recipient,principal,leg FROM q_payments WHERE game=${game.id}`
       const ledger = new Map(payments.map(row => [row.hash, row]))
       const net = new Map<string, bigint>()
@@ -104,6 +108,9 @@ async function main() {
           }
         }
         device?.verify(game.id, attempt, t, ev)
+        if (commitments) observed.push(digest(JSON.stringify([
+          t.hash, t.from, t.to, String(t.amount), leg.kind, String(ev.fee), ev.status, ev.sender, ev.receiver,
+        ])))
       }
       check(!ledger.size && game.engine.legs.every(l => game.attempts.some(a => a.leg === l.id)))
       const postings = await db`SELECT account,sum(amount) AS total FROM q_postings WHERE game=${game.id} GROUP BY account`
@@ -111,7 +118,12 @@ async function main() {
       if (game.engine.state === 'cancelled' || game.engine.state === 'unfilled') {
         check([...net.values()].every(value => value === 0n))
       }
+      if (commitments) {
+        const [current] = await load(db, p, game.id)
+        check(current?.version === game.version)
+      }
       games.push({ run: digest(game.id).slice(0, 12), state: game.engine.state, practice: game.inventory?.practice,
+        ...(commitments && { commitment: digest(JSON.stringify(observed.sort())) }),
         attempts: game.attempts.length, ...(managed && { automatic }), collected: display(received), repaid: display(returned), released: display(unused), refused, inactive })
     }
     check(games.length)
@@ -123,6 +135,7 @@ async function main() {
       }
       process.stdout.write(`${JSON.stringify({
         chain: 'Fiber testnet', version: '0.11.0-rc2', managed: true, checked: hashes.size, games,
+        ...(commitments && { auditedAt: new Date().toISOString() }),
       }, null, 2)}\n`)
       return
     }
@@ -133,6 +146,7 @@ async function main() {
       chain: 'Fiber testnet', version: '0.11.0-rc2', wallet: digest(p.nodes.P10.key).slice(0, 12),
       funding: digest(outpoint).slice(0, 12), available: display(sender.local), checked: hashes.size, games,
       ...(device && { pairedBrowser: device.summary(channelId) }),
+      ...(commitments && { auditedAt: new Date().toISOString() }),
     }
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`)
   } finally {

@@ -17,14 +17,14 @@ Quorate combines private price limits, a venue booking and money back for earlie
 
 ## Try the web demo
 
-Use Node.js 24 and pnpm 10.33.0 from the repository root.
+Open [usequorate.xyz](https://usequorate.xyz/), go straight to the [Riverside invitation](https://usequorate.xyz/demo) or try the [separate paid game](https://usequorate.xyz/demo/returns). Both games simulate the booking and payments in test CKB. Refreshing keeps your place in the current tab. **Start over** resets the selected example. **Create a game** stores a simulated game on the hosted server so other browsers can join it. Live Fiber payments are switched off on the hosted site.
+
+To run it locally, use Node.js 24 and pnpm 10.33.0 from the repository root, then open [localhost:5240](http://localhost:5240/).
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
-
-Open [Quorate](http://localhost:5240/), go straight to the [Riverside invitation](http://localhost:5240/demo) or try the [separate paid game](http://localhost:5240/demo/returns). Both games simulate the booking and payments on your device. Refreshing keeps your place in the current tab. **Start over** resets the selected example.
 
 ## Organise a shared game
 

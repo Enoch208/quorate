@@ -11,7 +11,8 @@ import Link from 'next/link'
 import { PitchPhoto } from '../fixture'
 import { formatKickoff } from '../../lib/fixture-time'
 import { amount, type GameView, type PlayerView } from '../../lib/games'
-import { Arrow, kickoff } from '../brand'
+import { useExampleFixture } from '../example-fixture'
+import { Arrow } from '../brand'
 import { Icon } from '../icon'
 import { due, fixtureLink, nextAction, status } from './data'
 import { Schedule } from './schedule'
@@ -25,6 +26,7 @@ function action(game?: GameView) {
 }
 
 function Featured({ game }: { game?: GameView }) {
+  const fixture = useExampleFixture()
   const count = game?.count ?? sample.interested
   const capacity = game?.rates[0].size ?? sample.capacity
   return (
@@ -34,7 +36,7 @@ function Featured({ game }: { game?: GameView }) {
       <h2>{game?.venue ?? 'Riverside five-a-side'}</h2>
       <p>
         <Icon icon={Calendar03Icon} />
-        <span>{game ? formatKickoff(game.startsAt) : kickoff}</span>
+        <span>{game ? formatKickoff(game.startsAt) : fixture?.kickoff}</span>
       </p>
       <p><Icon icon={UserGroupIcon} />{count} of {capacity} {game?.state === 'booked' ? 'booked' : 'interested'}</p>
       <a className="pill" href={game ? fixtureLink(game) : '/demo'}>{action(game)} <Arrow /></a>

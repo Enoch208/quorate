@@ -10,7 +10,7 @@ const destinations = [
   ['My games', '/dashboard/games', 'bookings upcoming history'],
   ['Receipts', '/dashboard/receipts', 'held paid download'],
   ['Refunds', '/dashboard/refunds', 'owed received money back'],
-  ['Riverside five-a-side', '#game', 'London football Thursday time price pitch players'],
+  ['Riverside five-a-side', '#game', 'London football time price pitch players'],
   ['Set your limit', '/demo', `join cap max pay ${price} private simulation`],
   ['How it works', '#how', 'group equal split bookings invitation limit receipt deadline'],
   ['What if more players join after booking?', '#return', 'money back return refund paid game receipt'],

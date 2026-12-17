@@ -6,7 +6,6 @@ import { game } from '@quorate/domain'
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 import pitch from '../art/riverside.png'
-import { kickoff } from './brand'
 import { Icon } from './icon'
 
 export function PitchPhoto() {
@@ -19,14 +18,14 @@ type FixtureProps = {
   capacity?: number
   state: 'booked' | 'interested' | 'held' | 'paid'
   venue?: string
-  when?: string
+  when: string
   total: string
   deadline?: string
   status?: string
   children?: ReactNode
 }
 
-export function Fixture({ mode = 'Demo', count, capacity = game.capacity, state, venue = 'Riverside five-a-side', when = kickoff, total, deadline, status, children }: FixtureProps) {
+export function Fixture({ mode = 'Demo', count, capacity = game.capacity, state, venue = 'Riverside five-a-side', when, total, deadline, status, children }: FixtureProps) {
   return (
     <section className="fixture" aria-label="Game details">
       <div className="slot pitch-cover">

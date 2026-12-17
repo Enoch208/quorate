@@ -3,6 +3,7 @@ import { display, football, game, join, waiting } from '@quorate/domain'
 import Image from 'next/image'
 import pitch from '../art/riverside.png'
 import { WatchFilm } from './film'
+import { useExampleFixture } from './example-fixture'
 import { Icon } from './icon'
 import { Ledger } from './receipt'
 
@@ -47,6 +48,7 @@ function SplitPreview({ full }: { full: boolean }) {
 }
 
 export function MatchScenes({ scene }: { scene: string }) {
+  const fixture = useExampleFixture()
   const invite = scene === 'invite'
   return (
     <figure className="pitch" data-scene={scene}>
@@ -60,9 +62,9 @@ export function MatchScenes({ scene }: { scene: string }) {
       <div className="scene-frame" key={scene}>
         {invite ? (
           <div className="invitation">
-            <span>London · Thursday 17 December</span>
+            <span>London · {fixture?.date}</span>
             <strong>Riverside five-a-side</strong>
-            <span>19:00–20:00 GMT · {display(game.total)} test CKB</span>
+            <span>{fixture?.hours} · {display(game.total)} test CKB</span>
           </div>
         ) : (
           <div className="scene-sheet">

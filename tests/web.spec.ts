@@ -73,7 +73,7 @@ for (const [width, height] of [
     await page.getByRole('radio', { name: /8\.00/ }).check()
     await expect(page.getByText(/We hold 8\.00 test CKB and release 0\.80/)).toBeVisible()
     await page.getByRole('button', { name: /Join for up to 8\.00/ }).click()
-    await expect(page.getByRole('heading', { name: /in for Thursday/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Demo booking complete.' })).toBeVisible()
     await expect(page.locator('.ledger')).toContainText('Your share7.20')
     await expect(page.locator('.ledger')).toContainText('Venue received72.00')
     await checkLayout(page)

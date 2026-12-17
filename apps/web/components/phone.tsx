@@ -4,6 +4,7 @@ import Wifi01Icon from '@hugeicons/core-free-icons/Wifi01Icon'
 import { display, game } from '@quorate/domain'
 import Image from 'next/image'
 import phone from '../art/phone.png'
+import { useExampleFixture } from './example-fixture'
 import { Icon } from './icon'
 
 const places = Array.from({ length: game.capacity }, (_, index) => index + 1)
@@ -31,6 +32,7 @@ function Dial({ count, share }: { count: number; share: bigint }) {
 }
 
 export function Phone({ count, share }: { count: number; share: bigint }) {
+  const fixture = useExampleFixture()
   return (
     <figure className="phone" aria-label="Quorate match preview">
       <Image className="hardware" src={phone} alt="" sizes="(max-width: 760px) 100vw, 760px" placeholder="blur" />
@@ -41,7 +43,7 @@ export function Phone({ count, share }: { count: number; share: bigint }) {
         <div className="phone-logo"><span className="crest" />Quorate</div>
         <div className="phone-game">
           Riverside five-a-side
-          <span>Thu 17 Dec · 19:00 GMT</span>
+          <span>{fixture?.preview}</span>
         </div>
         <Dial count={count} share={share} />
         <dl>

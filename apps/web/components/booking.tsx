@@ -1,6 +1,7 @@
 'use client'
 
 import { display, football, game, paidGame, waiting } from '@quorate/domain'
+import { useExampleFixture } from './example-fixture'
 import { Fixture } from './fixture'
 import ArrowLeft02Icon from '@hugeicons/core-free-icons/ArrowLeft02Icon'
 import LockKeyholeIcon from '@hugeicons/core-free-icons/LockKeyholeIcon'
@@ -15,7 +16,7 @@ import { Ledger, Receipt, type Stage } from './receipt'
 const headings: Record<Stage, string> = {
   invite: 'One place left at Riverside.',
   closed: 'The game is off.',
-  booked: 'You’re in for Thursday.',
+  booked: 'Demo booking complete.',
   returns: 'Two players want to join.',
   due: `You’re owed ${display(paidGame.credit)} test CKB.`,
   received: `You received ${display(paidGame.credit)} test CKB.`,
@@ -60,6 +61,7 @@ function Limit({ limit, select }: { limit: bigint; select: (value: bigint) => vo
 }
 
 export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
+  const fixture = useExampleFixture()
   const [stage, setStage] = useState<Stage>(mode)
   const [limit, setLimit] = useState(game.share)
   const isReturn = mode === 'returns'
@@ -104,15 +106,15 @@ export function Booking({ mode }: { mode: 'invite' | 'returns' }) {
     if (stage !== status) focusBooking()
   }
 
-  if (!ready) {
+  if (!ready || !fixture) {
     return <GameShell title={isReturn ? 'Refund demo' : 'Booking demo'} loading><p role="status">Loading your simulation…</p></GameShell>
   }
 
   return (
     <GameShell title={headings[stage]} stage={stage}
       fixture={
-        <Fixture count={count} state={roster} total={display(game.total)}
-          deadline={stage === 'invite' ? '17:00 GMT' : undefined}
+        <Fixture when={fixture.kickoff} count={count} state={roster} total={display(game.total)}
+          deadline={stage === 'invite' ? fixture.deadline : undefined}
           status={isReturn ? 'Separate paid game' : stage === 'invite' ? 'Five-a-side' : stage === 'closed' ? 'No booking' : 'Pitch booked'}
         />
       }

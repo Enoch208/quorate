@@ -120,4 +120,4 @@
 }
 .fiber .fiber-onboarding ol {margin:6px 0 12px;padding-inline-start:24px}
 .fiber .fiber-onboarding li+li {margin-top:10px}
-.fiber .fiber-onboarding p {font-size:14px;text-align:left}
+.fiber .records-empty .fiber-onboarding p {font-size:14px;text-align:left}

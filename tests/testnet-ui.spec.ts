@@ -70,6 +70,14 @@ test('testnet unavailable still offers a separate demo and keeps the dashboard a
   const help = page.getByText('How to use a reviewer invitation')
   await help.press('Enter')
   await expect(page.getByText(/Open your private pairing link/)).toBeVisible()
+  for (const width of [375, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    const link = await page.getByRole('link', { name: 'Check a receipt' }).boundingBox()
+    const refresh = await page.getByRole('button', { name: 'Check again' }).boundingBox()
+    if (!link || !refresh) throw new Error('Missing review actions')
+    expect(Math.max(refresh.x - link.x - link.width, refresh.y - link.y - link.height)).toBeGreaterThanOrEqual(12)
+  }
   await help.press('Enter')
   await expect(page.getByLabel('Access code')).toHaveCount(0)
   await page.goto('/games/new')

@@ -13,6 +13,10 @@ Allow 2 minutes for both simulations. You don’t need a wallet or an account. T
 3. In the [refund demo](https://usequorate.xyz/demo/returns), add two players to a separate paid game. You’re owed 1.80 test CKB. Choose **Simulate all eight refunds** to see the money arrive.
 4. Compare the receipts with the [recorded Fiber testnet runs](https://usequorate.xyz/evidence).
 
+[Check a receipt](https://usequorate.xyz/evidence#check-receipt) to verify Quorate’s signature and reconcile the player balances for three recorded games. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.
+
+For a live practice review, the operator can [prepare a separate wallet invitation](docs/fiber-reviewer.md). The reviewer controls the tenth wallet and approves each payment in their browser.
+
 ## Why Fiber?
 
 [Fiber Network](https://github.com/nervosnetwork/fiber) runs on CKB. Its payment channels let players and venues send money both ways over the same connection each week.

@@ -23,7 +23,7 @@ function bech32m(payload: Buffer) {
   return `ckt1${words.map(n => alphabet[n]).join('')}`
 }
 
-function fundingAddress(script: unknown) {
+export function fundingAddress(script: unknown) {
   if (script == null) return ''
   const data = record(script)
   check(data.code_hash === secp && data.hash_type === 'type' && typeof data.args === 'string'

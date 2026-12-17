@@ -83,9 +83,24 @@ function Unavailable({ view, refresh }: { view: TestnetView; refresh: () => void
       <Icon icon={CloudOffIcon} />
       <h2>Fiber testnet is unavailable</h2>
       <p>{view.reason || 'Live Fiber payments are switched off for this workspace.'}</p>
-      {!view.phone && <p className="fine">Testnet bookings are separate from demo games. The demo never sends payments.</p>}
+      {!view.phone && !view.weeklyPhone && (
+        <>
+          <p className="fine">Live reviews need a private invitation. The public demo never sends payments.</p>
+          <details className="fiber-onboarding">
+            <summary>How to use a reviewer invitation</summary>
+            <ol>
+              <li>Open your private pairing link on one device in regular Safari or Chrome. Create your wallet and leave the tab open.</li>
+              <li>Wait for the operator’s test grant. Open the channel once and wait for Ready. Test CKB has no cash value.</li>
+              <li>Open the game link in the same browser. Use your player code, set your limit, then approve or decline in the wallet tab.</li>
+              <li>Check your receipt. If money is due, reopen the same wallet and claim it. Check for a confirmed payment before counting it as received.</li>
+            </ol>
+            <p>Keep your browser data until the review ends. Clearing it can remove access to this test wallet.</p>
+          </details>
+        </>
+      )}
       <div className="actions">
         {!view.phone && <a className="pill" href="/demo">Try the booking demo <Arrow /></a>}
+        {!view.phone && !view.weeklyPhone && <a className="plain" href="/evidence#check-receipt">Check a receipt</a>}
         <button type="button" className="plain" onClick={refresh}>Check again</button>
       </div>
     </div>

@@ -106,6 +106,18 @@
   .fiber .workspace-head {margin-bottom:12px}
   .fiber .fiber-meta {font-size:14px;gap:6px;margin:-4px 0 12px}
   .fiber .records-empty {padding-inline:0;min-height:320px}
-  .fiber .records-empty .actions {width:100%;gap:4px}
+  .fiber .records-empty .actions {width:100%;gap:8px 26px}
   .fiber .records-empty .actions .pill {width:100%}
 }
+
+.fiber .fiber-onboarding {
+  width:min(100%, 36rem);text-align:left;margin-top:12px;
+  font-size:16px;line-height:1.55;color:var(--muted)
+}
+.fiber .fiber-onboarding summary {
+  cursor:pointer;color:var(--blue);font-weight:550;
+  padding:10px 0;text-align:center;min-height:44px
+}
+.fiber .fiber-onboarding ol {margin:6px 0 12px;padding-inline-start:24px}
+.fiber .fiber-onboarding li+li {margin-top:10px}
+.fiber .fiber-onboarding p {font-size:14px;text-align:left}

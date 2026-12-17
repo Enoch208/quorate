@@ -10,7 +10,7 @@ import { hasSubstitute, type Profile } from './config.ts'
 import { validPrice } from './price.ts'
 import { replayedCalendar, verifyCalendar } from './calendar-store.ts'
 import { review } from './interactive.ts'
-import { checkJudgeCapacity, judgeAccess, judgeReceipt, judgeStatus } from './judge.ts'
+import { checkJudgeCapacity, judgeAccess, judgeStatus } from './judge.ts'
 import { lookupOffer, makeOffer, reduceOffer } from './offers.ts'
 import { nextPractice } from './practice.ts'
 import { prepareLineup, previewLineup } from './practice-lineup.ts'
@@ -66,7 +66,7 @@ export async function service(
   if (p.phoneOrigin && actor === 'P10' && !id) throw new Problem('Open your phone invitation.')
   const now = Date.now()
   const judge = p.judge ? await judgeStatus(db, p, now) : undefined
-  if (judge && !judgeAccess(p, view, judge, judgeSession, practiceSession, id, input, now)) return view
+  if (judge) judgeAccess(p, actor, judge, judgeSession, practiceSession, id, input, now)
   let attendance: AdmissionResult | undefined
   if (input?.action === 'offer' || input?.action === 'reduce') {
     if (id || !online || !p.operatorDesk || actor !== 'V') throw new Problem('Open the venue dashboard to offer a slot.')
@@ -137,6 +137,7 @@ export async function service(
     if (!repeated) await revise(db, p.pool, id, actor, input.action, async (g, tx) => {
       if (input.action === 'close') await protectClose(tx, p, g)
       command(p, g, actor, input, online)
+      if (p.judge && (input.action !== 'cancel' || actor === 'V')) delete g.guideFailure
     },
       input.action === 'join' || input.action === 'acceptReplacement' ? input.limit : undefined,
       input.action === 'join' || input.action === 'acceptReplacement' ? input.weeklyVersion : undefined)
@@ -163,7 +164,7 @@ export async function service(
       }
       if (practiceSession) game.practiceLineup = await previewLineup(db, p, g, actor, practiceSession, online, Date.now())
       if (p.judge) {
-        view.game = judgeReceipt(g, actor, game)
+        view.game = game
         continue
       }
       if (!g.engine.exactEight && p.standing?.actor !== actor) decorateCombine(g, actor, game)

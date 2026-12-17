@@ -69,7 +69,6 @@
 .booking-layout+.fiber-games {margin-top:32px}
 .fiber-note {margin:18px 0 0}
 .fiber-note+.fiber-note {margin-top:4px}
-.fiber .judge-note {margin:0 0 20px;line-height:1.5}
 .fiber .fixture-info b {min-width:0;overflow-wrap:anywhere}
 .fiber-share {margin:20px 0 0;border-block:1px solid var(--line);padding:16px 0}
 .fiber-share+.fiber-share {margin:0;border-top:0}

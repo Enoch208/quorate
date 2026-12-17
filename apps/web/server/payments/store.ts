@@ -8,6 +8,7 @@ import postgres from 'postgres'
 import { digest, type Profile } from './config.ts'
 import { migrateInventory, persistInventory } from './inventory.ts'
 import { decode, encode, latest, type RecordGame, transfer } from './journal.ts'
+import { advanceGuide } from './guide.ts'
 import { protectJudgePublish } from './judge.ts'
 import { assertCurrentOffer, migrateOffers } from './offers.ts'
 import type { FiberPort } from './port.ts'
@@ -140,7 +141,7 @@ export async function tick(db: DB, p: Profile, port: FiberPort, id: string) {
     if (error.code === '40001' || error.code === '40P01') return null
     throw error
   })
-  if (!row?.value) return false
+  if (!row?.value) return row && p.judge ? advanceGuide(db, p, row.g) : false
   const job = row.value
   const result = managed(p, job) ? await sendStanding(db, p, id, port, job) : await dispatch(port, p, job)
   await revise(db, p.pool, id, 'worker', job.op, async (g, tx) => {

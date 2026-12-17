@@ -1,24 +1,23 @@
 import { display, football } from '@quorate/domain'
 import type postgres from 'postgres'
-import type { Command, LiveGame, TestnetView } from '../../lib/testnet.ts'
+import type { Command } from '../../lib/testnet.ts'
 import { createFiber, testnetChain } from '../fiber/index.ts'
 import { lockPool } from '../maintenance/schema.ts'
 import { Problem } from './booking.ts'
 import { identify, players, type Profile } from './config.ts'
-import { projection } from './engine.ts'
 import { eligible } from './engine-model.ts'
 import { decode, type RecordGame } from './journal.ts'
 import { finished } from './practice.ts'
 import type { DB } from './store.ts'
 
-const denied = () => new Problem('Use your own judge session and its practice game.')
-const actions = ['publish', 'grant', 'practiceLineup', 'join', 'leave', 'close', 'cancel', 'confirm', 'reject', 'claim']
+const denied = () => new Problem('Refresh to check your own game before continuing.')
+const actions = ['publish', 'grant', 'practiceLineup', 'join', 'close', 'cancel', 'confirm', 'claim']
 
-function running(g: RecordGame, now: number) {
-  const end = g.engine.state === 'open' ? Date.parse(g.slot.deadline) :
-    ['settling', 'funded'].includes(g.engine.state) ? Date.parse(g.inventory?.expiresAt ?? g.slot.startsAt) : now
-  const minutes = Math.max(1, Math.ceil((end - now) / 60000))
-  return `A game is running. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
+export function running(g: RecordGame, now: number) {
+  if (g.engine.state !== 'open' || g.engine.players.length === 10)
+    return 'A game is running. You can start here as soon as all the holds and refunds clear.'
+  const minutes = Math.max(1, Math.ceil((Date.parse(g.slot.deadline) - now) / 60000))
+  return `A game is running. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}, or watch here for the next opening.`
 }
 
 export async function judgeStatus(db: DB | postgres.TransactionSql, p: Profile, now: number) {
@@ -26,7 +25,7 @@ export async function judgeStatus(db: DB | postgres.TransactionSql, p: Profile, 
   const rows = await db`SELECT g.data, (j.recorded AT TIME ZONE 'UTC')::date=(now() AT TIME ZONE 'UTC')::date AS today
     FROM q_games g LEFT JOIN q_journal j ON j.game=g.id AND j.revision=0
     WHERE g.pool=${p.pool} ORDER BY g.changed DESC`
-  if (rows.some(row => row.today === null)) throw new Problem('The judge game history needs an operator check.')
+  if (rows.some(row => row.today === null)) throw new Problem('The payment history needs checking. New games are paused.')
   const games = rows.map(row => decode(row.data))
   const active = games.find(game => !finished(game, now))
   const limit = rows.filter(row => row.today).length >= p.judge.dailyGames
@@ -53,44 +52,26 @@ export async function checkJudgeCapacity(p: Profile) {
   }
 }
 
-function mayJoin(g: RecordGame, actor: string) {
-  return actor === 'P10' && g.engine.state === 'open' && eligible(g.engine).length === 9
+export function mayJoin(g: RecordGame) {
+  return g.engine.state === 'open' && !g.engine.players.some(player => player.id === 'P10') &&
+    eligible(g.engine).length === 9 && !g.guideFailure
 }
 
 export function judgeAccess(
-  p: Profile, view: TestnetView, status: Awaited<ReturnType<typeof judgeStatus>>, session: string,
+  p: Profile, actor: string, status: Awaited<ReturnType<typeof judgeStatus>>, session: string,
   token: string, id: string | null, input: Command | undefined, now: number,
 ) {
-  const actor = view.actor
-  if (!actor || !session || !token.endsWith('.practice') || identify(p, token, true) !== actor) throw denied()
-  view.judge = true
-  const { games, active, limit } = status
+  if (!/^[a-f0-9]{64}$/.test(session) || identify(p, token, true) !== actor) throw denied()
   if (input && !actions.includes(input.action)) throw denied()
-  const target = input && 'id' in input ? input.id : input && 'game' in input ? input.game : id
-  const own = target && games.find(g => g.id === target && g.judgeSession === session)
-  if (!own && active && active.judgeSession !== session) {
-    view.reason = running(active, now)
-    if (input) throw new Problem(view.reason)
-    const { count, pendingCount } = projection(active.engine, '')
-    view.running = { state: active.engine.state, count, pendingCount }
-    return false
+  const { games, active, limit } = status
+  if (!id) {
+    if (actor !== 'P01' || (input && input.action !== 'publish')) throw denied()
+    if (active) throw new Problem(running(active, now))
+    if (limit) throw new Problem(limit)
+    return
   }
-  if (target || (input && input.action !== 'publish')) {
-    if (!own || (id && target !== id)) throw denied()
-    if (input?.action === 'join' && !mayJoin(own, actor)) throw new Problem('Wait for nine verified players before joining as P10.')
-    if (input?.action === 'leave' && actor !== 'P10') throw denied()
-  } else if (!active && actor === 'P01' && limit) {
-    if (input) throw new Problem(limit)
-    view.reason = limit
-  }
-  return true
-}
-
-export function judgeReceipt(g: RecordGame, actor: string, game: LiveGame) {
-  game.canJoin &&= mayJoin(g, actor)
-  game.canLeave &&= actor === 'P10'
-  delete game.replacement
-  game.totals.released = display(g.engine.legs.reduce((total, leg) =>
-    leg.kind === 'hold' && leg.status === 'released' && leg.verified ? total + leg.amount : total, 0n))
-  return game
+  const own = games.find(g => g.id === id && g.judgeSession === session)
+  if (!own || (input && ('id' in input ? input.id : 'game' in input ? input.game : null) !== id)) throw denied()
+  if (input?.action === 'join' && (actor !== 'P10' || !mayJoin(own)))
+    throw new Problem('Wait for all nine teammates to have their limits held before joining.')
 }

@@ -1,0 +1,80 @@
+.live {
+  --column-gap:clamp(18px,2vw,32px);
+  --content:min(100% - 2 * var(--space),1150px);
+  isolation:isolate;position:relative;min-height:100svh;background:white;color:var(--ink);
+  padding-bottom:max(32px,env(safe-area-inset-bottom))
+}
+.live-header,.live-game,.live-watch {width:var(--content);margin-inline:auto}
+.live-header {display:flex;align-items:center;justify-content:space-between;min-height:clamp(68px,9vh,92px)}
+.live-header .switch-game {border:1px solid var(--line);background:none;color:inherit;font-size:15px}
+.live-label {
+  position:sticky;top:0;z-index:3;padding:10px var(--space);background:var(--paper);
+  color:var(--muted);font-size:15px;text-align:center;text-wrap:balance
+}
+.live-intro {background:var(--night);color:white;padding-bottom:0}
+.live-intro .live-header {width:min(92.6%,1560px);--size:var(--unit)}
+.live-intro .brand {font-size:min(34px,24 * var(--size))}
+.live-intro .switch-game {border-color:transparent;background:#ffffff12}
+.live-header .switch-game:hover {border-color:currentColor}
+.live-intro .live-label {background:var(--night);color:#e3e5ee}
+.live-welcome {
+  padding:clamp(44px,18svh - 94px,204px) var(--space) 48px;text-align:center;
+  display:flex;flex-direction:column;align-items:center
+}
+.live-welcome h1 {
+  font-size:clamp(46px,min(14vw,13svh),140px);max-width:7.4em;
+  font-weight:470;line-height:.99;letter-spacing:-.012em;text-wrap:balance
+}
+.live-welcome>p {
+  margin-top:clamp(18px,3svh,30px);font-size:clamp(18px,2.4svh,25px);
+  line-height:1.36;max-width:27em;text-wrap:balance;text-shadow:0 2px 10px #0c142f99
+}
+.live-launch {
+  margin-top:clamp(48px,9svh,98px);display:grid;justify-items:center;gap:16px;max-width:32em;
+  color:#fff;text-shadow:0 1px 8px #0b0f1c
+}
+.live-launch .pill {white-space:normal;padding:10px 1.3em}
+.live-launch .plain {color:white;text-decoration:underline}
+.live-problem {color:#903819}
+.live-launch .live-problem {background:var(--night);color:white;border-radius:20px;padding:10px 16px}
+.live-game {margin-top:clamp(24px,5svh,54px)}
+.live-game h1 {font-size:clamp(28px,3vw,44px);font-weight:520;letter-spacing:-.025em}
+.live-game h2,.live-watch h2 {font-size:21px;font-weight:550;line-height:1.18;letter-spacing:-.024em}
+.live-watch p {margin-top:8px}
+.live-game h1+p,.live-story p+p {margin-top:10px}
+.live-story+h2 {margin-top:24px}
+.live-game .booking-layout {margin-top:24px;align-items:start}
+.live-game .fixture {align-self:stretch;max-height:530px}
+.live-game .slot {min-height:clamp(185px,54cqw,290px)}
+.live-game .booking-content {display:block}
+.live-game .ledger {margin:10px 0 22px}
+.live-game .ledger>div {padding-block:6px}
+.live-game .ledger>div:last-child dd {font-size:23px}
+.live-game .options label {outline:1px solid #777f91}
+.live-game .options label:has(:checked) {outline-color:var(--blue)}
+.live-game .options label:has(:focus-visible) {outline:3px solid var(--ink);outline-offset:1px}
+.live-proof ol {list-style:none;padding:0;margin:0}
+.live-proof li {padding:12px 0;display:grid;gap:5px;font-size:14px;border-top:1px solid var(--line)}
+.live-proof code {overflow-wrap:anywhere;font-size:13px;color:var(--muted);min-width:0}
+.live-proof li strong {font-weight:550}
+.live-watch {background:var(--paper);padding:20px;border-radius:20px;margin-top:24px}
+.live :is(a,button,summary):focus-visible {outline:3px solid currentColor;outline-offset:4px}
+.live .pill:focus-visible {outline-color:var(--blue)}
+.live-intro .pill:focus-visible {outline-color:white}
+@container booking (width < 745px) {
+  .live-game .booking-layout {margin-top:16px}
+  .live-game .slot {min-height:118px}
+}
+@media (max-width:600px) {
+  .live {--space:18px}
+  .live-game {margin-top:18px}
+  .live-header {min-height:60px}
+  .live-header .switch-game {font-size:14px;padding:0 14px}
+  .live-label {padding-block:8px;font-size:13px}
+  .live-welcome {padding-top:clamp(50px,20svh - 82px,160px)}
+  .live-welcome h1 {font-size:clamp(42px,15vw,76px)}
+  .live-launch .pill {font-size:17px;padding-inline:18px}
+  .live-game .live-story p {line-height:1.42}
+  .live-game .ledger>div {font-size:14px}
+  .live-game h2,.live-watch h2 {font-size:19px}
+}

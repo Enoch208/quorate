@@ -43,9 +43,10 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.mode & 0o077) {
     throw new Error('Choose a locally owned private configuration file with mode 600.')
   }
-  const { nodes, codes, key, chain, slot, database, inventory, walletOrigin, phoneOrigin, practiceDigest, operatorDesk,
+  const { nodes, codes, key, chain, slot, database, inventory, walletOrigin, phoneOrigin, practiceDigest: rawDigest, operatorDesk,
     device, standing: rawStanding, exactEight, judge: rawJudge } = JSON.parse(readFileSync(path, 'utf8'))
   const judge = judgeConfig(rawJudge)
+  const practiceDigest = judge && rawDigest === undefined && typeof key === 'string' ? digest(`practice/${key}`) : rawDigest
   if (
     chain !== testnetChain ||
     typeof key !== 'string' ||
@@ -155,13 +156,20 @@ function signature(p: Profile, actor: string, expires: string, desk = false) {
   return createHmac('sha256', p.key).update(terms.join('/')).digest('hex')
 }
 
+export function guideToken(p: Profile, actor: string) {
+  if (!p.judge || !p.practiceDigest || !p.inventory?.practice || !identities.includes(actor))
+    throw new Error('A prepared practice wallet is required.')
+  const expires = String(Date.now() + 300_000)
+  return [actor, expires, signature(p, actor, expires, true), 'practice'].join('.')
+}
+
 export function login(p: Profile, code: string, local = false) {
+  if (p.judge) return null
   const input = Buffer.from(digest(code))
   const expires = String(Date.now() + 12 * 3600_000)
   if (local && p.inventory?.practice && p.practiceDigest && timingSafeEqual(input, Buffer.from(p.practiceDigest))) {
     return ['P01', expires, signature(p, 'P01', expires, true), 'practice'].join('.')
   }
-  if (p.judge) return null
   const actor = accounts(p).find(id => timingSafeEqual(input, Buffer.from(p.codes[id])))
   if (!actor || (p.phoneOrigin && actor === 'P10')) return null
   return [actor, expires, signature(p, actor, expires)].join('.')
@@ -178,7 +186,7 @@ export function identify(p: Profile, session = '', local = false) {
 }
 
 export function switchRole(p: Profile, session: string, role: string, local: boolean) {
-  if (p.phoneOrigin && role === 'P10') return null
+  if (p.judge || (p.phoneOrigin && role === 'P10')) return null
   if (!accounts(p).includes(role) || !session.endsWith('.practice') || !identify(p, session, local)) return null
   const expires = session.split('.')[1]
   return [role, expires, signature(p, role, expires, true), 'practice'].join('.')

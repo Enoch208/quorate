@@ -33,7 +33,6 @@ const context = {
 
 type Props = {
   actor: string
-  judge?: true
   game: LiveGame
   checking: boolean
   wallet?: ApprovalWallet
@@ -45,22 +44,7 @@ type Props = {
   submit: Submit
 }
 
-function judgeStep(game: LiveGame, actor: string) {
-  if (game.state === 'funded') return actor === 'V' ? 'Review the collection below and confirm the practice reservation.' :
-    'Switch to V to review the collection and confirm the practice reservation.'
-  if (game.state !== 'open') return
-  if (game.inventory?.status === 'pending') return actor === 'V' ? 'Reserve this practice slot using the reference below. No real pitch will be booked.' :
-    'Switch to V to reserve the slot on the practice calendar.'
-  if (game.pendingCount) return 'Wait for Fiber to verify the pending holds before closing joining.'
-  if (game.count === 10) return actor === 'P01' ? 'All ten limits are held. Close joining to collect the agreed shares.' :
-    'All ten limits are held. Switch to P01 to close joining.'
-  if (game.count === 9 && !game.price) return actor === 'P10' ? 'Nine players cannot cover an equal split. Choose your limit to give all ten a place.' :
-    'Switch to P10 to choose your limit. Closing now without the tenth player releases all holds.'
-  if (game.practiceLineup) return 'Review the nine prepared players and approve their limits together.'
-  if (game.count === 0 && actor !== 'P01') return 'Switch to P01 to review the nine prepared players.'
-}
-
-export function TestnetGame({ game, actor, judge, checking, wallet, phoneOrigin, practiceDesk, ...controls }: Props) {
+export function TestnetGame({ game, actor, checking, wallet, phoneOrigin, practiceDesk, ...controls }: Props) {
   const phone = wallet?.kind === 'phone'
   const venue = actor === 'V'
   const open = game.state === 'open'
@@ -70,7 +54,7 @@ export function TestnetGame({ game, actor, judge, checking, wallet, phoneOrigin,
   const forming = game.combine?.phase === 'forming' || game.combine?.phase === 'voting'
   const review = game.inventory?.review?.status === 'checking'
   const elapsed = useElapsed(!review && (waiting || game.inventory?.status === 'leased') ? game.inventory?.expiresAt : undefined)
-  const decisions = <Decisions game={game} judge={judge} wallet={wallet} {...controls} blocked={controls.blocked || elapsed} />
+  const decisions = <Decisions game={game} wallet={wallet} {...controls} blocked={controls.blocked || elapsed} />
   const request = wallet && !elapsed && !controls.stale && game.walletRequest
   const title = review ? venue ? 'Verify the reservation' : 'Waiting for the venue'
     : elapsed ? 'Calendar hold expired' : forming ? 'Two groups, one game'
@@ -104,13 +88,13 @@ export function TestnetGame({ game, actor, judge, checking, wallet, phoneOrigin,
         </Fixture>
         <section className="booking-content">
           <h2 aria-live="polite">{title}</h2>
-          <p>{judge && !elapsed ? judgeStep(game, actor) ?? explanation : explanation}</p>
+          <p>{explanation}</p>
           {game.warning && <p role="alert" className="fiber-warning">{game.warning}</p>}
           {phone && <p className="fine fiber-phone-note">{wallet.device ? deviceNotice : phoneNotice}
             {wallet.device && wallet.origin && <>{' '}<a className="text-link" href={wallet.origin} target="_blank" rel="noopener noreferrer">Use my browser wallet</a></>}
           </p>}
           {phoneOrigin && (actor === 'P01' || venue) && <Share key={phoneOrigin} id={game.id} phoneOrigin={phoneOrigin} />}
-          {share && !phone && !judge && <Share id={game.id} mac={!!phoneOrigin} />}
+          {share && !phone && <Share id={game.id} mac={!!phoneOrigin} />}
           {practiceDesk && !phone && actor === 'P01' && <PracticeLineup game={game} {...controls} />}
           <CombinePanel game={game} {...controls} />
           {review && venue && <CalendarCheck game={game} disabled={controls.busy || controls.stale} submit={controls.submit} />}
@@ -120,11 +104,11 @@ export function TestnetGame({ game, actor, judge, checking, wallet, phoneOrigin,
           <Statement venue={venue} game={game}>{game.canClaim && decisions}</Statement>
         </section>
       </div>
-      {!judge && <p className="fine fiber-note">
+      <p className="fine fiber-note">
         {!phone && (wallet ? 'You approve each outgoing payment in your local wallet. ' : 'Quorate operates this test wallet. ')}
         Test CKB has no cash value. {game.inventory?.practice ? 'This game uses a practice calendar.' :
           game.inventory ? 'The venue operator manages the calendar manually. No commercial payment is made.' : 'This reservation is for an internal test.'}
-      </p>}
+      </p>
       {!phone && <p className="fine fiber-note">{practiceDesk
         ? 'Switch roles to test this booking. Changing roles never approves a payment.'
         : 'To change roles, disconnect and enter the other profile’s code on this invitation.'}</p>}

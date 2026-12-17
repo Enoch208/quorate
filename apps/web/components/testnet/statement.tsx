@@ -35,7 +35,6 @@ function team({ totals, inventory }: LiveGame) {
     ['Returned to players', received],
     ['Still owed to players', owed],
   ]
-  if (totals.released !== undefined) rows.splice(1, 0, ['Released without charge', amount(totals.released)])
   if (inventory?.review?.status === 'checking') return rows
   if (paid >= received + owed) rows.push([owed ? 'Venue after returns' : 'Venue proceeds', paid - received - owed])
   return rows

@@ -5,9 +5,9 @@ import { Icon } from './icon'
 export const price = display(game.share)
 export const testCurrency = 'Test CKB is the currency on the Fiber and CKB test networks. It has no cash value. Try this simulation without a wallet.'
 
-export function Logo() {
+export function Logo({ href = '/' }: { href?: string }) {
   return (
-    <a href="/" aria-label="Quorate home" className="brand">
+    <a href={href} aria-label="Quorate home" className="brand">
       <span className="crest" aria-hidden="true" />
       Quorate
     </a>

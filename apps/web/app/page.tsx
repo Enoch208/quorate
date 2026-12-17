@@ -44,6 +44,7 @@ function Footer() {
           <a href="/dashboard/games">My games</a>
           <a href="#game">Riverside five-a-side</a>
           <a href="/demo">Choose your limit</a>
+          <a href="https://live.usequorate.xyz">Play a real testnet game</a>
           <a href="/demo/returns">See how refunds work</a>
         </div>
         <div>

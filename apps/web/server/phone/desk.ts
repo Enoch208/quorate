@@ -7,6 +7,7 @@ import { type Profile, readProfile } from '../payments/config.ts'
 import { connect } from '../payments/store.ts'
 import { ownerOnly } from '../signer/config.ts'
 import { isPublicOrigin } from '../signer/request.ts'
+import { visitorAccess } from './visitor.ts'
 import { deskAccess } from './desk-access.ts'
 import { body, invitationPage, limitRequests } from './proxy.ts'
 
@@ -60,7 +61,7 @@ export async function startDesk(path: string) {
   const judge = !!p.judge
   const tls = { cert: readFileSync(certificate), key: readFileSync(key) }
   const db = connect(p.database)
-  const access = deskAccess(db, p, origin)
+  const access = judge ? visitorAccess(db, p, origin) : deskAccess(db, p, origin)
   const limit = limitRequests()
   const server = createServer({ ...tls, requestTimeout: 15_000, headersTimeout: 10_000 }, async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -71,15 +72,15 @@ export async function startDesk(path: string) {
     res.setHeader('Content-Type', 'application/json')
     try {
       const source = req.socket.remoteAddress
-      if (judge && (req.headersDistinct.host?.length !== 1 ||
+      if (judge && (req.headersDistinct.host?.length !== 1 || req.headers.via !== undefined ||
         (req.headers.origin !== undefined && req.headers.origin !== origin))) return res.writeHead(403).end()
       if (!deskSource(source, judge) || req.headers.host !== url.host || Object.keys(req.headers).some(k =>
         k === 'forwarded' || k.startsWith('x-forwarded-'))) return res.writeHead(403).end()
       limit(`all/${source}`, 500)
-      if (req.method === 'GET' && req.url === '/') return res.writeHead(303, { Location: '/dashboard/testnet' }).end()
+      if (req.method === 'GET' && req.url === '/') return res.writeHead(303, { Location: judge ? '/live' : '/dashboard/testnet' }).end()
       const api = /^\/api\/testnet(?:\?id=([a-f0-9]{48}))?$/.exec(req.url ?? '')
       if (!api || (req.method !== 'GET' && req.method !== 'POST')) {
-        await invitationPage(req, res, webPort, true)
+        await invitationPage(req, res, webPort, true, judge)
         return
       }
       if (req.headers['sec-fetch-site'] !== 'same-origin' || (req.headers.origin && req.headers.origin !== origin))
@@ -88,7 +89,8 @@ export async function startDesk(path: string) {
       if (req.method === 'POST') {
         limit(`post/${source}`, 60)
         input = JSON.parse(await body(req, origin, 2048))
-        if (input && typeof input === 'object' && 'action' in input && input.action === 'login') limit(`login/${source}`, 12)
+        if (input && typeof input === 'object' && 'action' in input &&
+          (input.action === 'login' || (judge && input.action === 'start'))) limit(`login/${source}`, 12)
       }
       const actor = req.headers['x-quorate-actor']
       const { view, setCookie } = await access(api[1] ?? null, req.headers.cookie, input, typeof actor === 'string' ? actor : undefined)
@@ -98,7 +100,7 @@ export async function startDesk(path: string) {
       if (res.headersSent) return res.destroy()
       const client = error instanceof Problem || error instanceof SyntaxError
       res.writeHead(client ? 409 : 503).end(JSON.stringify({
-        error: error instanceof Problem ? error.message : judge ? 'Refresh the judge desk and check the latest booking.' :
+        error: error instanceof Problem ? error.message : judge ? 'We couldn’t verify the game. Refresh to check the latest payments.' :
           'Refresh the private desk and check the latest booking.',
       }))
     }

@@ -120,14 +120,12 @@ export type LiveGame = Slot & {
   released: string
   owed: string
   received: string
-  totals: { paid: string; received: string; owed: string; released?: string }
+  totals: { paid: string; received: string; owed: string }
   proofs: Proof[]
   warning: string | null
 }
 
 export type TestnetView = {
-  judge?: true
-  running?: Pick<LiveGame, 'state' | 'count' | 'pendingCount'>
   reduceAt?: string
   canReduce?: boolean
   report?: VenueReport

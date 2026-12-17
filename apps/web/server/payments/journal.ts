@@ -25,6 +25,7 @@ export type Attempt = {
 }
 export type RecordGame = {
   judgeSession?: string
+  guideFailure?: { message: string; retryAt: number }
   standing?: Enrollment
   priceSeal?: string
   inventory?: Inventory

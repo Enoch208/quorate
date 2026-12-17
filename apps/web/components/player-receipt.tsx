@@ -92,11 +92,12 @@ export function PlayerReceipt({ game, busy, act }: PlayerControls) {
             {busy ? 'Updating…' : `Simulate receiving ${me.owed} test CKB`}
           </button>
         )}
-        <a className={due ? 'plain' : 'pill'} download="quorate-receipt.csv" href={receiptFile(game, personal, team)}>
+        <a className={due ? 'plain' : 'pill'} aria-describedby="csv-privacy" download="quorate-receipt.csv" href={receiptFile(game, personal, team)}>
           <Icon icon={Download02Icon} />Download receipt
         </a>
         {me.status === 'booked' && <CalendarLink venue={game.venue} startsAt={game.startsAt} />}
       </div>
+      <p className="fine" id="csv-privacy">The CSV includes your private limit.</p>
       {team.length > 0 && (
         <Disclosure title="Team totals">
           <Ledger rows={team} />

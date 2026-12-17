@@ -1,6 +1,7 @@
 import ReceiptTextIcon from '@hugeicons/core-free-icons/ReceiptTextIcon'
 import LockKeyholeIcon from '@hugeicons/core-free-icons/LockKeyholeIcon'
 import { Icon } from './icon'
+import { display } from '@quorate/domain'
 import { useState } from 'react'
 import { amount, type GameView, interest, type PlayerView } from '../lib/games'
 import { Arrow } from './brand'
@@ -15,7 +16,7 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
   const selected = rates.find((rate) => rate.share === limit) ?? rates[0]
   const possible = rates.find((rate) => rate.size === players)
   const needed = Math.max(0, selected.size - players)
-  const excluded = !me && possible && amount(possible.share) > amount(limit)
+  const excluded = !me && needed > 0 && game.match && amount(game.match.share) > amount(limit)
 
   return (
     <>
@@ -23,7 +24,7 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
         {possible
           ? <>Splitting the fee between {players} would cost <b>{possible.share}&nbsp;test&nbsp;CKB each</b>.</>
           : <>A full team pays <b>{rates[0].share}&nbsp;test&nbsp;CKB each</b>. Smaller groups pay more.</>}
-        {' '}We book the largest group that can all pay the same share.
+        {' '}You only pay if you get a place when joining closes.
       </p>
       <fieldset disabled={busy}>
         <legend><Icon icon={LockKeyholeIcon} /> What’s the most you’ll pay?</legend>
@@ -38,11 +39,15 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
         </div>
       </fieldset>
       <p className="fine" aria-live="polite">
-        We’ll hold your private limit of {limit}&nbsp;test&nbsp;CKB. {excluded && game.match
-          ? `${game.match.size} can book without you. You need ${selected.size} players to qualify.`
-          : needed > 0 ? `You need at least ${needed} more ${needed === 1 ? 'player' : 'players'}.`
-            : 'We release any unused hold without charge.'} The captain can close early.
+        <b>Held on joining · {limit}&nbsp;test&nbsp;CKB. Paid now · {display(0n)}.</b>{' '}
+        {needed > 0 ? <>
+          {excluded && game.match
+            ? `${game.match.size} can book without you. You need ${selected.size} players to qualify.`
+            : `You need at least ${needed} more ${needed === 1 ? 'player' : 'players'}.`}
+          {' '}If joining closes now, you get no place and your hold is released.
+        </> : 'We release any unused hold without charge.'} The captain can close early.
       </p>
+      <p className="fine">Teammates don’t see your limit. Return in this browser.</p>
       <Disclosure title="When can I change my mind?">
         <p>
           Return in this browser to change your limit or leave before the captain closes the game or the deadline passes.
@@ -157,7 +162,7 @@ export function PlayerInvite({ game, busy, act }: PlayerControls) {
           Join before kick-off for <b>{next.share}&nbsp;test&nbsp;CKB</b>. The pitch is booked, so you’ll pay as soon as you join.
         </p>
         <p className="fine">
-          You can’t withdraw after joining a booked game.
+          Teammates don’t see your limit. Return in this browser. You can’t withdraw after joining a booked game.
           {next.size < rates[0].size && ' If more players join, the venue owes you the difference.'}
         </p>
         <div className="actions">

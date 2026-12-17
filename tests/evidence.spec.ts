@@ -172,7 +172,11 @@ test('the judge route links to five checks and explains the holds at ten players
   await route.getByRole('link', { name: /Busy.*recording B/ }).press('Enter')
   await expect(page.locator('#check-receipt')).toBeInViewport()
   await expect(page.locator('input[value="B"]')).toBeChecked()
-  await page.getByRole('radio', { name: 'A0 Unfilled' }).check()
+  await expect(async () => {
+    await page.getByRole('radio', { name: 'B Late pair' }).check()
+    await page.getByRole('radio', { name: 'A0 Unfilled' }).check()
+    await expect(page).toHaveURL(/recording=A0/, { timeout: 1000 })
+  }).toPass()
   await page.reload()
   await expect(page.getByRole('radio', { name: 'A0 Unfilled' })).toBeChecked()
   await route.getByRole('link', { name: /Busy.*recording B/ }).click()

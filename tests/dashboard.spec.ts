@@ -1,3 +1,4 @@
+import { webOrigin } from './web-origin'
 import { expect, test } from '@playwright/test'
 
 test('dashboard keeps examples separate, navigates the week and opens each section', async ({ page }) => {
@@ -52,7 +53,7 @@ test('dashboard works at phone, tablet and desktop widths with an accessible dra
 })
 
 test('money and refunds show personal amounts apart from team totals and respond to changes', async ({ page, request }) => {
-  const headers = { Origin: 'http://localhost:5240' }
+  const headers = { Origin: webOrigin }
   const response = await page.request.post('/api/games', {
     headers,
     data: {
@@ -128,7 +129,7 @@ test('choosing a day keeps the date controls still when the number of fixtures c
   await page.clock.setFixedTime(new Date('2099-07-20T10:00:00Z'))
   for (const date of ['21', '22', '23']) {
     const response = await page.request.post('/api/games', {
-      headers: { Origin: 'http://localhost:5240' },
+      headers: { Origin: webOrigin },
       data: {
         venue: 'Riverside', seed: 'empty', total: '72.00',
         startsAt: `2099-07-${date}T18:00:00Z`, deadline: `2099-07-${date}T16:00:00Z`,

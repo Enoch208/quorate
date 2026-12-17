@@ -1,3 +1,4 @@
+import { webOrigin } from './web-origin'
 import { expect, type Page, test } from '@playwright/test'
 import type { GameAction, GameView, NewGame } from '../apps/web/lib/games'
 
@@ -11,7 +12,7 @@ const offer: NewGame = {
 
 async function submit(page: Page, data: NewGame | GameAction, id = '') {
   const response = await page.request.post(id ? `/api/games/${id}` : '/api/games', {
-    data, headers: { Origin: 'http://localhost:5240' },
+    data, headers: { Origin: webOrigin },
   })
   expect(response.ok(), await response.text()).toBeTruthy()
   return await response.json() as GameView

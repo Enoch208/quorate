@@ -1,3 +1,4 @@
+import { webOrigin } from './web-origin'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import type { GameAction, GameView, NewGame } from '../apps/web/lib/games'
@@ -11,7 +12,7 @@ const offer: NewGame = {
   venue: 'Riverside',
 }
 const api = '/api/games'
-const headers = { Origin: 'http://localhost:5240' }
+const headers = { Origin: webOrigin }
 
 async function submit(client: APIRequestContext, data: NewGame | GameAction, id = '', extra = {}) {
   const response = await client.post(id ? `${api}/${id}` : api, { data, headers: { ...headers, ...extra } })

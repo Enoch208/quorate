@@ -1,12 +1,13 @@
 import { defineConfig } from '@playwright/test'
+import { webOrigin } from './tests/web-origin'
 
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.ts',
-  use: { baseURL: 'http://localhost:5240', contextOptions: { reducedMotion: 'reduce' } },
-  webServer: {
+  use: { baseURL: webOrigin, contextOptions: { reducedMotion: 'reduce' } },
+  webServer: process.env.PLAYWRIGHT_TEST_BASE_URL ? undefined : {
     command: 'pnpm dev',
-    url: 'http://localhost:5240',
+    url: webOrigin,
     reuseExistingServer: !process.env.CI,
   },
 })

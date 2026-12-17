@@ -156,6 +156,8 @@ test('a modified audit signature cannot verify even when the transaction amounts
   await expect(check.getByRole('status')).toBeEmpty()
   await expect(check.getByText(/Checked totals/)).toHaveCount(0)
   await expect(check.getByRole('link', { name: 'Download signed report' })).toHaveCount(0)
+})
+
 
 test('the judge route links to five checks and explains the holds at ten players', async ({ page }) => {
   await page.goto('/evidence')

@@ -1,25 +1,48 @@
 # Quorate
 
-**Can we play tonight?** Set the most you’ll spend. If everyone can afford the same share, book the pitch together. If more people join later, the original players get the difference back.
+**Can we play tonight at a price everyone can afford?**
+
+The pitch fee is fixed, but your share depends on who turns up. Each player sets a private limit and Quorate finds the largest group that can afford an equal split. Nobody pays until the group can cover the fee, and you get the difference back if more friends join later.
+
+## Try it
+
+Allow 2 minutes for both simulations. You don’t need a wallet or an account. The demos use test CKB, which has no cash value.
+
+1. On the [home page](https://usequorate.xyz/), choose **See the split**. Switch from **9 interested** to **10 with you** to see the price fall.
+2. In the [booking demo](https://usequorate.xyz/demo), choose **See what happens without me**. Nobody pays. Select **Try joining** and join at 7.20 test CKB. Check the receipt.
+3. In the [refund demo](https://usequorate.xyz/demo/returns), add two players to a separate paid game. You’re owed 1.80 test CKB. Choose **Simulate all eight refunds** to see the money arrive.
+4. Compare the receipts with the [recorded Fiber testnet runs](https://usequorate.xyz/evidence).
+
+## Why Fiber?
+
+[Fiber Network](https://github.com/nervosnetwork/fiber) runs on CKB. Its payment channels let players and venues send money both ways over the same connection each week.
+
+Quorate uses conditional payments to hold up to each player’s limit. Once the group can afford the pitch, Quorate settles each player’s share and cancels unused holds without charge. If the group falls short, it cancels every hold.
+
+When more players join a paid game, the venue sends the difference directly to each earlier player over those channels. Players can check the payment in their own wallets. The captain never has to collect or redistribute money.
+
+With a [card pre-authorisation](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method), a venue can also hold funds, capture a smaller amount and release the rest. Releasing a hold cannot return money already collected. The venue can issue a [partial card refund](https://docs.stripe.com/refunds). On Fiber, the return is a new payment in the other direction.
+
+The first Fiber booking needs a funded wallet. Setting one up takes longer than a card checkout.
+
+## What runs where?
+
+The hosted site runs the simulation with live Fiber payments switched off. The team recorded payments separately on Fiber testnet. Those runs used a practice calendar. No real pitch was booked.
 
 | What you can check here | Status |
 |---|---|
 | Football and group class | Interactive local examples using the same price and repayment functions |
 | Captain and player dashboard | Play through a shared booking with separate browser profiles or sample players |
-| Demo venue, holds, receipts and refunds | Simulated in test CKB with zero fees |
-| Fiber testnet | Disabled by default. Five [private practice runs](docs/fiber-device.md#verification-record) covered 133 attempts with a browser-controlled P10 wallet. A physical phone and real pitch still need separate checks. |
+| Demo venue, holds, receipts and refunds | The hosted site simulates bookings and payments in test CKB with zero fees. |
+| Fiber testnet | Disabled by default. Five [private practice runs](docs/fiber-device.md#verification-record) covered 133 attempts with a browser-controlled P10 wallet. See the [testnet evidence](https://usequorate.xyz/evidence). A physical phone and real pitch still need separate checks. |
 | Recovery and receipts | Verified two worker restarts and an offline refund on testnet. Players can report a receipt line and follow the venue’s response in their private inbox. |
 | Weekly plans | [Both six-week outcomes](docs/standing.md#six-week-rehearsal) verified on Fiber testnet with managed test wallets and compressed booking windows. Phone payments require separate approval. |
 | Hosted wallet | [One routed return](docs/hosted-rehearsal.md) reached a native signer after reconnect. The receiver gained 1.80 test CKB. |
 | Test pool maintenance | [27 live fixtures](docs/maintenance.md#testnet-record) including 25 full games, one unfilled game and one late admission. All 260 maintenance credits verified. [Recovery checks](docs/maintenance.md#recovery-checks) covered real deadlines, an independent payer, daily limits and a restored spare. |
 
-Quorate combines private price limits, a venue booking and money back for earlier players when the game grows.
+Refreshing keeps your place in the current tab. **Start over** resets the selected example. **Create a game** stores a simulated game on the hosted server so other browsers can join it.
 
-## Try the web demo
-
-Open [usequorate.xyz](https://usequorate.xyz/), go straight to the [Riverside invitation](https://usequorate.xyz/demo) or try the [separate paid game](https://usequorate.xyz/demo/returns). Both games simulate the booking and payments in test CKB. Refreshing keeps your place in the current tab. **Start over** resets the selected example. **Create a game** stores a simulated game on the hosted server so other browsers can join it. Live Fiber payments are switched off on the hosted site.
-
-See the [testnet evidence](https://usequorate.xyz/evidence) for the private Fiber runs behind the simulations.
+## Run the web demo locally
 
 To run it locally, use Node.js 24 and pnpm 10.33.0 from the repository root, then open [localhost:5240](http://localhost:5240/).
 
@@ -49,16 +72,6 @@ Open the [example page](./examples.html) in any current browser. It runs entirel
 3. **Group class.** Join as the fifth student at 12. Add Mo at 10 and simulate five payments of 2 back. Jo’s final cost is 10 and the tutor keeps 60.
 
 Open **How the split works** to check the arithmetic. **Start over** resets the current example.
-
-## Why use Fiber for this?
-
-[Stripe can hold a card payment](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method) too, and [ProPitch](https://propitch.ng/) already refunds games that don’t fill. Quorate is built for the group that plays every week:
-
-- **Set up once, then every week.** Each player opens a channel once and reuses it for every booking and every payment back.
-- **Unused money is released, not refunded.** If too few people join, or the final price is below your limit, the extra is released before anything is collected. Under our pilot policy Quorate charges no fee for a game that doesn’t happen. ProPitch’s Group Play keeps a small fee.
-- **Money back goes straight to each player.** When a paid game grows, the venue pays each earlier player their difference directly, and each player can check it in their own wallet. The captain never collects or redistributes money.
-
-The first booking needs a funded wallet, which takes longer than a card checkout. After that, every booking and every payment back runs over the same channels.
 
 ## Who controls the money?
 

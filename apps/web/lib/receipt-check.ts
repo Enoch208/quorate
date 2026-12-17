@@ -65,12 +65,12 @@ export function reconcileReceipt(game: RecordedGame, record: unknown) {
   const snapshots = new Map<string, Row>()
   for (const value of r.balances) {
     const b = read(value, 'phase player player_test_ckb venue_test_ckb in_flight_test_ckb')
-    const key = b.player + '/' + b.phase
+    const key = `${b.player}/${b.phase}`
     check(!snapshots.has(key) && b.in_flight_test_ckb === '0.00')
     snapshots.set(key, b)
   }
   const take = (id: string, phase: string) => {
-    const key = id + '/' + phase
+    const key = `${id}/${phase}`
     const row = snapshots.get(key)
     check(row)
     snapshots.delete(key)
@@ -87,7 +87,7 @@ export function reconcileReceipt(game: RecordedGame, record: unknown) {
   let repaid = 0n
   let matched = 0
   for (let i = 1; i <= full.size; i++) {
-    const id = 'P' + String(i).padStart(2, '0')
+    const id = `P${String(i).padStart(2, '0')}`
     const holds = legs.filter(l => l.from === id)
     const credits = refunds.filter(l => l.to === id)
     const original = game === 'B' && i <= eight.size
@@ -143,8 +143,8 @@ export async function verifyRecording(game: RecordedGame, bytes: ArrayBuffer, au
 export async function checkReceipt(game: RecordedGame) {
   check(Object.hasOwn(digests, game))
   const options: RequestInit = { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000) }
-  const root = '/evidence-data/' + game
-  const [record, audit] = await Promise.all([fetch(root + '.json', options), fetch(root + '.audit.json', options)])
+  const root = `/evidence-data/${game}`
+  const [record, audit] = await Promise.all([fetch(`${root}.json`, options), fetch(`${root}.audit.json`, options)])
   check(record.ok && audit.ok)
   return verifyRecording(game, await record.arrayBuffer(), await audit.json())
 }

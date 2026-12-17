@@ -21,7 +21,7 @@ assert(audit.games.length === 3 && audit.checked === 81 && aliases.size === audi
 const seen = new Set<string>()
 const results = []
 for (const game of ['A0', 'A', 'B'] as const) {
-  const bytes = readFileSync('apps/web/public/evidence-data/' + game + '.json')
+  const bytes = readFileSync(`apps/web/public/evidence-data/${game}.json`)
   const data = JSON.parse(bytes.toString())
   const result = reconcileReceipt(game, data)
   const leaves = []
@@ -52,5 +52,5 @@ for (const game of ['A0', 'A', 'B'] as const) {
 }
 assert.equal(seen.size, audit.checked)
 for (const receipt of results) {
-  writeFileSync(join(destination, receipt.report.game + '.audit.json'), JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
+  writeFileSync(join(destination, `${receipt.report.game}.audit.json`), `${JSON.stringify(receipt, null, 2)}\n`, { flag: 'wx' })
 }

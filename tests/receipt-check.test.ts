@@ -5,11 +5,11 @@ import { reconcileReceipt, type RecordedGame, verifyRecording } from '../apps/we
 import { signedReview } from '../apps/web/lib/receipt-signature.ts'
 
 function receipt(game: RecordedGame) {
-  const root = 'apps/web/public/evidence-data/' + game
-  const source = readFileSync(root + '.json')
+  const root = `apps/web/public/evidence-data/${game}`
+  const source = readFileSync(`${root}.json`)
   const record = JSON.parse(source.toString())
   const bytes = new Uint8Array(source).buffer
-  const audit = JSON.parse(readFileSync(root + '.audit.json', 'utf8'))
+  const audit = JSON.parse(readFileSync(`${root}.audit.json`, 'utf8'))
   return { record, audit, bytes }
 }
 

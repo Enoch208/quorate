@@ -1,9 +1,11 @@
 import ArrowUp02Icon from '@hugeicons/core-free-icons/ArrowUp02Icon'
 import { Workspace } from '../../components/dashboard/workspace'
 import { Icon } from '../../components/icon'
+import { ReceiptCheck } from './receipt-check'
 import { groups, type Scenario, session } from './runs'
 import '../dashboard/records.css'
 import './evidence.css'
+import './receipt-check.css'
 
 export const metadata = {
   title: 'Testnet evidence — Quorate',
@@ -42,6 +44,7 @@ export default function EvidencePage() {
           <p>{session.introduction}</p>
           <p>{session.disclosure}</p>
         </div>
+        <ReceiptCheck />
         {groups.map(({ title, scenarios, partial }) => (
           <section key={title} aria-label={title}>
             <h2>{title}</h2>

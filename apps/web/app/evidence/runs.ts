@@ -17,8 +17,8 @@ type Group = {
 export const session = {
   date: '15 December 2026',
   isoDate: '2026-12-15',
-  introduction: 'The demos on this site are simulations. Our team ran private Fiber testnet sessions on FNN v0.11.0-rc2 with prepared wallets. Some runs used a browser-controlled P10 wallet.',
-  disclosure: 'All amounts are in test CKB with no cash value. We show only previously published, shortened run digests. Raw journals, keys, node IDs and access codes stay private.',
+  introduction: 'The demos on this site are simulations. These records come from private Fiber testnet runs. Test CKB has no cash value.',
+  disclosure: 'Our team ran the venue and prepared wallets on FNN v0.11.0-rc2. Some runs used a browser wallet. No real pitch was booked.',
 }
 
 const browserBooking = 'ba9fa721712c'

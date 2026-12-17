@@ -13,7 +13,7 @@ test('the home page distinguishes simulated prices from recorded payments', asyn
   await page.keyboard.press('Escape')
 
   const payments = page.getByRole('region', { name: 'What you pay' })
-  await expect(payments.getByRole('listitem')).toHaveText([/private limit/, /afford an equal share/, /automatically get the difference back/])
+  await expect(payments.getByRole('listitem')).toHaveText([/private limit/, /afford an equal share/, /claim the difference back/])
   await expect(payments.getByRole('heading', { name: 'Recorded on Fiber testnet' })).toBeVisible()
   await expect(payments.locator('dd span')).toHaveText(['Released', 'Collected', 'Per earlier player'])
   const date = await payments.locator('time').innerText()
@@ -78,4 +78,78 @@ test('the demo sidebar links to readable evidence on phones and desktop', async 
       await expect(trigger).toBeFocused()
     }
   }
+})
+
+test('the receipt check matches the three recorded games without a wallet or private request', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', req => {
+    if (new URL(req.url()).pathname.startsWith('/api/') || req.method() !== 'GET') requests.push(req.url())
+  })
+  await page.goto('/evidence#check-receipt')
+  const check = page.getByRole('region', { name: 'Check a receipt' })
+  const result = check.getByRole('status')
+  await expect(check.getByRole('radio', { name: 'Booked' })).toBeChecked()
+  const options = [
+    { id: 'A', label: 'Booked', totals: ['12.60', '72.00', '0.00', '72.00'], count: 10, transfers: 24 },
+    { id: 'A0', label: 'Unfilled', totals: ['77.40', '0.00', '0.00', '0.00'], count: 9, transfers: 23 },
+    { id: 'B', label: 'Refunds', totals: ['0.00', '86.40', '14.40', '72.00'], count: 10, transfers: 34 },
+  ]
+  for (const { id, label, totals, count, transfers } of options) {
+    const radio = check.getByRole('radio', { name: label })
+    await radio.check()
+    await expect(result).toBeEmpty()
+    await expect(check.getByRole('heading', { name: /Expected totals/ })).toBeVisible()
+    await expect(check.locator('dd')).toHaveText(totals)
+    await expect(check.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('href', `/evidence-data/${id}.json`)
+    await check.getByRole('button', { name: 'Verify receipt' }).press('Enter')
+    await expect(result).toHaveText(`Signature verified. Balances match across ${transfers} transfers.`)
+    await expect(check.getByRole('heading', { name: /Checked totals/ })).toBeVisible()
+    await expect(check.locator('dd')).toHaveText(totals)
+    await check.getByText(`Player balances (${count})`).press('Enter')
+    await expect(check.locator('tbody tr')).toHaveCount(count)
+    await check.getByText('How the check works').press('Space')
+    const audit = JSON.parse(await readFile(`apps/web/public/evidence-data/${id}.audit.json`, 'utf8'))
+    await expect(check.locator('code')).toHaveText(audit.report.sha256)
+    await expect(check.getByText(/Quorate checked each transfer/)).toContainText(audit.report.run)
+    await expect(check.getByRole('link', { name: 'Download signed report' })).toHaveAttribute('href', `/evidence-data/${id}.audit.json`)
+  }
+  await expect(check.locator('tbody tr').first().locator('td').nth(3)).toContainText('1.80')
+  await expect(check.locator('tbody tr').last().locator('td').nth(3)).toContainText('0.00')
+  await expect(check.locator('tbody tr').last().locator('td').last()).toContainText('7.20')
+  await expect(check.getByRole('link', { name: /Offline check/ })).toHaveAttribute('href', '/evidence-data/Quorate-check.zip')
+  for (const width of [320, 375, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  expect(requests).toEqual([])
+})
+
+test('an altered recording clears the previous result and offers a retry', async ({ page }) => {
+  await page.goto('/evidence')
+  const check = page.getByRole('region', { name: 'Check a receipt' })
+  await check.getByRole('button', { name: 'Verify receipt' }).click()
+  await expect(check.getByRole('status')).toContainText('Balances match')
+  const recording = await readFile('apps/web/public/evidence-data/A.json', 'utf8')
+  await page.route('**/evidence-data/A.json', route =>
+    route.fulfill({ contentType: 'application/json', body: recording.replace('"7.20"', '"7.21"') }), { times: 1 })
+  await check.getByRole('button', { name: 'Check again' }).click()
+  await expect(check.getByRole('alert')).toContainText('Couldn’t verify')
+  await expect(check.getByRole('status')).toBeEmpty()
+  await expect(check.getByText(/Player balances/)).toHaveCount(0)
+  await check.getByRole('button', { name: 'Try again' }).click()
+  await expect(check.getByRole('status')).toContainText('Balances match')
+  await expect(check.getByRole('alert')).toHaveCount(0)
+})
+
+test('a modified audit signature cannot verify even when the transaction amounts match', async ({ page }) => {
+  const audit = JSON.parse(await readFile('apps/web/public/evidence-data/A.audit.json', 'utf8'))
+  audit.signature = (audit.signature[0] === 'A' ? 'B' : 'A') + audit.signature.slice(1)
+  await page.route('**/evidence-data/A.audit.json', route => route.fulfill({ json: audit }))
+  await page.goto('/evidence')
+  const check = page.getByRole('region', { name: 'Check a receipt' })
+  await check.getByRole('button', { name: 'Verify receipt' }).click()
+  await expect(check.getByRole('alert')).toContainText('Couldn’t verify')
+  await expect(check.getByRole('status')).toBeEmpty()
+  await expect(check.getByText(/Checked totals/)).toHaveCount(0)
+  await expect(check.getByRole('link', { name: 'Download signed report' })).toHaveCount(0)
 })

@@ -16,7 +16,7 @@ export function Payments() {
         <ul>
           <li>You never pay above your private limit.</li>
           <li>Nobody pays unless the group can afford an equal share.</li>
-          <li>If more players join later, you automatically get the difference back.</li>
+          <li>If more players join later, you can claim the difference back.</li>
         </ul>
         <p>Quorate uses conditional payments on Fiber Network to settle your share and cancel unused holds without a charge or refund.</p>
       </div>

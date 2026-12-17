@@ -6,11 +6,19 @@ async function publish(captain: Page, seed: 'nine' | 'eight' | 'empty') {
   await captain.goto('/')
   await captain.locator('.directory .create-game').click()
   await captain.locator('[name=venue]').fill('Albert Park')
+  await expect(captain.locator('[name=seed] option')).toHaveText([
+    'Invite my team · 0 samples', 'Try late joins · 8 samples', 'Quick finish · 9 samples',
+  ])
   await captain.locator('[name=seed]').selectOption(seed)
+  const count = { empty: 0, eight: 8, nine: 9 }[seed]
+  const places = `${count} samples · ${10 - count} ${count === 9 ? 'place' : 'places'} left · You’re organising only.`
   await captain.getByRole('button', { name: 'Review invitation' }).click()
   await expect(captain.locator('.fixture strong')).toHaveText('Albert Park')
+  await expect(captain.locator('.places-left')).toHaveText(places)
+  if (count) await expect(captain.locator('.roster')).toContainText(`${count} of 10 listed`)
   await captain.getByRole('button', { name: 'Publish invitation' }).click()
   await expect(captain).toHaveURL(/\/games\/[\da-f]{48}$/)
+  await expect(captain.locator('.places-left')).toHaveText(places)
   const link = captain.getByRole('textbox', { name: 'Invitation link' })
   await expect(link).toHaveValue(/\/join\/[\da-f]{48}$/)
   return link.inputValue()
@@ -164,10 +172,11 @@ test('nine interested can leave the ninth without a place or a charge', async ({
   try {
     await player.goto(invite)
     await expect(player.locator('.player-view')).toContainText('Splitting the fee between 9 would cost 8.00 test CKB each.')
+    await expect(player.locator('.places-left')).toHaveText('8 samples · 2 places left')
     await expect(player.locator('.player-view')).toContainText('8 can book without you. You need 10 players to qualify.')
     await player.getByRole('button', { name: /Join for up to 7\.20/ }).click()
     const result = player.locator('.player-view [role=status]')
-    await expect(result).toContainText('9 interested. 8 can book at 9.00 test CKB each.')
+    await expect(result).toContainText('1 interested · 8 samples. 8 can book at 9.00 test CKB each.')
     await expect(result).toContainText('Your 7.20 limit needs 10 players.')
     await expect(result).toContainText('you get no place')
     await expect(row(player, 'Held for you')).toHaveText('7.20')

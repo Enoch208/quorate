@@ -1,7 +1,8 @@
 import DashboardSquare01Icon from '@hugeicons/core-free-icons/DashboardSquare01Icon'
 import type { ReactNode } from 'react'
 import { formatDeadline, formatKickoff } from '../lib/fixture-time'
-import type { GameView } from '../lib/games'
+import { football } from '@quorate/domain'
+import { type GameView, samples } from '../lib/games'
 import { Workspace } from './dashboard/workspace'
 import { Fixture } from './fixture'
 import { Icon } from './icon'
@@ -13,7 +14,15 @@ export function focusBooking() {
   })
 }
 
-type GameDetails = Pick<GameView, 'venue' | 'startsAt' | 'deadline' | 'total' | 'state' | 'count'>
+type GameDetails = Pick<GameView, 'venue' | 'startsAt' | 'deadline' | 'total' | 'state' | 'count' | 'seed'>
+
+export function Places({ seed, count, organising }: Pick<GameView, 'seed' | 'count'> & { organising?: boolean }) {
+  const left = football[0].size - count
+  return <p className="fine places-left">
+    <b>{samples[seed]} samples · {left} {left === 1 ? 'place' : 'places'} left</b>
+    {organising && ' · You’re organising only.'}
+  </p>
+}
 
 const labels = { open: 'Five-a-side', booked: 'Pitch booked', cancelled: 'Cancelled', unfilled: 'No booking' }
 
@@ -21,7 +30,7 @@ export function GameFacts({ game, children }: { game: GameDetails; children?: Re
   return (
     <Fixture
       count={game.count}
-      state={game.state === 'booked' ? 'booked' : 'interested'}
+      state={game.state === 'booked' ? 'booked' : samples[game.seed] ? 'listed' : 'interested'}
       status={labels[game.state]}
       venue={game.venue || 'Your venue'}
       when={game.startsAt ? formatKickoff(game.startsAt) : 'Choose a kick-off time'}

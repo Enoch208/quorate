@@ -1,3 +1,5 @@
+import { football } from '@quorate/domain'
+
 export type NewGame = {
   venue: string
   startsAt: string
@@ -30,6 +32,13 @@ export type GameView = NewGame & {
   match: { size: number; share: string } | null
   me: PlayerView | null
   ledger: { collected: string; owed: string; refunded: string }
+}
+
+export const samples = { empty: 0, eight: football[2].size, nine: football[1].size }
+
+export function interest({ count, seed }: Pick<GameView, 'count' | 'seed'>) {
+  const total = samples[seed]
+  return total ? `${count - total} interested · ${total} samples` : `${count} interested`
 }
 
 export function amount(value: string): bigint {

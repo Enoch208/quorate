@@ -16,7 +16,7 @@ type FixtureProps = {
   mode?: 'Demo' | 'Fiber testnet'
   count: number
   capacity?: number
-  state: 'booked' | 'interested' | 'held' | 'paid' | 'joined' | 'refunded'
+  state: 'booked' | 'interested' | 'listed' | 'held' | 'paid' | 'joined' | 'refunded'
   venue?: string
   when: string
   total: string

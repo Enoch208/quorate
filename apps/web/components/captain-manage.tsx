@@ -8,7 +8,7 @@ import { useGame } from '../lib/game-client'
 import { amount, type GameView } from '../lib/games'
 import { Arrow } from './brand'
 import { CaptainInvite } from './captain-invite'
-import { focusBooking, GameShell } from './game-shell'
+import { focusBooking, GameShell, Places } from './game-shell'
 import { Ledger } from './receipt'
 
 const titles = {
@@ -127,6 +127,7 @@ export function ManageGame({ id }: { id: string }) {
           <h2><Icon icon={FootballPitchIcon} />Captain view</h2>
           <button type="button" onClick={refresh} disabled={busy}><Icon icon={RefreshCwIcon} /> Refresh</button>
         </div>
+        {(open || canInvite) && <Places seed={game.seed} count={game.count} organising={!game.me} />}
         {open ? <Roster game={game} /> : <Outcome game={game} />}
         {error && <p role="alert" className="captain-error">{error}</p>}
         {open && changed && <p role="alert">The group changed. Check the new split before you continue.</p>}

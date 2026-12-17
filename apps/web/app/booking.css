@@ -31,6 +31,8 @@
 .booking b {font-weight:560}
 .booking .fine,.options span {font-size:14px}
 .booking .fine {color:var(--muted)}
+.booking .places-left {margin-bottom:12px;font-variant-numeric:tabular-nums}
+.places-left b {color:var(--ink)}
 .booking [role=alert] {color:#903819;font-size:16px}
 .booking button:disabled {cursor:wait;opacity:.68;transform:none}
 .back-row,.statement-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:15px}

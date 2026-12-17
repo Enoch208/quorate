@@ -4,7 +4,7 @@ import ArrowLeft02Icon from '@hugeicons/core-free-icons/ArrowLeft02Icon'
 import { Icon } from './icon'
 import { useGame } from '../lib/game-client'
 import { amount, type GameAction, type GameView } from '../lib/games'
-import { focusBooking, GameShell } from './game-shell'
+import { focusBooking, GameShell, Places } from './game-shell'
 import { PlayerInvite } from './player-invite'
 import { PlayerReceipt } from './player-receipt'
 
@@ -68,6 +68,8 @@ export function PlayerGame({ id, receipt = false }: { id: string; receipt?: bool
             <button type="button" onClick={refresh} disabled={busy} className="plain">Refresh</button>
           </div>
         )}
+        {!receipt && (game.state === 'open' || (game.state === 'booked' && Date.parse(game.startsAt) > Date.now())) &&
+          <Places seed={game.seed} count={game.count} />}
         {receipt ? <PlayerReceipt {...controls} /> : <PlayerInvite {...controls} />}
         {(receipt ? game.me : game.captain) && (
           <a className="plain player-back" href={receipt ? `/join/${game.id}` : `/games/${game.id}`}>
@@ -75,7 +77,7 @@ export function PlayerGame({ id, receipt = false }: { id: string; receipt?: bool
           </a>
         )}
         <p className="fine player-context">
-          {game.seed !== 'empty' && `This demo started with ${game.seed} sample players. `}
+          {receipt && game.seed !== 'empty' && `This demo started with ${game.seed} sample players. `}
           This is a simulation in test CKB. No money moves.
         </p>
       </div>

@@ -10,7 +10,7 @@ import UserGroupIcon from '@hugeicons/core-free-icons/UserGroupIcon'
 import Link from 'next/link'
 import { PitchPhoto } from '../fixture'
 import { formatKickoff } from '../../lib/fixture-time'
-import { amount, type GameView, type PlayerView } from '../../lib/games'
+import { amount, type GameView, interest, type PlayerView } from '../../lib/games'
 import { useExampleFixture } from '../example-fixture'
 import { Arrow } from '../brand'
 import { Icon } from '../icon'
@@ -37,7 +37,7 @@ function Featured({ game }: { game?: GameView }) {
         <span>{game ? formatKickoff(game.startsAt) : fixture?.kickoff}</span>
       </p>
       {game
-        ? <p><Icon icon={UserGroupIcon} />{game.count} of {game.rates[0].size} {game.state === 'booked' ? 'booked' : 'interested'}</p>
+        ? <p><Icon icon={UserGroupIcon} />{game.state === 'booked' ? `${game.count} of ${game.rates[0].size} booked` : interest(game)}</p>
         : <p>Progress stays in this tab. Only shared games count towards your totals.</p>}
       <a className="pill" href={game ? fixtureLink(game) : '/demo'}>{action(game)} <Arrow /></a>
     </section>

@@ -2,7 +2,7 @@ import ReceiptTextIcon from '@hugeicons/core-free-icons/ReceiptTextIcon'
 import LockKeyholeIcon from '@hugeicons/core-free-icons/LockKeyholeIcon'
 import { Icon } from './icon'
 import { useState } from 'react'
-import { amount, type GameView, type PlayerView } from '../lib/games'
+import { amount, type GameView, interest, type PlayerView } from '../lib/games'
 import { Arrow } from './brand'
 import { Disclosure } from './disclosure'
 import type { PlayerControls } from './player-game'
@@ -59,7 +59,7 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
   )
 }
 
-function waitingStatus({ match, count, rates }: GameView, me: PlayerView) {
+function waitingStatus({ match, count, rates, seed }: GameView, me: PlayerView) {
   if (!match) return 'The team needs more players who can pay the same share.'
   if (amount(match.share) > amount(me.limit)) {
     const split = rates.find(rate => rate.size === count)
@@ -67,7 +67,7 @@ function waitingStatus({ match, count, rates }: GameView, me: PlayerView) {
     const reason = split && required
       ? `Splitting between ${count} would cost ${split.share} each. Your ${me.limit} limit needs ${required.size} players. `
       : 'The share exceeds your limit. '
-    return `${count} interested. ${match.size} can book at ${match.share} test CKB each. ${reason}If joining closes now, you get no place. We release your hold without charge.`
+    return `${interest({ count, seed })}. ${match.size} can book at ${match.share} test CKB each. ${reason}If joining closes now, you get no place. We release your hold without charge.`
   }
   return `You qualify with ${match.size} players at ${match.share} test CKB each. You pay only if you get a place when joining closes.`
 }

@@ -9,11 +9,9 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { fromLondonInput } from '../lib/fixture-time'
 import { createGame } from '../lib/game-client'
 import { fees, gaps, hour, type Preferences, useCaptainDraft } from './captain-draft'
-import { amount } from '../lib/games'
+import { amount, samples } from '../lib/games'
 import { Arrow } from './brand'
-import { focusBooking, GameFacts, GameShell } from './game-shell'
-
-const players = { nine: 9, eight: 8, empty: 0 }
+import { focusBooking, GameFacts, GameShell, Places } from './game-shell'
 
 function Rates({ total }: { total: string }) {
   const rates = schedule(amount(total), football.map(({ size }) => size))
@@ -92,7 +90,7 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
     <GameShell title={draft ? 'Review the invitation.' : repeating ? 'Play again.' : 'Organise a game.'}
       draft={!draft}
       fixture={
-        <GameFacts game={{ ...preview, state: 'open', count: players[preview.seed] }}>
+        <GameFacts game={{ ...preview, state: 'open', count: samples[preview.seed] }}>
           {!draft && <Rates total={preview.total} />}
         </GameFacts>
       }
@@ -106,6 +104,7 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
             </button>
             <span>Step 2 of 2</span>
           </div>
+          <Places seed={seed} count={samples[seed]} organising />
           <Rates total={draft.total} />
           <p>We book the largest group that can all pay the same share. Anyone left out pays nothing.</p>
           <p className="fine">If more players join after booking, the venue owes earlier players the difference.</p>
@@ -158,9 +157,9 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
               const value = event.target.value
               if (value === 'nine' || value === 'eight' || value === 'empty') update({ seed: value })
             }}>
-              <option value="nine">9 demo players</option>
-              <option value="eight">8 demo players</option>
-              <option value="empty">No players yet</option>
+              <option value="empty">Invite my team · {samples.empty} samples</option>
+              <option value="eight">Try late joins · {samples.eight} samples</option>
+              <option value="nine">Quick finish · {samples.nine} samples</option>
             </select>
             <Icon icon={ArrowDown01Icon} className="select-arrow" />
           </label>

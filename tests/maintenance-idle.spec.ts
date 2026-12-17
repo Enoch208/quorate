@@ -18,7 +18,7 @@ test('F28 leaves the landing page idle for 48 browser hours without starting a b
   page.on('pageerror', e => errors.push(e.message))
   await page.clock.install()
   await page.goto('/')
-  const start = page.locator('.campaign').getByRole('link', { name: 'Try a booking' })
+  const start = page.locator('.campaign').getByRole('link', { name: 'Try as a player' })
   await expect(start).toBeVisible()
   const opened = await page.evaluate(() => Date.now())
   const hour = 60 * 60 * 1000

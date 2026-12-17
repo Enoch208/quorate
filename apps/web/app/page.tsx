@@ -15,11 +15,13 @@ function Campaign() {
       <Dawn />
       <div className="hero-copy">
         <h1 id="headline">Book a pitch. Split the cost.</h1>
-        <p>Each player sets a limit. Nobody pays unless enough players join.</p>
+        <p>Set a private limit. The captain pays nothing upfront. Nobody pays unless enough players join to cover the fee.</p>
         <div className="hero-actions">
-          <a href="/demo" className="pill launch">
-            Try a booking <Arrow />
-          </a>
+          <div className="hero-roles">
+            <a href="/demo" className="pill launch">Try as a player <Arrow /></a>
+            <a href="/games/new" className="captain-link">Captain a game</a>
+          </div>
+          <small>Simulation in test CKB. No wallet or real booking.</small>
           <WatchFilm />
         </div>
       </div>
@@ -55,6 +57,7 @@ function Footer() {
           <h3>Quorate</h3>
           <a href="#questions">FAQs</a>
           <a href="#funds">About the simulation</a>
+          <a href="/evidence">Recorded Fiber runs</a>
           <a href="#main">Back to top ↑</a>
         </div>
       </div>

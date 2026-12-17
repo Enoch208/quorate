@@ -15,7 +15,7 @@
 }
 .sky::before {
   content:"";position:absolute;inset:0;z-index:1;
-  background:radial-gradient(ellipse 34% 20% at 50% 55%,#090d1f65,transparent)
+  background:radial-gradient(ellipse 34% 17% at 50% 55%,#090d1f88 15%,transparent)
 }
 .hero-copy {
   position:absolute;bottom:40%;display:flex;flex-direction:column;align-items:center;
@@ -31,7 +31,30 @@
 }
 .hero-actions {
   position:absolute;top:calc(100% + max(51px,9.4svh));display:grid;justify-items:center;
-  gap:clamp(10px,2svh,20px);white-space:nowrap
+  width:100%;gap:clamp(6px,1.5svh,16px)
+}
+.campaign .hero-copy>p {max-width:24em}
+.hero-roles {display:flex;justify-content:center;align-items:stretch;gap:clamp(12px,1.6vw,24px)}
+.hero-actions small {font-size:clamp(13px,1.15vw,16px);color:#f3f5fc;text-wrap:balance}
+.captain-link {
+  display:flex;align-items:center;justify-content:center;border:1px solid #ffffff99;border-radius:40px;
+  font-weight:530;padding:0 1.55em;background:#0b0f1cbd;font-size:clamp(18px,1.55vw,22px)
+}
+.captain-link:hover {background:#272f48}
+@media(max-width:540px) {
+  .hero-roles .launch,.captain-link {font-size:clamp(14px,4.15vw,17px);padding:0 .9em;gap:8px;min-height:52px}
+  .hero-roles .launch svg {width:1em}
+  .campaign .hero-copy>p {max-width:18em}
+}
+@media(max-width:359px) {
+  .hero-roles .launch,.captain-link {padding-inline:.65em}
+}
+@media(max-height:720px) {
+  .campaign {min-height:max(var(--screen,100svh),660px)}
+  .campaign .hero-copy h1 {font-size:clamp(42px,min(15.45vw,12svh),88px)}
+  .campaign .hero-copy>p {font-size:18px;margin-top:16px}
+  .campaign .hero-actions {top:calc(100% + 58px);gap:6px}
+  .hero-roles .launch {min-height:48px}
 }
 .launch {
   box-shadow:0 0 0 5px #ffffff21,0 8px 30px -10px #10245d88;
@@ -52,7 +75,7 @@
   .hero-copy h1 {font-size:min(14.3vw,14svh)}
   .hero-copy p {font-size:clamp(18px,3.65vw,23px)}
   .campaign-tools {left:20px;right:20px}
-  .sky::before {background:radial-gradient(ellipse 55% 20% at 50% 55%,#0a102884,transparent)}
+  .sky::before {background:radial-gradient(ellipse 84% 14% at 50% 55%,#0a102880 35%,transparent)}
 }
 @media(max-width:600px) {
   .hero-copy h1 {font-size:clamp(42px,min(15.45vw,14svh),88px)}

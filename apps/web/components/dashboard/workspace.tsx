@@ -24,7 +24,7 @@ import { useMyGames } from '../../lib/game-client'
 import type { GameView } from '../../lib/games'
 import { Logo } from '../brand'
 import { Icon } from '../icon'
-import { evidenceSearch, SiteSearch } from '../search'
+import { fiberSearch, SiteSearch } from '../search'
 import { due, fixtureLink } from './data'
 import { JoinDialog } from './join-dialog'
 
@@ -74,7 +74,7 @@ export function Workspace({ children, detail, current }: WorkspaceProps) {
     [testnet ? 'Create a demo game' : 'Create a game', '/games/new', 'organise captain'],
     ['Riverside demo', '/demo', 'try a booking'],
     ['Refund demo', '/demo/returns', 'money back'],
-    evidenceSearch,
+    ...fiberSearch,
   ]
   const openSearch = useCallback(() => {
     drawer.current?.close()

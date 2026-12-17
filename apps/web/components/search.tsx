@@ -4,7 +4,10 @@ import { Icon } from './icon'
 import { type KeyboardEvent, type RefObject, useState } from 'react'
 import { Arrow, price } from './brand'
 
-export const evidenceSearch = ['Recorded Fiber runs', '/evidence', 'CKB testnet evidence F05 F19 F07 F11 F13']
+export const fiberSearch = [
+  ['Live Fiber practice game', 'https://live.usequorate.xyz', 'real testnet CKB'],
+  ['Recorded Fiber runs', '/evidence', 'real live CKB testnet evidence F05 F19 F07 F11 F13'],
+]
 
 const destinations = [
   ['Create a game', '/games/new', 'organise new invite publish captain pitch schedule'],
@@ -22,7 +25,7 @@ const destinations = [
   ['Can I be charged more than my limit?', '#cost', 'price go up limits share'],
   ['How do I know if I’ve been paid back?', '#refund', 'refund owed received receipt money'],
   ['What is test CKB?', '#funds', 'wallet simulation demo use real money'],
-  evidenceSearch,
+  ...fiberSearch,
 ]
 
 type SearchProps = { dialog: RefObject<HTMLDialogElement | null>; entries?: string[][] }

@@ -38,9 +38,13 @@
 }
 .campaign .hero-copy>p {max-width:24em}
 .hero-roles {display:flex;justify-content:center;align-items:stretch;gap:clamp(12px,1.6vw,24px)}
-.hero-actions small {font-size:clamp(13px,1.15vw,16px);color:#f3f5fc;text-wrap:balance}
-.hero-actions small .live-link {color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-.hero-actions small .live-link:focus-visible {outline:2px solid #f3f5fc;outline-offset:3px;border-radius:2px}
+.hero-mode {display:grid;justify-items:center}
+.hero-mode small {font-size:clamp(13px,1.15vw,16px);color:#f3f5fc;text-wrap:balance}
+.hero-mode .live-link {
+  display:flex;align-items:center;min-height:44px;font-size:clamp(15px,1.15vw,17px);
+  color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap
+}
+.hero-mode .live-link:focus-visible {outline:2px solid #f3f5fc;outline-offset:3px;border-radius:2px}
 .captain-link {
   display:flex;align-items:center;justify-content:center;border:1px solid #ffffff99;border-radius:40px;
   font-weight:530;padding:0 1.55em;background:#0b0f1cbd;font-size:clamp(18px,1.55vw,22px)

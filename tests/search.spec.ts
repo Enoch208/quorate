@@ -43,3 +43,16 @@ test('phone menu hands off to search and a filtered answer', async ({ page }) =>
   await input.press('Enter')
   await expect(page.locator('#funds p')).toBeInViewport()
 })
+
+for (const path of ['/', '/dashboard']) {
+  test(`search distinguishes live practice from recorded games on ${path}`, async ({ page }) => {
+    await page.goto(path)
+    await page.getByRole('button', { name: /^Search/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Site search' })
+    for (const term of ['live', 'real', 'testnet', 'CKB']) {
+      await dialog.getByRole('searchbox').fill(term)
+      await expect(dialog.getByRole('link', { name: 'Live Fiber practice game' })).toHaveAttribute('href', 'https://live.usequorate.xyz')
+      await expect(dialog.getByRole('link', { name: 'Recorded Fiber runs' })).toHaveAttribute('href', '/evidence')
+    }
+  })
+}

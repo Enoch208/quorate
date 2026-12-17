@@ -12,17 +12,18 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
   const { me, count, rates } = game
   const [limit, setLimit] = useState(me?.limit ?? rates[0].share)
   const players = me ? count : count + 1
-  const selected = rates.find((rate) => rate.share === limit)
+  const selected = rates.find((rate) => rate.share === limit) ?? rates[0]
   const possible = rates.find((rate) => rate.size === players)
-  const needed = Math.max(0, (selected?.size ?? rates[0].size) - players)
+  const needed = Math.max(0, selected.size - players)
+  const excluded = !me && possible && amount(possible.share) > amount(limit)
 
   return (
     <>
       <p>
         {possible
-          ? <>With {players} players, the share is <b>{possible.share}&nbsp;test&nbsp;CKB each</b>.</>
+          ? <>Splitting the fee between {players} would cost <b>{possible.share}&nbsp;test&nbsp;CKB each</b>.</>
           : <>A full team pays <b>{rates[0].share}&nbsp;test&nbsp;CKB each</b>. Smaller groups pay more.</>}
-        {' '}You only pay if enough players join to bring the share within your limit.
+        {' '}We book the largest group that can all pay the same share.
       </p>
       <fieldset disabled={busy}>
         <legend><Icon icon={LockKeyholeIcon} /> What’s the most you’ll pay?</legend>
@@ -37,9 +38,10 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
         </div>
       </fieldset>
       <p className="fine" aria-live="polite">
-        We’ll hold {limit}&nbsp;test&nbsp;CKB privately. {needed > 0
-          ? `You need ${needed} more ${needed === 1 ? 'player' : 'players'} at this limit.`
-          : 'Any unused amount is released without charge.'} The captain can close early.
+        We’ll hold your private limit of {limit}&nbsp;test&nbsp;CKB. {excluded && game.match
+          ? `${game.match.size} can book without you. You need ${selected.size} players to qualify.`
+          : needed > 0 ? `You need at least ${needed} more ${needed === 1 ? 'player' : 'players'}.`
+            : 'We release any unused hold without charge.'} The captain can close early.
       </p>
       <Disclosure title="When can I change my mind?">
         <p>
@@ -57,12 +59,17 @@ function LimitChoice({ game, busy, act, cancel }: PlayerControls & { cancel?: ()
   )
 }
 
-function waitingStatus({ match }: GameView, me: PlayerView) {
+function waitingStatus({ match, count, rates }: GameView, me: PlayerView) {
   if (!match) return 'The team needs more players who can pay the same share.'
   if (amount(match.share) > amount(me.limit)) {
-    return `The current share of ${match.share} test CKB is above your limit. You’re waiting for a lower price.`
+    const split = rates.find(rate => rate.size === count)
+    const required = rates.find(rate => rate.share === me.limit)
+    const reason = split && required
+      ? `Splitting between ${count} would cost ${split.share} each. Your ${me.limit} limit needs ${required.size} players. `
+      : 'The share exceeds your limit. '
+    return `${count} interested. ${match.size} can book at ${match.share} test CKB each. ${reason}If joining closes now, you get no place. We release your hold without charge.`
   }
-  return `At ${match.share} test CKB each, you’re within your limit. Your place is confirmed when the pitch is booked.`
+  return `You qualify with ${match.size} players at ${match.share} test CKB each. You pay only if you get a place when joining closes.`
 }
 
 function Waiting({ game, me, busy, act, leave }: PlayerControls & { me: PlayerView; leave: () => void }) {
@@ -110,7 +117,7 @@ function Waiting({ game, me, busy, act, leave }: PlayerControls & { me: PlayerVi
 function outcome(game: GameView) {
   if (game.state === 'cancelled') return 'The captain cancelled the game. All holds were released without charge.'
   if (game.state === 'unfilled') return 'The team couldn’t agree on an equal share. Nobody paid.'
-  if (game.me?.status === 'released') return 'The booked price was above your limit. You weren’t charged.'
+  if (game.me?.status === 'released') return 'The booked price was above your limit. You didn’t get a place. Your hold was released without charge.'
   if (!game.me) return 'This invitation is closed to new players.'
   if (amount(game.me.owed) > 0n) return 'Your share fell automatically. The venue owes you the difference. Open your receipt to simulate receiving it.'
   if (amount(game.me.received) > 0n) return 'The demo shows the venue paid you back. Check your receipt for the new cost.'

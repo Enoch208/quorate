@@ -4,7 +4,7 @@ import { session } from '../app/evidence/runs'
 import { Arrow, price, testCurrency } from './brand'
 import { Icon } from './icon'
 
-const [, nine] = waiting.options
+const [, nine, eight] = waiting.options
 const credit = display(paidGame.credit)
 const before = display(paidGame.before.share)
 
@@ -77,7 +77,7 @@ const answers = [
   [
     'short',
     'Why can’t nine play?',
-    `The pitch costs ${display(game.total)} test CKB. Split nine ways, that’s ${display(nine.share)} each. Only ${nine.eligible} players set a limit that high. Quorate won’t charge anyone extra to cover a teammate. With ten players, ${price} each works for everyone.`,
+    `The pitch costs ${display(game.total)} test CKB. Split nine ways, that’s ${display(nine.share)} each. Only ${nine.eligible} players set a limit that high. With eight, the price rises to ${display(eight.share)}. Only ${eight.eligible} can pay that much. With ten players, ${price} each works for everyone.`,
   ],
   [
     'fallback',
@@ -87,7 +87,7 @@ const answers = [
   [
     'cost',
     'Can I be charged more than my limit?',
-    'No. Quorate only books if everyone’s share is within their limit. Once the pitch is booked, your price can’t go up.',
+    `No. We book the largest group that can all pay the same share. In another game, eight players can pay ${display(eight.share)} test CKB each. A ninth sets a limit of ${price}. That’s below the nine-way price of ${display(nine.share)}. If joining closes now, eight get places. The ninth gets no place and their hold is released without charge.`,
   ],
   [
     'refund',

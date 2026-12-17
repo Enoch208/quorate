@@ -157,3 +157,31 @@ test('a cancelled invitation releases the hold without creating a refund', async
     await player.close()
   }
 })
+
+test('nine interested can leave the ninth without a place or a charge', async ({ page, browser }) => {
+  const invite = await publish(page, 'eight')
+  const player = await browser.newPage(phone)
+  try {
+    await player.goto(invite)
+    await expect(player.locator('.player-view')).toContainText('Splitting the fee between 9 would cost 8.00 test CKB each.')
+    await expect(player.locator('.player-view')).toContainText('8 can book without you. You need 10 players to qualify.')
+    await player.getByRole('button', { name: /Join for up to 7\.20/ }).click()
+    const result = player.locator('.player-view [role=status]')
+    await expect(result).toContainText('9 interested. 8 can book at 9.00 test CKB each.')
+    await expect(result).toContainText('Your 7.20 limit needs 10 players.')
+    await expect(result).toContainText('you get no place')
+    await expect(row(player, 'Held for you')).toHaveText('7.20')
+    await page.reload()
+    await expect(page.locator('.captain')).toContainText('leave 1 player without a place')
+    await expect(page.locator('.captain')).not.toContainText('7.20')
+    await close(page)
+    await player.reload()
+    await expect(player.locator('.player-view')).toContainText('You didn’t get a place.')
+    await player.getByRole('link', { name: 'View receipt' }).click()
+    await expect(row(player, 'Paid')).toHaveText('0.00')
+    await expect(row(player, 'Released without charge')).toHaveText('7.20')
+    await expect(row(player, 'Owed to you')).toHaveCount(0)
+  } finally {
+    await player.close()
+  }
+})

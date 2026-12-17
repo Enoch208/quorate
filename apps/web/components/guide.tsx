@@ -17,7 +17,7 @@ const steps = [
   {
     id: 'limit',
     title: 'Set your limit',
-    text: 'Choose the most you’ll pay. Quorate checks for an equal split that fits everyone’s budget. Your limit stays private.',
+    text: 'Set a private limit. We book the largest group that can all pay the same share. If you miss out, we release your hold without charge.',
     action: 'Set my limit',
   },
   {

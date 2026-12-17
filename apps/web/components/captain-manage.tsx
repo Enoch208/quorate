@@ -27,7 +27,7 @@ function Roster({ game }: { game: GameView }) {
     return (
       <p role="status">
         <b>{game.match.size} players</b> can book for <b>{game.match.share}&nbsp;test&nbsp;CKB each</b>.
-        {left > 0 && ` Closing now would leave ${left} ${left === 1 ? 'player' : 'players'} without a place.`}
+        {left > 0 && ` Closing now would leave ${left} ${left === 1 ? 'player' : 'players'} without a place. We release unused holds without charge.`}
       </p>
     )
   }

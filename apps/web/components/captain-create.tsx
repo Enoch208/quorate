@@ -107,7 +107,7 @@ export function CreateGame({ previous }: { previous?: Preferences }) {
             <span>Step 2 of 2</span>
           </div>
           <Rates total={draft.total} />
-          <p>Everyone pays the same share. If the team can’t cover the pitch fee, nobody pays.</p>
+          <p>We book the largest group that can all pay the same share. Anyone left out pays nothing.</p>
           <p className="fine">If more players join after booking, the venue owes earlier players the difference.</p>
           {warning}
           <div className="actions">

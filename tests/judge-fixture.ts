@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createECDH } from 'node:crypto'
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -88,7 +88,7 @@ export async function fixture(t: TestContext, dailyGames = 3) {
     const key = path('key.pem')
     const certificate = path('cert.pem')
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-      '-keyout', key, '-out', certificate, '-subj', `/CN=${new URL(origin).hostname}`], { stdio: 'ignore' })
+      '-keyout', key, '-out', certificate, '-subj', '/CN=practice.internal'], { stdio: 'ignore' })
     const settings = save('https.json', { bind: '127.0.0.1', profile: file, key, certificate, webPort, listenPort, origin })
     delete process.env.QUORATE_STANDING_NODE
     delete process.env.QUORATE_ENABLE_TESTNET
@@ -98,5 +98,6 @@ export async function fixture(t: TestContext, dailyGames = 3) {
     t.after(server.stop)
     return listenPort
   }
-  return { raw, save, p, w, drain, https, available, checked }
+  const certificate = () => readFileSync(path('cert.pem'))
+  return { raw, save, p, w, drain, https, available, checked, certificate }
 }

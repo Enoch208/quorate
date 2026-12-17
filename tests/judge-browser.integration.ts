@@ -3,22 +3,30 @@ import { createServer } from 'node:http'
 import { connect } from 'node:net'
 import { test } from 'node:test'
 import { chromium, type Page, webkit } from '@playwright/test'
+import type { LiveView } from '../apps/web/lib/live.ts'
+import { load, tick } from '../apps/web/server/payments/store.ts'
 import { fixture, listen, origin, stop } from './judge-fixture.ts'
+import { db } from './temporary-db.ts'
 
 async function inspect(page: Page, stage: string) {
-  await page.getByText(/Real Fiber testnet game on team-run prepared wallets.*test CKB with no cash value/).waitFor()
+  const label = page.getByText('Real Fiber testnet · test CKB has no cash value · team-run prepared wallets')
+  await label.waitFor()
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, stage)
+  const rect = await label.boundingBox()
+  assert(rect && rect.y >= 0 && rect.y + rect.height <= (page.viewportSize()?.height ?? 0))
+  assert.equal(await page.locator('h1').count(), 1)
+  assert.doesNotMatch(await page.locator('main').innerText(), /\b(judges?|desks?|roles?|P\d\d|V|codes?)\b/i)
   assert(await page.locator('a').evaluateAll(links =>
-    links.every(link => link instanceof HTMLAnchorElement && link.origin === location.origin)))
-  assert.equal(await page.getByText(/Copy phone link|Review in wallet|browser wallet/).count(), 0)
+    links.every(link => link instanceof HTMLAnchorElement && link.origin === 'https://usequorate.xyz')))
+  assert.equal(await page.locator('select,input[type=password]').count(), 0)
   if (process.env.QUORATE_TEST_SHOTS) {
     await page.screenshot({ path: `${process.env.QUORATE_TEST_SHOTS}/${page.viewportSize()?.width}-${stage}.png`, fullPage: true })
   }
 }
 
-for (const target of [chromium, webkit]) test(`judge plays through the HTTPS desk with prepared wallets in ${target.name()}`, async t => {
-  const { https, drain } = await fixture(t)
+for (const target of [chromium, webkit]) test(`a visitor joins, sees the payment and gets a refund in ${target.name()}`, async t => {
+  const { https, drain, p, w } = await fixture(t, 2)
   const port = await https(Number(process.env.QUORATE_TEST_WEB_PORT ?? 5240))
   const proxy = createServer()
   proxy.on('connect', (request, browser, head) => {
@@ -35,75 +43,99 @@ for (const target of [chromium, webkit]) test(`judge plays through the HTTPS des
   t.after(() => stop(proxy))
   const browser = await target.launch({ proxy: { server: `http://127.0.0.1:${proxyPort}` } })
   try {
-    const viewport = target === chromium ? { width: 375, height: 812 } : { width: 390, height: 844 }
+    const mobile = target === chromium ? { width: 375, height: 812 } : { width: 390, height: 844 }
+    const desktop = { width: 1440, height: 900 }
     const open = async () => {
-      const page = await browser.newPage({ viewport, ignoreHTTPSErrors: true, reducedMotion: 'reduce' })
-      page.setDefaultTimeout(8000)
+      const page = await browser.newPage({ viewport: mobile, ignoreHTTPSErrors: true, reducedMotion: 'reduce' })
+      page.setDefaultTimeout(12000)
       await page.goto(origin)
-      await page.getByLabel('Judge code').waitFor()
-      await inspect(page, 'sign-in')
-      await page.getByLabel('Judge code').fill('judge code')
-      await page.getByLabel('Judge code').press('Enter')
-      await page.getByRole('button', { name: 'Disconnect' }).waitFor()
       return page
     }
     const page = await open()
-    const button = (name: string) => page.getByRole('button', { name, exact: true })
-    const click = (name: string) => button(name).click()
-    const write = async (name: string) => {
+    const inspectBoth = async (stage: string) => {
+      for (const viewport of [desktop, mobile]) {
+        await page.setViewportSize(viewport)
+        await inspect(page, stage)
+      }
+    }
+    const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
+    const write = async (name: string): Promise<LiveView> => {
       const response = page.waitForResponse(r => r.url().includes('/api/testnet') && r.request().method() === 'POST')
-      await click(name)
-      assert.equal((await response).status(), 200)
+      const button = page.getByRole('button', { name, exact: true })
+      await button.focus()
+      await button.press('Enter')
+      const result = await response
+      assert.equal(result.status(), 200)
+      return result.json()
     }
-    const role = async (value: string) => {
-      await page.getByLabel('Practice role').selectOption(value)
-      await write('Switch role')
-      await page.getByRole('heading', { level: 2 }).first().waitFor()
-    }
-    await inspect(page, 'publish')
-    await click('Publish testnet invitation')
-    await page.waitForURL(/\/dashboard\/testnet\/[a-f0-9]{48}$/)
-    const id = page.url().slice(-48)
-    await role('V')
-    await page.locator('[name=attested]').check()
-    await write('Grant exclusive slot')
-    await role('P01')
-    await click('Review nine practice players')
-    await inspect(page, 'lineup')
-    await page.getByRole('checkbox').check()
-    await write('Hold up to 77.40 test CKB')
+    const start = 'Play a real testnet game'
+    await page.getByRole('button', { name: start }).waitFor()
+    assert.equal(await page.getByRole('button').count(), 1)
+    assert.equal((await load(db, p)).length, 0)
+    await inspectBoth('landing')
+    const first = await write(start)
+    assert(first.receipt)
+    const { id } = first.receipt
     await drain(id)
+    await heading('Set your limit')
+    await page.getByText(/Only 7 can afford it/).waitFor()
+    assert.equal(await page.getByRole('radio').count(), 3)
+    await inspectBoth('limits')
     const other = await open()
     await other.getByText(/A game is running/).waitFor()
-    await other.getByText(/9 of 10 players/).waitFor()
-    await inspect(other, 'busy')
-    assert.equal(await other.getByLabel('Practice role').count(), 0)
-    await role('P10')
-    await page.getByRole('radio', { name: /7\.20/ }).check()
-    await inspect(page, 'limit')
-    await click('Review hold')
-    await write('Hold up to 7.20 test CKB')
+    await other.getByText(/9 of 10 held/).waitFor()
+    assert.equal(await other.locator('button,input,code').count(), 0)
+    await inspect(other, 'watching')
+    const limit = target === chromium ? '7.20' : '9.00'
+    await page.getByRole('radio', { name: new RegExp(limit) }).check()
+    await write(`Join for up to ${limit} test CKB`)
+    const step = () => tick(db, p, w.port, id)
+    while ((await load(db, p, id))[0].engine.state === 'open') assert(await step())
+    await heading('The game is on')
+    await inspectBoth('collecting')
+    while ((await load(db, p, id))[0].engine.state !== 'booked') assert(await step())
+    await heading('Pitch booked')
+    await inspectBoth('booked')
+    assert(await step())
+    await heading('Returning the payments')
+    await inspectBoth('refund-due')
+    await other.getByText(/Returning the payments/).waitFor()
     await drain(id)
-    await role('P01')
-    await click('Close joining')
-    await write('Close and collect')
-    await drain(id)
-    await role('V')
-    await click('Review reservation')
-    await write('Confirm reservation')
     await page.reload()
-    await page.getByRole('heading', { name: 'Pitch booked' }).waitFor()
-    const ledger = page.locator('.ledger')
-    assert.match(await ledger.innerText(), /Collected from players\s*72\.00\s*Released without charge\s*12\.60/)
-    await inspect(page, 'booked')
-    await page.getByText('Payment details (24)').click()
-    await inspect(page, 'proofs')
-    await page.getByText('Payment details (24)').click()
-    await page.evaluate(() => window.scrollTo(0, 0))
-    for (const width of [320, 768, 1024, 1440, 1800]) {
+    await heading('Practice game cancelled: everyone got their money back')
+    const ledger = await page.locator('.booking-content').innerText()
+    assert.match(ledger, /You paid\s*7\.20/)
+    assert.match(ledger, /You received back\s*7\.20/)
+    assert.match(ledger, /Net paid\s*0\.00/)
+    assert.match(ledger, /Collected · 10 holds\s*72\.00/)
+    assert.match(ledger, /Refunded · 10 players\s*72\.00/)
+    assert.match(ledger, limit === '7.20' ? /Released · 14 holds\s*12\.60/ : /Released · 16 holds\s*14\.40/)
+    await inspectBoth('refunded')
+    await page.locator('summary').click()
+    const hashes = await page.locator('code').allTextContents()
+    assert.deepEqual(new Set(hashes), new Set([...w.paid.keys(), ...w.released]))
+    for (const width of [320, 375, 390, 768, 826, 829, 1024, 1440, 1800]) {
       await page.setViewportSize({ width, height: 900 })
-      await inspect(page, 'booked')
+      await inspect(page, 'proof')
     }
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await inspect(page, 'bottom')
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.locator('summary').click()
+    for (const [name, url] of [['See all recorded runs', 'https://usequorate.xyz/evidence'], ['Back to Quorate', 'https://usequorate.xyz']])
+      assert.equal(await page.getByRole('link', { name, exact: true }).getAttribute('href'), url)
+    await other.getByRole('button', { name: start }).waitFor()
+    assert.equal(await other.locator('code').count(), 0)
+    const replay = await write('Play again')
+    assert(replay.receipt && replay.receipt.id !== id)
+    await drain(replay.receipt.id)
+    await heading('Set your limit')
+    t.mock.method(Date, 'now', () => Date.parse(replay.current?.slot.deadline ?? ''))
+    await drain(replay.receipt.id)
+    await heading('The game is off. Nobody paid.')
+    await page.getByText(/midnight UTC/).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Play again' }).count(), 0)
+    await inspectBoth('expired')
   } finally {
     await browser.close()
   }

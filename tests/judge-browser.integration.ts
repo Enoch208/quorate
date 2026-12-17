@@ -72,7 +72,7 @@ for (const target of [chromium, webkit]) test(`a visitor joins, sees the payment
     await page.getByRole('button', { name: start }).waitFor()
     assert.equal(await page.getByRole('button').count(), 1)
     assert.equal((await load(db, p)).length, 0)
-    await page.getByText(/After collection we cancel the practice booking to show a full refund.*claims it for each team wallet/).waitFor()
+    await page.getByText(/After collection we cancel the practice booking, and Quorate claims every refund for the team wallets/).waitFor()
     await inspectBoth('landing')
     const first = await write(start)
     assert(first.receipt)

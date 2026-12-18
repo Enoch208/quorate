@@ -182,7 +182,7 @@ test('the judge route links to five checks and explains the holds at ten players
   await route.getByRole('link', { name: /Busy.*recording B/ }).click()
   await expect(page.getByRole('radio', { name: 'B Late pair' })).toBeChecked()
   await page.goto('/evidence')
-  await expect(route.getByRole('link')).toHaveCount(7)
+  await expect(route.getByRole('link')).toHaveCount(8)
   const links = route.locator('a[href^="#"]')
   const stops = ['F05', 'F19', 'F07', 'F11', 'F13']
   await expect(links).toHaveCount(stops.length)

@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test'
+
+test('the recovery lab replays three interruptions without sending payment commands', async ({ page }) => {
+  const commands: string[] = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/api/') || request.method() !== 'GET') commands.push(request.method())
+  })
+  await page.goto('/evidence')
+  await page.getByRole('link', { name: /Lab.*Replay a restart/ }).click()
+  await expect(page).toHaveURL('/evidence/recovery')
+  await expect(page.getByText(/Recorded locally with simulated wallets/)).toBeVisible()
+  const wallet = page.locator('.wallet-check dd')
+  const ledger = page.locator('.ledger dd')
+  const status = page.locator('.recovery-state')
+  const resume = page.getByRole('button', { name: 'Resume replay' })
+  await expect(wallet).toHaveText(['29', '29'])
+  await expect(ledger).toHaveText(['86.40', '5.40', '81.00'])
+  await expect(status).toContainText('9.00 test CKB still due to 5 players')
+  await resume.press('Enter')
+  await expect(ledger).toHaveText(['86.40', '14.40', '72.00'])
+  await expect(wallet).toHaveText(['34', '34'])
+  await expect(status).toContainText('No refund remains due')
+  await page.getByRole('button', { name: 'Back to interruption' }).press('Space')
+  await expect(ledger.last()).toHaveText('81.00')
+  await page.getByRole('radio', { name: 'Refunds' }).press('ArrowRight')
+  await expect(wallet).toHaveText(['1', '0'])
+  await expect(ledger.last()).toHaveText('7.20')
+  await resume.click()
+  await expect(wallet).toHaveText(['10', '10'])
+  await expect(ledger.last()).toHaveText('72.00')
+  await page.getByRole('radio', { name: 'Collection' }).check()
+  await expect(ledger.last()).toHaveText('0.00')
+  await expect(wallet).toHaveText(['0', '0'])
+  await resume.click()
+  await expect(wallet).toHaveText(['10', '10'])
+  await expect(ledger.last()).toHaveText('72.00')
+  await page.locator('summary').press('Enter')
+  await expect(page.getByText(/The replay skips the wait/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: '100 local restarts verified' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Download run data/ })).toHaveAttribute('href', '/evidence-data/recovery.json')
+  await page.getByRole('link', { name: 'Evidence', exact: true }).click()
+  await expect(page).toHaveURL('/evidence#F11')
+  await page.locator('#F11').getByRole('link', { name: 'Replay a local restart' }).click()
+  await expect(ledger.last()).toHaveText('81.00')
+  expect(commands).toEqual([])
+})
+
+test('receipt stays readable on narrow phones, tablets and wide screens', async ({ page }) => {
+  await page.goto('/evidence/recovery')
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 375, 390, 768, 900, 901, 1024, 1440, 1800]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : width === 390 ? 844 : 900 })
+    for (const name of ['Lost reply', 'Collection', 'Refunds']) {
+      await page.getByRole('radio', { name }).check()
+      const clipped = await page.locator('.recovery, .recovery label, .recovery .ledger>div, .wallet-check dl>div')
+        .evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1))
+      expect(clipped, `${name} at ${width}px`).toBe(false)
+    }
+  }
+})

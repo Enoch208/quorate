@@ -19,6 +19,7 @@ export function JudgeRoute() {
         <b>Live</b><span>Play on Fiber · choose {display(eight.share)} test CKB<br />Ten team wallets. One game at a time.</span><Arrow />
       </a>
       <a href="/evidence?recording=B#check-receipt"><b>Busy?</b><span>Verify recording B · Refunds</span><Arrow /></a>
+      <a href="/evidence/recovery"><b>Lab</b><span>Replay a restart after three refunds · Simulated wallets</span><Arrow /></a>
       {route.map(([id, proof]) => (
         <a key={id} href={`#${id}`}><b>{id}</b><span>{proof}</span><Arrow /></a>
       ))}

@@ -23,7 +23,7 @@ Open the [recorded Fiber testnet runs](https://usequorate.xyz/evidence). Each li
 1. [F05](https://usequorate.xyz/evidence#F05) released 77.40 without charging anyone.
 2. [F19](https://usequorate.xyz/evidence#F19) collected ten shares and cancelled 14 unused holds.
 3. [F07](https://usequorate.xyz/evidence#F07) paid 1.80 back to each of eight earlier players.
-4. [F11](https://usequorate.xyz/evidence#F11) recovered from two worker interruptions without duplicate payments.
+4. [F11](https://usequorate.xyz/evidence#F11) recovered from two worker interruptions without duplicate payments. [Replay three local failure cases](docs/verification.md#replay-a-worker-interruption) and inspect all 100 restarts with simulated wallets.
 5. [F13](https://usequorate.xyz/evidence#F13) kept a refund due while the wallet was offline. The team has yet to test a venue losing and regaining the channel capacity to pay.
 
 [Verify a signed team recording](https://usequorate.xyz/evidence#check-receipt) to reconcile the player balances for three recorded games. A0 was unfilled, A ends with a booking and B shows the late pair in F07. Your live receipt stays on the live site. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.

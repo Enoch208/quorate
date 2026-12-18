@@ -75,6 +75,30 @@ for (const width of [390, 1280]) {
   })
 }
 
+test('the ball starts before the page scripts finish loading', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/*.js*', (route) => route.abort())
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const video = page.locator('video.horizon')
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeGreaterThan(0)
+})
+
+test('reduced motion skips both clips until the player chooses to play', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const clips = new Set<string>()
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/art/dawn') && path.endsWith('.mp4')) clips.add(path)
+  })
+  await page.goto('/')
+  await expect(page.locator('body')).toHaveAttribute('data-motion', 'paused')
+  expect(clips.size).toBe(0)
+  await page.getByRole('button', { name: 'Play animation' }).click()
+  const video = page.locator('video.horizon')
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeGreaterThan(0)
+  expect([...clips]).toEqual(['/art/dawn-mobile.mp4'])
+})
+
 test('reduced motion keeps the horizon still and the pitch photo loads', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('body')).toHaveAttribute('data-motion', 'paused')

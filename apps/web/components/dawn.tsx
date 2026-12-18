@@ -1,9 +1,17 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { preload } from 'react-dom'
 import { useMotion } from './motion-control'
 
+const motion = '(prefers-reduced-motion: no-preference)'
+const phone = '(max-width: 600px)'
+const mobileClip = '/art/dawn-mobile.mp4'
+const desktopClip = '/art/dawn.mp4'
+const poster = '/art/dawn.webp'
+
 export function Dawn() {
+  preload(poster, { as: 'image', fetchPriority: 'high' })
   const video = useRef<HTMLVideoElement>(null)
   const { playing } = useMotion()
   useEffect(() => {
@@ -15,6 +23,10 @@ export function Dawn() {
       if (!visible || document.hidden || document.querySelector('dialog.film[open]')) {
         layer.pause()
         return
+      }
+      // A reduced-motion visitor can still opt in after both sources were skipped.
+      if (!layer.currentSrc && (layer.networkState === layer.NETWORK_NO_SOURCE || !matchMedia(motion).matches)) {
+        layer.src = matchMedia(phone).matches ? mobileClip : desktopClip
       }
       layer.play().catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return
@@ -41,16 +53,17 @@ export function Dawn() {
       <video
         className="horizon"
         ref={video}
+        autoPlay
         muted
         playsInline
         loop
         preload="none"
-        poster="/art/dawn.webp"
+        poster={poster}
         disablePictureInPicture
         onPlaying={(event) => { delete event.currentTarget.dataset.fallback }}
       >
-        <source src="/art/dawn-mobile.mp4" media="(max-width: 600px)" type="video/mp4" />
-        <source src="/art/dawn.mp4" type="video/mp4" />
+        <source src={mobileClip} media={`${motion} and ${phone}`} type="video/mp4" />
+        <source src={desktopClip} media={motion} type="video/mp4" />
       </video>
     </div>
   )

@@ -1,4 +1,4 @@
-import { start, ensure, hasVault, post } from './node.js'
+import { start, ensure, hasVault, pairingSeat, post } from './node.js'
 import { connect } from './connection.js'
 import { review, channel } from './review.js'
 
@@ -40,7 +40,8 @@ const format = (n: bigint) => `${String(n / 100000000n)}.${String(n % 100000000n
 async function launch() {
   display('Connecting…', 'Checking the venue and your Fiber identity.')
   const wallet = await start(pairing)
-  const { node, venue, pubkey, phoneOrigin } = wallet
+  const { node, venue, pubkey, phoneOrigin, actor } = wallet
+  if (actor) write('network', `Device wallet · Player ${actor}`)
   let reading = false
   let online = false
   let generation = 0
@@ -94,7 +95,7 @@ async function launch() {
     if (!originalOnly && invite && invite !== destination) {
       const link = destination ? 'practice' : 'invite'
       field(link).setAttribute('href', invite)
-      write(link, 'Open practice invitation')
+      write(link, actor ? 'Open game invitation' : 'Open practice invitation')
       field(link).hidden = false
     }
   }
@@ -182,7 +183,7 @@ async function launch() {
     busy = true
     sessionStorage.removeItem('reviewed-game')
     display('Checking invoice…', 'Confirming the amount, recipient and expiry on this device.')
-    const offer = await review(node, venue, link, remember).catch(() => null)
+    const offer = await review(node, venue, link, remember, actor).catch(() => null)
     if (offer === null) return checkReceipt()
     if (!offer) {
       display('Already reviewed', 'Open the receipt to check the payment status.')
@@ -276,7 +277,14 @@ async function main() {
       display('Open your paired browser', 'This browser has no wallet identity. Return to the browser you paired on your phone. For first-time setup, scan the private pairing QR. No payment was sent from this tab.')
       return
     }
-    if (pairing && !localStorage.getItem('identity')) {
+    if (pairing && !localStorage.getItem('identity') && !await hasVault()) {
+      let seat: string | undefined
+      try {
+        seat = await pairingSeat(pairing)
+      } catch {
+        return display('Check your setup link', 'Check your connection and reopen your personal setup link. If it has expired or was already used, contact the organiser.')
+      }
+      if (seat) write('network', `Device wallet · Player ${seat}`)
       display('Create your wallet', 'Pair this browser and request 400 test CKB to open a channel. The operator reviews this one-time grant. Your wallet keys stay in this browser.')
       await new Promise<void>(resolve => action('setup', async () => {
         await navigator.storage.persist?.().catch(() => false)

@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { display } from '@quorate/domain'
 import { createFiber, testnetChain } from '../fiber/index.ts'
 import { check } from '../fiber/rpc.ts'
@@ -6,7 +7,7 @@ import { verifyMandate } from '../payments/mandate-signature.ts'
 import { standingAgent, workerNodes } from '../payments/standing-config.ts'
 import { verifyRecordedTrigger } from '../payments/standing-send.ts'
 import { match } from '../payments/weekly-model.ts'
-import { channelPlayers, digest, readProfile } from '../payments/config.ts'
+import { channelPlayers, digest, players, readProfile } from '../payments/config.ts'
 import { check as authorised, latest, transfer } from '../payments/journal.ts'
 import { connect, load } from '../payments/store.ts'
 import { deviceDecisions } from './decisions.ts'
@@ -19,18 +20,23 @@ async function main() {
   const commitments = args[0] === '--commitments'
   if (commitments) args.shift()
   const managed = args.length === 1 && args[0] === '--managed'
-  check(managed || !args.length || (args.length === 2 && args[0] === '--device-file' && args[1]))
+  const independent = args.length === 2 && args[0] === '--independent' && Boolean(args[1])
+  check(independent === Boolean(p.independent) &&
+    (independent || managed || !args.length || (args.length === 2 && args[0] === '--device-file' && args[1])))
   check(managed ? !p.device && !p.walletOrigin && !p.practiceDigest : p.device === true)
   const agent = p.standing && standingAgent(p, p.standing.actor)
   const db = connect(p.database)
-  const port = createFiber(workerNodes(p), testnetChain)
+  const port = createFiber(workerNodes(p), testnetChain, independent)
   const games = []
   const hashes = new Set<string>()
-  let device: ReturnType<typeof deviceDecisions> | undefined
+  const devices = new Map<string, ReturnType<typeof deviceDecisions>>()
   try {
-    if (args[1]) device = deviceDecisions(args[1], p)
+    if (independent) {
+      for (const actor of players) devices.set(actor, deviceDecisions(join(args[1], `${actor}.json`), p, actor))
+    } else if (args[1]) devices.set('P10', deviceDecisions(args[1], p))
     for (const game of await load(db, p)) {
       const observed: string[] = []
+      const payers = new Set<string>()
       if (commitments) check(['booked', 'unfilled', 'cancelled', 'rejected'].includes(game.engine.state))
       const payments = await db`SELECT hash,payer,recipient,principal,leg FROM q_payments WHERE game=${game.id}`
       const ledger = new Map(payments.map(row => [row.hash, row]))
@@ -89,12 +95,14 @@ async function main() {
         const row = ledger.get(t.hash)
         if (ev.status === 'paid') {
           check(attempt === latest(game, leg) && leg.status === 'paid' && row?.payer === t.from && row.recipient === t.to && row.leg === leg.id &&
-            BigInt(row.principal) === t.amount && (!p.device || t.from !== 'P10' || attempt.approval?.status === 'approved'))
+            BigInt(row.principal) === t.amount && (!p.device || t.from === 'V' || (!independent && t.from !== 'P10') || attempt.approval?.status === 'approved'))
           ledger.delete(t.hash)
           net.set(t.from, (net.get(t.from) ?? 0n) - t.amount)
           net.set(t.to, (net.get(t.to) ?? 0n) + t.amount)
-          if (t.to === 'V') received += t.amount
-          else returned += t.amount
+          if (t.to === 'V') {
+            received += t.amount
+            payers.add(t.from)
+          } else returned += t.amount
         } else {
           check(!row && (attempt !== latest(game, leg) || leg.status === 'released'))
           if (ev.status === 'released') {
@@ -107,7 +115,9 @@ async function main() {
             else inactive++
           }
         }
-        device?.verify(game.id, attempt, t, ev)
+        const proof = devices.get(t.from === 'V' ? t.to : t.from)
+        check(!independent || proof)
+        proof?.verify(game.id, attempt, t, ev)
         if (commitments) observed.push(digest(JSON.stringify([
           t.hash, t.from, t.to, String(t.amount), leg.kind, String(ev.fee), ev.status, ev.sender, ev.receiver,
         ])))
@@ -124,7 +134,7 @@ async function main() {
       }
       games.push({ run: digest(game.id).slice(0, 12), state: game.engine.state, practice: game.inventory?.practice,
         ...(commitments && { commitment: digest(JSON.stringify(observed.sort())) }),
-        attempts: game.attempts.length, ...(managed && { automatic }), collected: display(received), repaid: display(returned), released: display(unused), refused, inactive })
+        attempts: game.attempts.length, ...(independent && { verifiedPayers: payers.size }), ...(managed && { automatic }), collected: display(received), repaid: display(returned), released: display(unused), refused, inactive })
     }
     check(games.length)
     if (managed) {
@@ -139,6 +149,28 @@ async function main() {
       }, null, 2)}\n`)
       return
     }
+    if (independent) {
+      const signers = []
+      const channels = new Set<string>()
+      const funding = new Set<string>()
+      for (const [actor, proof] of devices) {
+        const { channelId, outpoint, sender, receiver } = await port.snapshot(actor, 'V')
+        check(sender.local === receiver.remote && receiver.local === sender.remote && !sender.offered &&
+          !sender.received && !receiver.offered && !receiver.received)
+        check(!channels.has(channelId) && !funding.has(outpoint))
+        channels.add(channelId)
+        funding.add(outpoint)
+        signers.push({ actor, wallet: digest(p.nodes[actor].key).slice(0, 12),
+          funding: digest(outpoint).slice(0, 12), ...proof.summary(channelId) })
+      }
+      check(games.some(game => game.verifiedPayers === players.length), 'DEVICE_FULL_GAME_REQUIRED')
+      process.stdout.write(`${JSON.stringify({
+        chain: 'Fiber testnet', version: '0.11.0-rc2', independent: true, checked: hashes.size, games,
+        signers, auditedAt: new Date().toISOString(),
+      }, null, 2)}\n`)
+      return
+    }
+    const device = devices.get('P10')
     const { channelId, outpoint, sender, receiver } = await port.snapshot('P10', 'V')
     check(sender.local === receiver.remote && receiver.local === sender.remote && !sender.offered && !sender.received &&
       !receiver.offered && !receiver.received)
@@ -150,7 +182,7 @@ async function main() {
     }
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`)
   } finally {
-    device?.close()
+    for (const device of devices.values()) device.close()
     await db.end()
   }
 }

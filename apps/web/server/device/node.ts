@@ -1,7 +1,7 @@
 import type { Fiber } from '@nervosnetwork/fiber-js'
 
-export type Session = { peer: string; venue: string; chain: string; pinned: string | null; phoneOrigin?: string }
-type Credentials = { key: CryptoKey; iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer; auth: string }
+export type Session = { actor?: string; peer: string; venue: string; chain: string; pinned: string | null; phoneOrigin?: string }
+type Credentials = { actor?: string; key: CryptoKey; iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer; auth: string }
 
 export function ensure(ok: unknown): asserts ok {
   if (!ok) throw new Error('Wallet check failed.')
@@ -23,6 +23,12 @@ function openVault() {
   })
 }
 
+export async function pairingSeat(code: string) {
+  const { available, actor } = await post<{ available: boolean; actor?: string }>('/available', { code })
+  ensure(available && (actor === undefined || /^P(0[1-9]|10)$/.test(actor)))
+  return actor
+}
+
 async function credentials(code?: string) {
   const db = await openVault()
   try {
@@ -32,7 +38,8 @@ async function credentials(code?: string) {
       read.onerror = () => reject(read.error)
     })
     if (stored) return stored
-    ensure(!localStorage.getItem('identity') && code && (await post<{ available: boolean }>('/available', { code })).available)
+    ensure(!localStorage.getItem('identity') && code)
+    const actor = await pairingSeat(code)
     const sdk = '/sdk.js'
     const { randomSecretKey } = await import(sdk) as typeof import('@nervosnetwork/fiber-js')
     const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
@@ -41,7 +48,7 @@ async function credentials(code?: string) {
     const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)
     bytes.fill(0)
     const auth = [...crypto.getRandomValues(new Uint8Array(32))].map(n => n.toString(16).padStart(2, '0')).join('')
-    const pair = { key, iv, data, auth }
+    const pair = { key, iv, data, auth, actor }
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('keys', 'readwrite', { durability: 'strict' })
       tx.oncomplete = () => resolve()
@@ -70,12 +77,14 @@ export async function hasVault() {
 export async function start(code?: string) {
   await credentials(code)
   // Require a successful readback of the non-extractable key before pairing.
-  const { key, iv, data, auth } = await credentials()
+  const { key, iv, data, auth, actor } = await credentials()
   const session = await post<Session>('/session', { auth, code })
   const { peer, venue, chain, pinned, phoneOrigin } = session
+  ensure(actor === session.actor && (actor === undefined || /^P(0[1-9]|10)$/.test(actor)))
   ensure(chain === '0x10639e0895502b5688a6be8cf69460d76541bfa4821629d86d62ba0aae3f9606')
-  ensure(peer.startsWith(`/dns4/${location.hostname}/tcp/${location.port}/wss/p2p/`))
-  if (phoneOrigin) {
+  ensure(peer.startsWith(`/dns4/${location.hostname}/tcp/${location.port || 443}/wss/p2p/`))
+  if (actor) ensure(phoneOrigin === 'https://www.usequorate.xyz' && phoneOrigin !== location.origin)
+  else if (phoneOrigin) {
     const url = new URL(phoneOrigin)
     ensure(url.protocol === 'https:' && url.origin === phoneOrigin && url.hostname === location.hostname && url.origin !== location.origin)
   }
@@ -93,7 +102,7 @@ export async function start(code?: string) {
   }
   const info = await node.nodeInfo()
   ensure(info.version === '0.11.0-rc2' && info.chain_hash === chain && (!pinned || info.pubkey === pinned))
-  const fingerprint = [venue, info.pubkey].join('/')
+  const fingerprint = [venue, info.pubkey, ...(actor ? [actor] : [])].join('/')
   ensure((!pinned && !localStorage.getItem('identity')) || localStorage.getItem('identity') === fingerprint)
   localStorage.setItem('identity', fingerprint)
   const connected = async () => (await node.listPeers()).peers.some(p => p.pubkey === venue)
@@ -113,12 +122,12 @@ export async function start(code?: string) {
   }
   async function renew() {
     const current = await post<Session>('/session', { auth })
-    ensure(current.chain === chain && current.peer === peer && current.venue === venue && current.pinned === info.pubkey &&
+    ensure(current.actor === actor && current.chain === chain && current.peer === peer && current.venue === venue && current.pinned === info.pubkey &&
       current.phoneOrigin === phoneOrigin && localStorage.getItem('identity') === fingerprint)
   }
   await verifyPeer()
   await post('/identity', { pubkey: info.pubkey, script: info.default_funding_lock_script })
-  return { node, venue, pubkey: info.pubkey, phoneOrigin, renew, verifyPeer }
+  return { node, venue, actor, pubkey: info.pubkey, phoneOrigin, renew, verifyPeer }
 }
 
 // The control socket can observe evidence and request a refund invoice. Spending

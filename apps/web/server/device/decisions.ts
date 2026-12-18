@@ -1,4 +1,5 @@
 import { display } from '@quorate/domain'
+import { publicTeamOrigin } from '../../lib/team-origin.ts'
 import { check } from '../fiber/rpc.ts'
 import type { Profile } from '../payments/config.ts'
 import type { Attempt } from '../payments/journal.ts'
@@ -7,14 +8,18 @@ import { acceptedChannel, deviceJournal, registered } from './records.ts'
 
 // The gateway journal proves that the paired browser recorded a decision.
 // Only the independently reconciled Fiber observations count as money paid.
-export function deviceDecisions(file: string, p: Profile) {
+export function deviceDecisions(file: string, p: Profile, actor = 'P10') {
   const journal = deviceJournal(file)
   const { db, config } = journal
   try {
     const { nodes } = registered(journal)
-    check(p.device && p.walletOrigin === config.origin && p.phoneOrigin === config.phoneOrigin &&
-      p.nodes.P10.key === nodes.P10.key && p.nodes.V.key === nodes.V.key && p.nodes.P10.token === nodes.P10.token &&
-      new URL(p.nodes.P10.url).href === new URL(nodes.P10.url).href, 'DEVICE_PROFILE_CHANGED')
+    const expected = p.nodes[actor]
+    const profileMatches = p.independent
+      ? /^P(0[1-9]|10)$/.test(actor) && actor === config.actor && config.phoneOrigin === publicTeamOrigin
+      : actor === 'P10' && config.actor === undefined && p.phoneOrigin === config.phoneOrigin
+    check(profileMatches && p.device && p.walletOrigin === config.origin &&
+      expected?.key === nodes.P10.key && p.nodes.V.key === nodes.V.key && expected.token === nodes.P10.token &&
+      new URL(expected.url).href === new URL(nodes.P10.url).href, 'DEVICE_PROFILE_CHANGED')
     const channel = acceptedChannel(file)
     const lookup = db.prepare('SELECT decision, game, amount, recorded FROM decisions WHERE hash=?')
     let approvals = 0
@@ -24,8 +29,8 @@ export function deviceDecisions(file: string, p: Profile) {
     return {
       verify(game: string, attempt: Attempt, transfer: Transfer, observed: Observation) {
         check(transfer.hash === attempt.hash, 'DEVICE_REQUEST_CHANGED')
-        if (transfer.to === 'P10' && observed.status === 'paid') returned += transfer.amount
-        if (transfer.from !== 'P10') return
+        if (transfer.to === actor && observed.status === 'paid') returned += transfer.amount
+        if (transfer.from !== actor) return
         const approval = attempt.approval
         check(approval && transfer.to === 'V', 'DEVICE_REQUEST_CHANGED')
         const row = lookup.get(attempt.hash)

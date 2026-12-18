@@ -63,7 +63,7 @@ export function bridge() {
   return { connect, ask, close: () => active?.terminate() }
 }
 
-export function approvedCall(method: string, raw: unknown) {
+export function approvedCall(method: string, raw: unknown, actor = 'P10') {
   const p = record(raw)
   if (method === 'node_info') return {}
   if (method === 'list_channels') return { include_closed: false }
@@ -76,14 +76,14 @@ export function approvedCall(method: string, raw: unknown) {
   const amount = quantity(p.amount)
   check(amount > 0n && amount <= football[2].share && quantity(p.expiry) === 600n &&
     quantity(p.final_expiry_delta) === 9600000n && typeof p.payment_preimage === 'string')
-  verifySecret(p.payment_preimage, { from: 'V', to: 'P10', amount, hash: hash(p.payment_hash) })
+  verifySecret(p.payment_preimage, { from: 'V', to: actor, amount, hash: hash(p.payment_hash) })
   return {
     currency: 'Fibt', amount: p.amount, expiry: p.expiry, final_expiry_delta: p.final_expiry_delta,
     payment_preimage: p.payment_preimage, hash_algorithm: 'sha256', allow_mpp: false, allow_trampoline_routing: false,
   }
 }
 
-export function gateway(link: ReturnType<typeof bridge>, db: DatabaseSync, token: string) {
+export function gateway(link: ReturnType<typeof bridge>, db: DatabaseSync, token: string, actor = 'P10') {
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Content-Type', 'application/json')
@@ -103,7 +103,7 @@ export function gateway(link: ReturnType<typeof bridge>, db: DatabaseSync, token
       }
       const { id, method, params } = record(JSON.parse(text))
       check(typeof id === 'string' && typeof method === 'string' && Array.isArray(params))
-      const args = approvedCall(method, params[0] ?? {})
+      const args = approvedCall(method, params[0] ?? {}, actor)
       const value = await link.ask(method, args)
       if (value === null && (method === 'get_payment' || method === 'get_invoice')) {
         const hash = params[0].payment_hash

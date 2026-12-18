@@ -2,7 +2,7 @@ import type { Fiber } from '@nervosnetwork/fiber-js'
 import type { WalletRequest } from '../signer/request.ts'
 import { ensure, post } from './node.js'
 
-export function steps(request: WalletRequest, venue: string, history: string[]) {
+export function steps(request: WalletRequest, venue: string, history: string[], seat?: string) {
   const { payee, actor, late, amount, hash, limit, until, slot, invoice } = request
   const reduced = slot.total === '60.00'
   const rule = slot.reduction
@@ -14,7 +14,8 @@ export function steps(request: WalletRequest, venue: string, history: string[]) 
   } else ensure(slot.total === '72.00' && rule === undefined)
   const caps = reduced ? ['6.00'] : ['7.20', '8.00', '9.00']
   const holds = reduced ? ['6.00'] : ['7.20', '0.80', '1.00']
-  ensure(payee === venue && actor === 'P10' && /^0x[0-9a-f]{64}$/.test(hash))
+  if (seat) ensure(/^P(0[1-9]|10)$/.test(seat) && slot.inventory?.practice === false)
+  ensure(payee === venue && actor === (seat ?? 'P10') && /^0x[0-9a-f]{64}$/.test(hash))
   ensure(typeof late === 'boolean' && Number.isSafeInteger(until) && caps.includes(limit) && Date.now() < Math.min(until, Date.parse(late ? slot.startsAt : slot.deadline)))
   ensure(late ? !history.length && caps.includes(amount) && amount <= limit :
     history.length <= caps.indexOf(limit) && amount === holds[history.length])
@@ -46,7 +47,7 @@ export async function channel(node: Fiber, venue: string) {
   return c
 }
 
-async function validate(node: Fiber, venue: string, request: WalletRequest) {
+async function validate(node: Fiber, venue: string, request: WalletRequest, seat?: string) {
   const historyKey = `approved/${request.game}`
   const previous = localStorage.getItem(historyKey)
   const terms = JSON.stringify([request.limit, request.payee, request.late, request.slot])
@@ -55,7 +56,7 @@ async function validate(node: Fiber, venue: string, request: WalletRequest) {
   const history: string[] = saved.hashes
   ensure(history.length <= 2 && history.every(hash => typeof hash === 'string' && /^0x[a-f0-9]{64}$/.test(hash)) &&
     new Set(history).size === history.length && !history.includes(request.hash))
-  const amount = steps(request, venue, history)
+  const amount = steps(request, venue, history, seat)
   const result = await node.parseInvoice({ invoice: request.invoice })
   verifyInvoice(request, amount, result.invoice)
   const c = await channel(node, venue)
@@ -63,7 +64,7 @@ async function validate(node: Fiber, venue: string, request: WalletRequest) {
   return { amount, history, historyKey, terms, previous }
 }
 
-export async function review(node: Fiber, venue: string, link: string, remember?: (game: string) => void) {
+export async function review(node: Fiber, venue: string, link: string, remember?: (game: string) => void, seat?: string) {
   const { request, decision, game } = await post<{request?: WalletRequest; decision?: string; game?: string}>('/review', { link })
   if (decision) {
     if (game) remember?.(game)
@@ -71,13 +72,13 @@ export async function review(node: Fiber, venue: string, link: string, remember?
   }
   ensure(request)
   remember?.(request.game)
-  const initial = await validate(node, venue, request)
+  const initial = await validate(node, venue, request, seat)
   const reviewed = JSON.stringify(request)
   let decided = false
   async function act(approved: boolean, connected = () => true) {
     ensure(request && typeof approved === 'boolean' && !decided && JSON.stringify(request) === reviewed)
     decided = true
-    const { amount, history, historyKey, terms, previous } = await validate(node, venue, request)
+    const { amount, history, historyKey, terms, previous } = await validate(node, venue, request, seat)
     ensure(connected() && initial.previous === previous && JSON.stringify(request) === reviewed)
     const response = await post<{ recorded?: boolean }>('/decision', { link, decision: approved ? 'approved' : 'refused' })
     ensure(response.recorded === true)
@@ -86,7 +87,7 @@ export async function review(node: Fiber, venue: string, link: string, remember?
     // cause an automatic resend, even if the tab is reloaded.
     ensure(connected() && JSON.stringify(request) === reviewed && localStorage.getItem(historyKey) === previous)
     localStorage.setItem(historyKey, JSON.stringify({ terms, hashes: [...history, request.hash] }))
-    steps(request, venue, history)
+    steps(request, venue, history, seat)
     const sent = await node.sendPayment({ invoice: request.invoice, amount: `0x${amount.toString(16)}`,
       payment_hash: request.hash as `0x${string}`, target_pubkey: venue, max_fee_amount: '0x0' })
     ensure(sent.payment_hash === request.hash && ['Created', 'Inflight', 'Success'].includes(sent.status) && BigInt(sent.fee) === 0n)

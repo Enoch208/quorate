@@ -5,6 +5,7 @@ import { ownerOnly } from '../signer/config.ts'
 import { digest, match } from '../signer/request.ts'
 
 type Settings = {
+  actor?: string
   origin: string
   code: string
   phoneOrigin?: string
@@ -24,8 +25,8 @@ export function validPairingCode(config: Pick<Settings, 'code' | 'pairUntil'>, c
   return typeof code === 'string' && pairingOpen(config) && match(code, config.code)
 }
 
-export const scopeFor = (config: Pick<Settings, 'origin' | 'venue' | 'token'>) =>
-  digest(JSON.stringify([testnetChain, config.origin, config.venue.key, config.token]))
+export const scopeFor = (config: Pick<Settings, 'origin' | 'venue' | 'token' | 'actor'>) =>
+  digest(JSON.stringify([testnetChain, config.origin, config.venue.key, config.token, ...(config.actor === undefined ? [] : [config.actor])]))
 
 export function walletDestinations(db: DatabaseSync, phoneOrigin?: string) {
   const row = db.prepare('SELECT funded,invitation FROM onboarding WHERE id=1').get()

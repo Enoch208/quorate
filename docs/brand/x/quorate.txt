@@ -1,0 +1,41 @@
+Display name
+Quorate
+
+Website
+https://usequorate.xyz
+
+Bio
+Book a football pitch together. Set your limit and pay only if enough players join. If the squad grows, your share drops. Built on the Fiber testnet.
+
+In one sentence
+Quorate lets football teams split the cost of a pitch without the captain paying for everyone upfront.
+
+What we built
+We built Quorate so the captain can organise a game without paying for the whole team. One link goes in the group chat. Each player privately sets the most they’ll pay. Quorate finds the largest group that can split the pitch fee equally within those limits.
+
+On the Fiber testnet, Quorate puts each player’s approved amount on hold. If the group can cover the pitch, each player pays just their share. If the group falls short, Quorate releases the holds and nobody pays.
+
+If more players join after payment, the first players can claim the difference. Their receipts show what the venue still owes them and what they’ve received.
+
+Pinned post
+Two more players join after you’ve paid for the pitch. Who gets the difference?
+
+You do.
+
+In our Fiber testnet demo, the share fell from 9.00 to 7.20 test CKB. The first eight wallets each got 1.80 test CKB back.
+
+https://usequorate.xyz/evidence?recording=B#check-receipt
+
+Try the simulation
+https://usequorate.xyz/demo
+
+Try a practice game with team wallets on the Fiber testnet
+https://live.usequorate.xyz/live
+
+Both demos use test CKB, which has no cash value. Neither reserves a real pitch.
+
+Profile image description
+Quorate’s white, circular Q on a blue background.
+
+Cover image description
+Light spills over the edge of a football against a navy sky. The Quorate logo sits above the words “Book a pitch. Split the cost.”

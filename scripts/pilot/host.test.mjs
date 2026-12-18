@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { testnetChain } from '../../apps/web/server/fiber/rpc.ts'
 import { digest, identities, login } from '../../apps/web/server/payments/config.ts'
 import { create, json, pinned } from './files.mjs'
-import { personal, profiles } from './device.mjs'
+import { currentPractice, personal, profiles } from './device.mjs'
 
 const origin = port => `https://host.invalid:${port}`
 function setup(t) {
@@ -33,6 +33,15 @@ function setup(t) {
   create(`${root}/template.json`, template)
   return { root, dir, file, nodes, source, template }
 }
+
+test('an older receipt updated by the worker cannot replace the current invitation', () => {
+  const old = { engine: { state: 'unfilled', legs: [] } }
+  const active = { engine: { state: 'open', legs: [] } }
+  assert.equal(currentPractice([old, active]), active)
+  assert.equal(currentPractice([active, old]), active)
+  assert.equal(currentPractice([old]), old)
+  assert.equal(currentPractice([]), undefined)
+})
 
 test('restart preserves both desk identities, isolates grants and refuses a substituted wallet', t => {
   const { dir, file, nodes, source, template } = setup(t)

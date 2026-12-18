@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { accept, confirmFunding, deviceBinding, deviceStatus, publishInvitation } from '../../apps/web/server/device/provision.ts'
 import { digest, readProfile } from '../../apps/web/server/payments/config.ts'
+import { finished } from '../../apps/web/server/payments/practice.ts'
 import { service } from '../../apps/web/server/payments/service.ts'
 import { connect, load, operating } from '../../apps/web/server/payments/store.ts'
 import { startPhone } from '../../apps/web/server/phone/index.ts'
@@ -64,9 +65,14 @@ export function profiles(dir, file, source, template, nodes) {
   }
 }
 
+export function currentPractice(games) {
+  const now = Date.now()
+  return games.find(game => !finished(game, now)) ?? games[0]
+}
+
 async function firstInvitation(db, p, file, path) {
   assert(p.practiceDigest && p.inventory?.practice && !p.operatorDesk)
-  let [game] = await load(db, p)
+  let game = currentPractice(await load(db, p))
   if (!game) {
     const view = await service(db, p, 'P01', null)
     assert(view.canCreate && view.offer && view.slot.inventory.practice)
@@ -155,7 +161,7 @@ export async function personal({ root, origin, tls, child, worker }) {
       if (stage === 'awaiting-pairing') data.wallet = `${wallet}#pair=${json(file).code}`
       else if (stage !== 'expired') data.wallet = wallet
       if (!active) return data
-      const [latest] = await load(db, active.practice)
+      const latest = currentPractice(await load(db, active.practice))
       const invitation = latest && `${phoneOrigin}/dashboard/testnet/${latest.id}`
       return { ...data, ...active.access, invitation,
         venue: `${origin(8750)}/dashboard/testnet`, practice: `${origin(8751)}/dashboard/testnet` }

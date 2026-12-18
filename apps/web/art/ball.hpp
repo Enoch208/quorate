@@ -68,15 +68,15 @@ struct Football {
     }
     float s = best - next;
     float gap = bell(s * 210);
-    float bevel = bell((s - .008f) * 218);
+    float bevel = bell((s - .008f) * 180);
     float lip = dot(panels[neighbour] + panels[face] * -1, Vec{light, 1, -.62f});
     float rim = bell(z * 2.2f);
-    float gloss = bell((z - .26f) * 4.4f) * (.42f + .58f * distance);
+    float gloss = bell((z - .28f) * 4.f) * (.44f + .56f * distance);
     RGB tint = RGB{49, 75, 151} * (1 - distance) + RGB{143, 105, 80} * distance;
     RGB fill = RGB{13, 17, 31} + RGB{18, 24, 46} * (1 - z * .9f) + tint * (.2f * rim + .28f * gloss);
     float grain = texture(n);
-    float leather = (face < 12 ? .47f : .98f) + (.17f + .52f * gloss) * grain;
-    float stitch = (.4f + 1.6f * gloss) * clip(.25f + lip) * bevel;
-    return fill * (leather * (1 - gap * .81f - .18f * bell(s * 62))) + tint * (.37f * stitch);
+    float leather = (face < 12 ? .44f : 1.06f) + (.12f + .35f * gloss) * grain;
+    float stitch = (.52f + 1.6f * gloss) * clip(.25f + lip) * bevel;
+    return fill * (leather * (1 - gap * .81f - .18f * bell(s * 62))) + tint * (.48f * stitch);
   }
 };

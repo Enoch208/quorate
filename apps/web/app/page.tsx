@@ -15,7 +15,6 @@ function Campaign() {
       <Dawn />
       <div className="hero-copy">
         <h1 id="headline">Book a pitch. Split the cost.</h1>
-        <p>Set a private limit. The captain pays nothing upfront. Nobody pays unless enough players join to cover the fee.</p>
         <div className="hero-actions">
           <div className="hero-roles">
             <a href="/demo" className="pill launch">Try as a player <Arrow /></a>

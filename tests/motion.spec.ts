@@ -15,6 +15,9 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('button', { name: 'Pause animation' })).toBeAttached()
     await page.evaluate(() => document.fonts.ready)
     const hero = page.locator('.campaign .horizon')
+    await expect.poll(() => hero.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeGreaterThan(0)
+    const asset = width === 390 ? 'dawn-mobile.mp4' : 'dawn.mp4'
+    expect(await hero.evaluate((node: HTMLVideoElement) => new URL(node.currentSrc).pathname)).toBe(`/art/${asset}`)
     const copy = page.locator('.hero-copy')
     const position = () => hero.evaluate((node) => getComputedStyle(node).translate)
     const original = await position()

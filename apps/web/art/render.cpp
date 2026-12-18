@@ -8,7 +8,7 @@
 #include <future>
 #include <vector>
 
-constexpr int width = 1600, height = 1000, frames = 360;
+constexpr int width = 1600, height = 1000, frames = 300;
 constexpr float tau = 6.283185307f;
 using Frame = std::vector<uint8_t>;
 
@@ -24,7 +24,7 @@ constexpr RGB ice{154, 185, 255}, ivory{255, 250, 236};
 
 float clip(float x) { return std::clamp(x, 0.f, 1.f); }
 float bell(float t) { return std::exp(-t * t); }
-float horizon(float x) { return .65f + .455f * (1 - std::sqrt(1 - x * x / 2.56f)); }
+float horizon(float x) { return .59f + .455f * (1 - std::sqrt(1 - x * x / 2.56f)); }
 uint8_t byte(float v) { return static_cast<uint8_t>(std::clamp(v + .5f, 0.f, 255.f)); }
 
 float noise(unsigned seed) {
@@ -60,8 +60,9 @@ RGB atmosphere(float x, float y, float h, float dx, float distance, const Orbit 
   scene = scene + RGB{91, 76, 84} * (bell(h * 11) * twilight * .57f);
   scene = scene + sun * (distance * (.16f * bell(h * 4) + .46f * bell(h * 15)));
   scene = scene + ivory * (.21f * bell(h * 72) * twilight);
-  float pocket = bell((x + .14f) * 3.5f) * bell((y - .55f) * 6);
-  return scene * (1 - .27f * pocket) + ice * (.045f * bell(dx * 5) * beams * sky);
+  // Leave the rim fully lit. Keep the moving beams quieter behind the headline.
+  float pocket = bell(x * .95f) * bell((y - .44f) * 9);
+  return scene * (1 - .42f * pocket) + ice * (.045f * bell(dx * 5) * beams * sky);
 }
 
 RGB shade(float x, float y, const Orbit &orbit) {

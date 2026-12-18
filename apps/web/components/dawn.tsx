@@ -46,10 +46,12 @@ export function Dawn() {
         loop
         preload="none"
         poster="/art/dawn.webp"
-        src="/art/dawn.mp4"
         disablePictureInPicture
         onPlaying={(event) => { delete event.currentTarget.dataset.fallback }}
-      />
+      >
+        <source src="/art/dawn-mobile.mp4" media="(max-width: 600px)" type="video/mp4" />
+        <source src="/art/dawn.mp4" type="video/mp4" />
+      </video>
     </div>
   )
 }

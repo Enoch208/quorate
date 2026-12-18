@@ -17,11 +17,12 @@
   content:"";position:absolute;inset:0;z-index:1;
   background:radial-gradient(ellipse 34% 20% at 50% 55%,#090d1f65,transparent)
 }
-.campaign .sky::before {
+:where(.campaign:not(.missing)) .sky::before {content:none}
+.missing .sky::before {
   background:radial-gradient(ellipse 46% 13% at 50% 55%,#090d1f94 52%,transparent)
 }
 .hero-copy {
-  position:absolute;bottom:40%;display:flex;flex-direction:column;align-items:center;
+  position:absolute;bottom:50%;display:flex;flex-direction:column;align-items:center;
   width:calc(100% - 32px);line-height:1.42
 }
 .hero-copy h1 {
@@ -33,10 +34,11 @@
   text-wrap:balance;margin:clamp(18px,3svh,34px) auto 0;max-width:19em;text-shadow:0 2px 10px #0c142f99
 }
 .hero-actions {
-  position:absolute;top:calc(100% + max(51px,9.4svh));display:grid;justify-items:center;
+  position:absolute;top:calc(100% + max(81px,15svh));display:grid;justify-items:center;
   width:100%;gap:clamp(16px,2.4svh,24px)
 }
-.campaign .hero-copy>p {max-width:24em}
+.missing .hero-copy {bottom:40%}
+.missing .hero-copy>p {max-width:24em}
 .hero-roles {display:flex;justify-content:center;align-items:stretch;gap:clamp(12px,1.6vw,24px)}
 .captain-link {
   display:flex;align-items:center;justify-content:center;border:1px solid #ffffff99;border-radius:40px;
@@ -46,19 +48,18 @@
 @media(max-width:540px) {
   .hero-roles .launch,.captain-link {font-size:clamp(14px,4.15vw,17px);padding:0 .9em;gap:8px;min-height:52px}
   .hero-roles .launch svg {width:1em}
-  .campaign .hero-copy>p {max-width:18em}
+  .missing .hero-copy>p {max-width:18em}
 }
 @media(max-width:359px) {
   .hero-roles .launch,.captain-link {padding-inline:.65em}
 }
 @media(max-height:720px) {
   .campaign .hero-copy h1 {font-size:clamp(42px,min(15.45vw,12svh),88px)}
-  .campaign .hero-copy>p {font-size:18px;margin-top:16px}
-  .campaign .hero-actions {top:calc(100% + 54px);gap:12px}
+  .missing .hero-copy>p {font-size:18px;margin-top:16px}
+  .hero-actions {gap:12px}
   .hero-roles .launch {min-height:48px}
 }
 @media(max-width:540px) and (max-height:830px) {
-  .campaign .hero-actions {top:calc(100% + max(54px,8svh))}
   .campaign .campaign-tools {bottom:12px}
 }
 .launch {
@@ -80,7 +81,7 @@
   .hero-copy h1 {font-size:min(14.3vw,14svh)}
   .hero-copy p {font-size:clamp(18px,3.65vw,23px)}
   .campaign-tools {left:20px;right:20px}
-  .campaign .sky::before {background:radial-gradient(ellipse 84% 14% at 50% 55%,#0a102880 35%,transparent)}
+  .missing .sky::before {background:radial-gradient(ellipse 84% 14% at 50% 55%,#0a102880 35%,transparent)}
 }
 @media(max-width:600px) {
   .hero-copy h1 {font-size:clamp(42px,min(15.45vw,14svh),88px)}

@@ -1,7 +1,7 @@
 .campaign {--progress:0}
 :where(.campaign) .horizon {
   translate:0 calc(var(--progress) * 17%);
-  scale:calc(1 + var(--progress) * .42);transform-origin:50% 65%
+  scale:calc(1 + var(--progress) * .42);transform-origin:50% 59%
 }
 .campaign .hero-copy {
   transform-origin:50% 100%;
@@ -29,7 +29,10 @@ footer .horizon {translate:0 calc((1 - var(--progress,1)) * 16%)}
   body[data-motion=playing] .film[open] {animation:arrive .33s var(--ease)}
   .campaign h1 {animation:rise .9s var(--ease) backwards}
   .hero-copy p {animation:rise .86s .11s var(--ease) backwards}
-  .hero-actions {animation:rise .8s .19s var(--ease) backwards}
+  .hero-actions {animation:rise .8s .11s var(--ease) backwards}
+  .campaign:not(.missing) .sky {animation:kickoff 1.5s var(--ease) backwards;transform-origin:50% 59%}
+  body[data-motion=paused] .campaign .sky {animation-play-state:paused}
+  @keyframes kickoff {from {transform:translateY(4%) scale(1.08)}}
   body[data-motion=playing] .campaign-tools a svg {animation:down 2.4s ease-in-out infinite}
   body[data-motion=playing] :is(.result,.ledger,.dial strong,.explanation p) {animation:arrive .42s var(--ease) backwards}
   body[data-motion=playing] .horizon[data-fallback] {animation:drift 8s ease-in-out infinite alternate}

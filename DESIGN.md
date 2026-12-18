@@ -26,7 +26,7 @@ Use the closest structure. A new route does not justify a new visual identity. R
 
 - Keep the fixed campaign header on one line on the public homepage and missing-page screen. Place the radial mark and Quorate wordmark at the left and one contextual link at the right. Align their vertical centres. Keep status banners, promotional copy and extra actions out of this row.
 - Use the shared `.container` for editorial sections. It caps content at 1,560 px with side gutters of `clamp(18px, 5vw, 76px)`. At a 1,800 px viewport, the content edges sit 120 px from each side.
-- Anchor the homepage to the glowing football horizon. Keep the title and support line clear of the brightest edge and place the primary button below it. This full-height opening belongs on the homepage.
+- Anchor the homepage to the glowing football horizon. Keep the two-line title above the moving light and both role buttons below it. Leave the gap clear. Explain the split at the fixture, without a paragraph over the ball.
 - Pair the primary player action with an outlined captain action. Only the film control sits below them. Put live Fiber testnet play in the game menu, search and footer. Explain the simulation at the price comparison and on the demo fixture, before a player commits.
 - Give the product visual roughly half the width of a desktop section. The walkthrough uses 41% for the text and 53% for the scene. Keep headings and actions on the same left edge. Stack the scene above the steps at 900 px and below.
 - Use the dashboard workspace for game creation, review, invitations, confirmation, receipts and both interactive demos. Keep the fixture and total alongside the decision. Use 18 px outer gutters and 18 px inner padding on phones.

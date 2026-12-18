@@ -159,7 +159,7 @@ See the [Quorate design standard](DESIGN.md) for page layouts, typography, payme
 
 ## Rebuild the artwork
 
-Run `pnpm art` with Bash, a C++17 compiler, pkg-config, libwebp, FFmpeg with libx264 and Playwright Chromium installed. The C++ renderer draws a rotating football and the light along its edge. It writes a 12-second loop and its first frame to `apps/web/public/art`. The homepage has a pause control and starts with the still frame when reduced motion is enabled.
+Run `pnpm art` with Bash, a C++17 compiler, pkg-config, libwebp, FFmpeg with libx264 and Playwright Chromium installed. The C++ renderer draws a rotating football and the light along its edge. The build writes desktop and mobile versions of the same 10-second loop and its opening frame to `apps/web/public/art`. The homepage has a pause control and starts with the still frame when reduced motion is enabled.
 
 The renderer also draws the ten segments of the ring in the [money back example](http://localhost:5240/#return). Two lighter segments represent the players who joined after booking. In [How it works](http://localhost:5240/#how), scroll on desktop or select a step to see the invitation, spending limit and both booking outcomes.
 

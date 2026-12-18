@@ -53,7 +53,7 @@ for (const [width, height] of [
     await expect(campaign.getByText(/Simulation in test CKB|No wallet needed|Or play a real Fiber/i)).toHaveCount(0)
     await expect(campaign.getByRole('button', { name: /Watch demo/ })).toBeInViewport({ ratio: 1 })
     await expect(page.locator('#game .currency-note')).toContainText('Try this simulation without a wallet.')
-    await expect(campaign).toContainText(/private limit.*captain pays nothing upfront.*Nobody pays unless enough players/)
+    await expect(campaign.locator('.hero-copy > p')).toHaveCount(0)
     await expect(page.getByRole('banner').getByRole('link', { name: 'Dashboard' })).toBeInViewport()
     await expect(page.locator('.campaign .sky')).toHaveCSS('background-image', /radial-gradient/)
     const film = campaign.locator('video.horizon')

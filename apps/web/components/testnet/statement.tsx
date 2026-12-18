@@ -1,5 +1,5 @@
 import ArrowDown01Icon from '@hugeicons/core-free-icons/ArrowDown01Icon'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { amount } from '../../lib/games'
 import type { LiveGame, Proof } from '../../lib/testnet'
 import { Icon } from '../icon'
@@ -61,13 +61,22 @@ function Evidence({ proof }: { proof: Proof }) {
 }
 
 export function Statement({ game, venue, children }: { game: LiveGame; venue: boolean; children?: ReactNode }) {
-  const showPersonal = !venue && (game.limit || game.proofs.length || amount(game.owed) > 0n)
+  const showPersonal = !venue && !!(game.limit || game.proofs.length || amount(game.owed) > 0n)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const opened = useRef(false)
+  const canOpen = showPersonal && !game.walletRequest
+  useEffect(() => {
+    if (!canOpen || opened.current || window.location.hash !== '#receipt' || !heading.current) return
+    opened.current = true
+    heading.current.focus({ preventScroll: true })
+    heading.current.scrollIntoView({ block: 'center' })
+  }, [canOpen])
   return (
     <>
-      {(venue || !!showPersonal) && (
+      {(venue || showPersonal) && (
         <>
           <div className="statement-heading">
-            <h3>{venue ? 'Venue totals' : 'Your receipt'}</h3>
+            <h3 ref={heading} tabIndex={-1}>{venue ? 'Venue totals' : 'Your receipt'}</h3>
             <span>test CKB</span>
           </div>
           <Ledger rows={venue ? team(game) : personal(game)} />

@@ -52,6 +52,7 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
   let pinned: string | null = null
   const sessions = new Set<string>()
   const decisions: string[] = []
+  let invitation = practice
   let checks = 0
   let reviews = 0
   let withdrawals = 0
@@ -89,7 +90,9 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
       if (body.withdraw) withdrawals++
       return json({ clear: !body.withdraw || permitted })
     }
-    if (path === '/setup') return json({ funded: true, invite: `${phoneOrigin}/dashboard/testnet/${practice}` })
+    if (path === '/setup') return json({
+      funded: true, invite: `${phoneOrigin}/dashboard/testnet/${invitation}`, receipt: decisions.includes('approved') ? game : null,
+    })
     if (path === '/review') {
       reviews++
       return json(decisions.length ? { decision: decisions[0], game } : { request })
@@ -114,7 +117,7 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
   page.on('pageerror', e => errors.push(e.message))
   const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
   const button = (name: string) => page.getByRole('button', { name })
-  const receipt = page.getByRole('link', { name: 'Return to your game' })
+  const receipt = page.getByRole('link', { name: 'Open game receipt' })
   await page.goto(`${origin}/#pair=${'a'.repeat(32)}`)
   if (engine === webkit && await page.evaluate(() => typeof SharedArrayBuffer === 'undefined')) {
     await heading('Browser unsupported')
@@ -127,6 +130,8 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
   await button('Create device wallet').click()
   await heading('Wallet connected')
   assert.equal(new URL(page.url()).hash, '')
+  assert.equal(await receipt.count(), 0)
+  assert(await page.getByRole('link', { name: 'Open practice invitation' }).isVisible())
   await page.evaluate(id => {
     localStorage.setItem('opening', id)
     localStorage.setItem('proposal', 'stalled')
@@ -179,7 +184,7 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
   await button('Approve reservation').click()
   await heading('Check your receipt')
   assert.deepEqual(decisions, ['approved'])
-  const href = `${phoneOrigin}/dashboard/testnet/${game}`
+  const href = `${phoneOrigin}/dashboard/testnet/${game}#receipt`
   assert.equal(await receipt.getAttribute('href'), href)
   await page.reload()
   await heading('Wallet connected')
@@ -188,6 +193,26 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
   await heading('Already reviewed')
   assert.equal(await receipt.getAttribute('href'), href)
   assert.equal(await page.evaluate(() => localStorage.getItem('sends')), '1')
+  assert.deepEqual(decisions, ['approved'])
+  await page.close()
+  const reopened = await context.newPage()
+  reopened.setDefaultTimeout(5000)
+  await reopened.goto(origin)
+  const recovered = reopened.getByRole('link', { name: 'Open game receipt' })
+  const next = reopened.getByRole('link', { name: 'Open practice invitation' })
+  await recovered.waitFor()
+  assert.equal(await recovered.getAttribute('href'), href)
+  assert.equal(await next.getAttribute('href'), `${phoneOrigin}/dashboard/testnet/${practice}`)
+  for (const [width, height] of [[320, 720], [375, 812], [390, 844], [768, 1024], [1440, 900]]) {
+    await reopened.setViewportSize({ width, height })
+    assert.equal(await reopened.evaluate(() => document.documentElement.scrollWidth), width)
+    assert(await recovered.isVisible() && await next.isVisible())
+  }
+  invitation = game
+  await reopened.reload()
+  await recovered.waitFor()
+  assert.equal(await next.count(), 0)
+  assert.equal(await reopened.evaluate(() => localStorage.getItem('sends')), '1')
   assert.deepEqual(decisions, ['approved'])
   assert.equal(sessions.size, 1)
   assert.deepEqual(errors, [])

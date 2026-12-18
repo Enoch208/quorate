@@ -13,7 +13,7 @@ import { body, limitRequests } from '../phone/proxy.ts'
 import { ownerOnly } from '../signer/config.ts'
 import { digest, isPublicOrigin, unpack } from '../signer/request.ts'
 import { bridge, gateway } from './bridge.ts'
-import { pairingOpen, scopeFor, validPairingCode } from './records.ts'
+import { pairingOpen, scopeFor, validPairingCode, walletDestinations } from './records.ts'
 import { watchPairing } from './renew.ts'
 import { checkOpening } from './provision.ts'
 import { readInvoice, payable } from '../fiber/invoice.ts'
@@ -121,13 +121,7 @@ async function start(path: string) {
         check(typeof input.withdraw === 'boolean')
         return json({ clear: await checkOpening(path, input.id, input.withdraw) })
       }
-      if (req.url === '/setup') {
-        const row = db.prepare('SELECT funded,invitation FROM onboarding WHERE id=1').get()
-        const id = row?.invitation
-        const invite = cfg.phoneOrigin && typeof id === 'string' && /^[0-9a-f]{48}$/.test(id)
-          ? `${cfg.phoneOrigin}/dashboard/testnet/${id}` : null
-        return json({ funded: row?.funded === 1, invite })
-      }
+      if (req.url === '/setup') return json(walletDestinations(db, cfg.phoneOrigin))
       if (req.url === '/identity') {
         const { pubkey, script } = input
         check(typeof pubkey === 'string' && /^0[23][a-f0-9]{64}$/.test(pubkey))

@@ -11,7 +11,7 @@ const write = (key: string, value: string) => { field(key).textContent = value }
 function display(title: string, status: string) {
   write('title', title)
   write('status', status)
-  for (const id of ['setup', 'open', 'withdraw', 'approve', 'decline', 'details', 'retry', 'invite']) field(id).hidden = true
+  for (const id of ['setup', 'open', 'withdraw', 'approve', 'decline', 'details', 'retry', 'invite', 'practice']) field(id).hidden = true
 }
 
 function action(key: string, run: () => Promise<void>) {
@@ -50,6 +50,7 @@ async function launch() {
   let busy = false
   let funded = false
   let invite: string | null = null
+  let receipt: string | null = null
   let last = ''
   async function cancelOpening(id: string) {
     if (busy || !online) return
@@ -82,14 +83,20 @@ async function launch() {
     sessionStorage.setItem('reviewed-game', game)
   }
   function showInvite(originalOnly = false) {
-    const game = sessionStorage.getItem('reviewed-game')
+    const game = sessionStorage.getItem('reviewed-game') ?? (originalOnly ? null : receipt)
     if (game) ensure(/^[0-9a-f]{48}$/.test(game))
-    const destination = game && phoneOrigin ? `${phoneOrigin}/dashboard/testnet/${game}` : !game && !originalOnly && invite
-    if (!destination) return
-    const url = new URL(destination)
-    field('invite').setAttribute('href', url.href)
-    write('invite', game ? 'Return to your game' : 'Open practice invitation')
-    field('invite').hidden = false
+    const destination = game && phoneOrigin ? `${phoneOrigin}/dashboard/testnet/${game}` : null
+    if (destination) {
+      field('invite').setAttribute('href', `${destination}#receipt`)
+      write('invite', 'Open game receipt')
+      field('invite').hidden = false
+    }
+    if (!originalOnly && invite && invite !== destination) {
+      const link = destination ? 'practice' : 'invite'
+      field(link).setAttribute('href', invite)
+      write(link, 'Open practice invitation')
+      field(link).hidden = false
+    }
   }
   async function refresh() {
     if (reading || !online) return
@@ -101,10 +108,14 @@ async function launch() {
       const ready = c?.enabled && c.state.state_name === 'ChannelReady'
       const opening = localStorage.getItem('opening')
       const pending = Boolean(c || opening)
-      if (!busy && ((!ready && !pending && !funded) || (ready && !invite && !sessionStorage.getItem('reviewed-game')))) {
-        const stage = await post<{funded: boolean; invite: string | null}>('/setup', {})
+      if (!busy && ((!ready && !pending && !funded) || (ready && !invite && !receipt))) {
+        const stage = await post<{funded: boolean; invite: string | null; receipt?: string | null}>('/setup', {})
         if (!online || version !== generation) return
         funded = stage.funded
+        if (stage.receipt) {
+          ensure(typeof stage.receipt === 'string' && /^[0-9a-f]{48}$/.test(stage.receipt))
+          receipt = stage.receipt
+        }
         if (stage.invite && !invite) {
           const destination = new URL(stage.invite)
           ensure(destination.origin === phoneOrigin && stage.invite === destination.origin + destination.pathname &&
@@ -174,7 +185,7 @@ async function launch() {
     const offer = await review(node, venue, link, remember).catch(() => null)
     if (offer === null) return checkReceipt()
     if (!offer) {
-      display('Already reviewed', 'Return to your game to see the payment status.')
+      display('Already reviewed', 'Open the receipt to check the payment status.')
       showInvite(true)
       busy = false
       return

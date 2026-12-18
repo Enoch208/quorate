@@ -519,6 +519,29 @@ test('phone invitation stays on one game across login, wallet approval and retur
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
 
+test('opening a wallet receipt goes straight to the original claim after login and never submits it', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const { commands, view } = await fixture(page, {
+    ...game, state: 'cancelled', status: 'Refund due', canJoin: false, canClaim: true,
+    paid: '7.20', limit: '7.20', owed: '7.20', totals: { paid: '72.00', received: '64.80', owed: '7.20' },
+  }, null)
+  view.phone = true
+  view.device = true
+  view.wallet = 'interactive'
+  view.phoneWalletOrigin = phoneWalletOrigin
+  await page.goto(`${invitation}#receipt`)
+  await page.getByLabel('Access code').fill('sample-player')
+  await button(page, 'View invitation').click()
+  const heading = page.getByRole('heading', { name: 'Your receipt' })
+  await expect(heading).toBeFocused()
+  await expect(heading).toBeInViewport()
+  await expect(button(page, 'Claim 7.20 test CKB')).toBeInViewport()
+  await page.reload()
+  await expect(heading).toBeFocused()
+  await expect(button(page, 'Claim 7.20 test CKB')).toBeInViewport()
+  expect(commands.map(c => c.action)).toEqual(['login'])
+})
+
 test('phone wallet rejects local addresses, other hosts, wrong paths and missing configuration', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const { view, commands } = await fixture(page, { ...awaiting }, 'P10')

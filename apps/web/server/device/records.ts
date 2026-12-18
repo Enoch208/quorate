@@ -27,6 +27,19 @@ export function validPairingCode(config: Pick<Settings, 'code' | 'pairUntil'>, c
 export const scopeFor = (config: Pick<Settings, 'origin' | 'venue' | 'token'>) =>
   digest(JSON.stringify([testnetChain, config.origin, config.venue.key, config.token]))
 
+export function walletDestinations(db: DatabaseSync, phoneOrigin?: string) {
+  const row = db.prepare('SELECT funded,invitation FROM onboarding WHERE id=1').get()
+  const recent = db.prepare("SELECT game FROM decisions WHERE decision='approved' ORDER BY recorded DESC, rowid DESC LIMIT 1").get()
+  const gameId = (id: unknown) => phoneOrigin && typeof id === 'string' && /^[0-9a-f]{48}$/.test(id) ? id : null
+  const invite = gameId(row?.invitation)
+  const receipt = gameId(recent?.game)
+  return {
+    funded: row?.funded === 1,
+    invite: invite ? `${phoneOrigin}/dashboard/testnet/${invite}` : null,
+    ...(receipt && { receipt }),
+  }
+}
+
 export function deviceJournal(file: string, readOnly = true) {
   ownerOnly(file)
   const config: Settings = JSON.parse(readFileSync(file, 'utf8'))

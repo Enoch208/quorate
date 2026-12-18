@@ -14,7 +14,7 @@ section{background:#fff;padding:18px;border:1px solid #e1e5ee;border-radius:20px
 button,a{display:block;text-decoration:none;text-align:center;font:550 16px DM,system-ui,sans-serif;width:100%;padding:15px 8px;background:#375ed3;color:white;border:0;border-radius:40px;margin:12px 0;cursor:pointer}
 summary{cursor:pointer;margin:0}
 button:hover,a:hover{background:#2147bb}a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #2544a7;outline-offset:4px}
-#decline{border:1px solid #e1e5ee;background:white;color:#171a29}
+#decline,#practice{border:1px solid #e1e5ee;background:white;color:#171a29}
 [hidden]{display:none}dl,dd,dt{margin:0}dl div{display:flex;justify-content:space-between;gap:14px;padding:9px 0}
 dt{color:#586074}
 dd{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;font-weight:550}

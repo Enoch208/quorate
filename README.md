@@ -6,6 +6,8 @@ Each player sets a private limit. Quorate finds the largest group that can affor
 
 **[usequorate.xyz](https://usequorate.xyz/)** · [Play on Fiber testnet](https://live.usequorate.xyz/live) · [Three-minute judge guide](https://usequorate.xyz/evidence#judge-title)
 
+**Team** · Quorate — Enoch and Shafe
+
 ## Be the tenth player
 
 Nine people want to play. The pitch costs 72.00 test CKB. At 8.00 each, two players can’t afford it. With you, the price drops to 7.20 for everyone.

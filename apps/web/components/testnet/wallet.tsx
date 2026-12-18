@@ -7,6 +7,7 @@ import { localTime } from './venue'
 export type ApprovalWallet = { kind: 'phone'; origin?: string; device?: boolean } | { kind: 'local' }
 export const deviceNotice = 'This browser signs your Fiber payments. Keep your wallet tab open. If your phone sleeps, return to that tab to reconnect.'
 export const phoneNotice = 'This phone signs your approval. A dedicated Fiber node on your Mac signs the payment.'
+export const teamNotice = 'You set the limit. Quorate signs the payment from your assigned wallet. Test CKB has no cash value.'
 
 export function useElapsed(iso: string | undefined) {
   const [elapsed, setElapsed] = useState('')

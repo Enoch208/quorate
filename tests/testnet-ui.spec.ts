@@ -578,3 +578,72 @@ test('phone wallet rejects local addresses, other hosts, wrong paths and missing
   }
   expect(commands).toEqual([])
 })
+
+test('managed phone keeps the chosen amount after a racing join and requires a fresh review', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const { view, commands } = await fixture(page, game, 'P01')
+  Object.assign(view, { phone: true, teamInvite: true, wallet: 'prepared' })
+  let conflict = true
+  const rejected: Command[] = []
+  await page.route('**/api/testnet*', route => {
+    if (!conflict || route.request().method() === 'GET') return route.fallback()
+    rejected.push(route.request().postDataJSON())
+    view.game = { ...game, count: 1, version: 2 }
+    conflict = false
+    return route.fulfill({ status: 409, json: { error: 'The game changed.', refreshGame: true } })
+  })
+  await page.goto(invitation)
+  await expect(page.getByText('Player P01', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Quorate signs the payment/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /wallet/ })).toHaveCount(0)
+  await expect(button(page, 'Close joining')).toHaveCount(0)
+  const limit = page.getByRole('radio', { name: /8\.00/ })
+  await limit.check()
+  await button(page, 'Review hold').click()
+  await button(page, 'Hold up to 8.00 test CKB').click()
+  await expect(page.getByText(/We refreshed the details/)).toBeVisible()
+  await expect(limit).toBeChecked()
+  await expect(button(page, 'Hold up to 8.00 test CKB')).toHaveCount(0)
+  expect(rejected).toEqual([{ action: 'join', id, version: 1, limit: '8.00' }])
+  expect(commands).toEqual([])
+  await button(page, 'Review hold').click()
+  await button(page, 'Hold up to 8.00 test CKB').click()
+  await expect.poll(() => commands).toEqual([{ action: 'join', id, version: 2, limit: '8.00' }])
+})
+
+test('operator requests one private seat code at a time and keeps it out of links', async ({ page }) => {
+  const teamOrigin = 'https://team.example.invalid'
+  const { view, commands } = await fixture(page, { ...game, inventory: {
+    ...calendar, canGrant: false, status: 'leased', calendarReference: 'Private-hold',
+  }, canJoin: false }, 'V')
+  Object.assign(view, { operatorDesk: true, phoneOrigin, teamOrigin })
+  const requests: string[] = []
+  const sample = 'a1b2'.repeat(4)
+  await page.route('**/api/player-code*', route => {
+    const request = route.request()
+    expect(request.method()).toBe('POST')
+    expect(request.headers()['x-quorate-actor']).toBe('V')
+    expect(new URL(request.url()).search).toBe(`?id=${id}`)
+    const { seat } = request.postDataJSON()
+    requests.push(seat)
+    return route.fulfill({ json: { code: sample, seat } })
+  })
+  await page.goto(invitation)
+  const select = page.getByRole('combobox', { name: 'Player', exact: true })
+  await expect(select.locator('option')).toHaveCount(9)
+  await expect(page.getByLabel('Team invitation link')).toHaveValue(teamOrigin + invitation)
+  await expect(page.getByLabel('Phone invitation link')).toHaveValue(phoneOrigin + invitation)
+  expect(requests).toEqual([])
+  await button(page, 'Show P01 code').click()
+  await expect(page.getByLabel('Private code for P01')).toHaveValue(sample)
+  await select.selectOption('P09')
+  await expect(page.getByLabel('Private code for P01')).toHaveCount(0)
+  await button(page, 'Show P09 code').click()
+  await expect(page.getByLabel('Private code for P09')).toHaveValue(sample)
+  expect(page.url()).not.toContain(sample)
+  await expect(page.getByLabel('Team invitation link')).toHaveValue(teamOrigin + invitation)
+  await button(page, 'Hide code').click()
+  await expect(page.getByLabel('Private code for P09')).toHaveCount(0)
+  expect(requests).toEqual(['P01', 'P09'])
+  expect(commands).toEqual([])
+})

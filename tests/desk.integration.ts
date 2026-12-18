@@ -12,6 +12,7 @@ import { testnetChain } from '../apps/web/server/fiber/rpc.ts'
 import { Problem } from '../apps/web/server/payments/booking.ts'
 import { digest, login, readProfile } from '../apps/web/server/payments/config.ts'
 import { load } from '../apps/web/server/payments/store.ts'
+import { playerInviteCode } from '../apps/web/server/phone/team.ts'
 import { deskOrigin, startDesk } from '../apps/web/server/phone/desk.ts'
 import { deskAccess, deskCommand } from '../apps/web/server/phone/desk-access.ts'
 import { db } from './temporary-db.ts'
@@ -116,14 +117,15 @@ async function fixtureDesk(t: TestContext, webPort: number, operatorDesk = false
   const certificate = path('cert.pem')
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
     '-keyout', key, '-out', certificate, '-subj', '/CN=127.0.0.1'], { stdio: 'ignore' })
-  save('settings', { bind: '127.0.0.1', profile: path('profile'), key, certificate, webPort, origin })
+  const teamOrigin = operatorDesk ? 'https://127.0.0.1:8453' : undefined
+  save('settings', { bind: '127.0.0.1', profile: path('profile'), key, certificate, webPort, origin, teamOrigin })
   delete process.env.QUORATE_STANDING_NODE
   delete process.env.QUORATE_ENABLE_TESTNET
   await assert.rejects(startDesk(path('settings')))
   process.env.QUORATE_ENABLE_TESTNET = '1'
   const server = await startDesk(path('settings'))
   t.after(server.stop)
-  return { p, origin }
+  return { p, origin, teamOrigin }
 }
 
 test('private HTTPS practice desk publishes, rotates roles, grants the slot and prepares just nine wallets', async t => {
@@ -247,7 +249,70 @@ if (process.env.QUORATE_TEST_WEB_PORT) {
     await click('Publish testnet invitation')
     await page.waitForURL(/\/dashboard\/testnet\/[a-f0-9]{48}$/)
     assert.notEqual(page.url(), invitation)
+    const id = page.url().split('/').at(-1)
+    assert(id)
+    await click('Disconnect')
+    await enter('code-V')
+    await page.getByLabel('Calendar reference').fill('operator-test')
+    await page.locator('[name=attested]').check()
+    await click('Grant exclusive slot')
+    await page.getByLabel('Team invitation link').waitFor()
+    assert.equal(await page.getByLabel('Team invitation link').inputValue(), `${venue.teamOrigin}/dashboard/testnet/${id}`)
+    await page.getByRole('combobox', { name: 'Player', exact: true }).selectOption('P03')
+    await click('Show P03 code')
+    assert.equal(await page.getByLabel('Private code for P03').inputValue(), playerInviteCode(venue.p, id, 'P03'))
+    await click('Hide code')
+    assert.equal(await page.getByLabel('Private code for P03').count(), 0)
     await page.goto(invitation)
     await page.getByRole('button', { name: 'Review nine practice players' }).waitFor()
   })
 }
+
+test('only the signed-in venue may retrieve a single game-specific player code after granting the slot', async t => {
+  const { p, origin, teamOrigin } = await fixtureDesk(t, 5267, true)
+  const api = '/api/testnet'
+  const send = (url: string, data?: object, cookie = '', actor = 'V') =>
+    new Promise<{ status?: number; cookie: string; view: TestnetView & { code?: string; seat?: string } }>((resolve, reject) => {
+      const req = request(origin + url, {
+        method: data ? 'POST' : 'GET', rejectUnauthorized: false,
+        headers: { origin, cookie, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-Quorate-Actor': actor },
+      }, res => {
+        let body = ''
+        res.setEncoding('utf8').on('data', chunk => { body += chunk })
+        res.on('end', () => {
+          assert.match(res.headers['cache-control'] ?? '', /no-store/)
+          resolve({ status: res.statusCode, cookie: res.headers['set-cookie']?.[0].split(';')[0] ?? '',
+            view: body ? JSON.parse(body) : {} })
+        })
+      })
+      req.on('error', reject)
+      req.end(data && JSON.stringify(data))
+    })
+  const { cookie: venue } = await send(api, { action: 'login', code: 'code-V' })
+  const { cookie: captain } = await send(api, { action: 'login', code: 'code-P01' })
+  assert(venue && captain)
+  const { deadline, startsAt } = profile().slot
+  const { view: slot } = await send(api, {
+    action: 'offer', venue: 'Local trial', resource: p.pool, timeZone: 'UTC', deadline, startsAt,
+    endsAt: new Date(Date.parse(startsAt) + 3_600_000).toISOString(),
+  }, venue)
+  const { view: created } = await send(api, { action: 'publish', offer: slot.offer }, captain, 'P01')
+  assert(created.game)
+  const { id, version } = created.game
+  const path = `/api/player-code?id=${id}`
+  const input = { seat: 'P01' }
+  assert.equal((await send(path, input, venue)).status, 403)
+  const { view } = await send(api, { action: 'grant', id, version, calendarReference: 'local-reference', attested: true }, venue)
+  assert.equal(view.teamOrigin, teamOrigin)
+  assert.equal((await send(`${api}?id=${id}`, undefined, captain)).view.teamOrigin, undefined)
+  for (const cookie of ['', captain]) assert.equal((await send(path, input, cookie)).status, 403)
+  assert.equal((await send(path, input, venue, 'P01')).status, 403)
+  assert.equal((await send(path, undefined, venue)).status, 404)
+  for (const seat of ['V', 'P10', 'P11', 'p01', null]) assert.equal((await send(path, { seat }, venue)).status, 409)
+  const personal = await send(path, input, venue)
+  assert.equal(personal.status, 200)
+  assert.deepEqual(personal.view, { ...input, code: playerInviteCode(p, id, 'P01') })
+  assert(!JSON.stringify(view).includes(personal.view.code ?? ''))
+  await send(api, { action: 'logout' }, venue)
+  assert.equal((await send(path, input, venue)).status, 403)
+})

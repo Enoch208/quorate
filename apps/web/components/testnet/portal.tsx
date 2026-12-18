@@ -15,7 +15,7 @@ import { WeeklyPanel } from './weekly'
 import { ReportPanel } from './report'
 import { TestnetGame } from './game'
 import { TestnetList } from './list'
-import { type ApprovalWallet, deviceNotice, phoneNotice } from './wallet'
+import { type ApprovalWallet, deviceNotice, phoneNotice, teamNotice } from './wallet'
 
 const roles = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11', 'V'] as const
 
@@ -46,8 +46,8 @@ function PracticeRoles({ actor, busy, submit, phoneOnly, substitute }: RoleProps
   )
 }
 
-function Access({ submit, busy, phone, device, weekly }: {
-  submit: Submit; busy: boolean; phone: boolean; device?: boolean; weekly?: boolean
+function Access({ submit, busy, phone, device, weekly, team }: {
+  submit: Submit; busy: boolean; phone: boolean; device?: boolean; weekly?: boolean; team?: boolean
 }) {
   const code = useRef<HTMLInputElement>(null)
   async function connect(event: FormEvent<HTMLFormElement>) {
@@ -62,7 +62,7 @@ function Access({ submit, busy, phone, device, weekly }: {
       <Icon icon={LockKeyholeIcon} />
       <h2>{weekly ? 'Weekly football' : phone ? 'Open your invitation' : 'Connect your test profile'}</h2>
       <p>{weekly ? 'Enter your weekly wallet code. You’ll review the games and set a spending limit before any automatic payments.' :
-        phone ? 'Enter your P10 access code to see the game and choose your limit in test CKB.' :
+        phone ? 'Enter your private player code to see the game and choose your limit in test CKB.' :
         'Enter the access code for your role. The captain publishes the game, the venue approves the slot and each player reviews their share.'}</p>
       <label>
         Access code
@@ -72,7 +72,7 @@ function Access({ submit, busy, phone, device, weekly }: {
       <div className="fine" id="code-hint">Keep wallet keys and recovery phrases private.</div>
       <button type="submit" disabled={busy} className="pill">{busy ? 'Connecting…' : phone ? 'View invitation' : 'Connect profile'} <Arrow /></button>
       {weekly ? <p className="fine">This managed wallet uses test CKB. Your personal phone wallet stays separate.</p> :
-        phone ? <p className="fine">{device ? deviceNotice : phoneNotice}</p> : <a className="text-link" href="/demo">Try the demo without a code</a>}
+        phone ? <p className="fine">{team ? teamNotice : device ? deviceNotice : phoneNotice}</p> : <a className="text-link" href="/demo">Try the demo without a code</a>}
     </form>
   )
 }
@@ -108,11 +108,12 @@ function Unavailable({ view, refresh }: { view: TestnetView; refresh: () => void
 }
 
 export function TestnetPortal({ id }: { id?: string }) {
-  const { view, busy, checking, failure, refresh, submit } = useTestnet(id)
+  const { view, busy, checking, failure, notice, refresh, submit } = useTestnet(id)
   const actor = view?.actor
   const phone = view?.phone === true
+  const team = phone && view?.teamInvite === true
   const practiceDesk = view?.practiceDesk === true && !view.operatorDesk && !phone
-  const wallet: ApprovalWallet | undefined = phone ? { kind: 'phone', origin: view.phoneWalletOrigin, device: view.device }
+  const wallet: ApprovalWallet | undefined = team ? undefined : phone ? { kind: 'phone', origin: view.phoneWalletOrigin, device: view.device }
     : view?.wallet === 'interactive' ? { kind: 'local' } : undefined
   const blocked = !!(failure || view?.reason)
   const restricted = phone || !!view?.weeklyPhone || (!!id && !view)
@@ -137,7 +138,7 @@ export function TestnetPortal({ id }: { id?: string }) {
       {((id && !restricted) || actor) && (
         <div className="fiber-meta">
           {id && !phone && <a className="plain" href="/dashboard/testnet"><Icon icon={ArrowLeft02Icon} />Testnet games</a>}
-          {actor && <span>{actor === 'V' ? 'Venue operator' : actor === 'P01' ? 'Captain P01' : `Player ${actor}`}</span>}
+          {actor && <span>{actor === 'V' ? 'Venue operator' : actor === 'P01' && !team ? 'Captain P01' : `Player ${actor}`}</span>}
           {actor && (
             <button className={phone ? 'plain' : 'icon-button'} type="button" aria-label="Refresh testnet" onClick={refresh} disabled={busy || checking}>
               <Icon icon={RefreshCcwIcon} />
@@ -152,6 +153,7 @@ export function TestnetPortal({ id }: { id?: string }) {
           )}
         </div>
       )}
+      {notice && !failure && <p role="status" className="fiber-warning">{notice}</p>}
       {failure && (
         <div role="alert" className="fiber-warning">
           {failure} <button type="button" className="plain" disabled={busy} onClick={refresh}>Refresh</button>
@@ -162,12 +164,13 @@ export function TestnetPortal({ id }: { id?: string }) {
       {view?.enabled && (
         <>
           {view.reason && <p className="fiber-warning" role="status">{view.reason}</p>}
-          {phone && (!id || (actor && actor !== 'P10')) ? (
-            <p role="status">Open the phone invitation from your captain and use your P10 access code.</p>
-          ) : !actor ? <Access busy={busy} submit={submit} phone={phone} device={view.device} weekly={view.weeklyPhone} /> : id ? (
+          {phone && (!id || (actor && (team ? !/^P0[1-9]$/.test(actor) : actor !== 'P10'))) ? (
+            <p role="status">Open your original invitation and use your own player code.</p>
+          ) : !actor ? <Access busy={busy} submit={submit} phone={phone} device={view.device} weekly={view.weeklyPhone} team={team} /> : id ? (
             view.game?.id === id ? (
               <TestnetGame key={`${actor}-${id}`} actor={actor} game={view.game} submit={submit}
                 blocked={blocked || checking} busy={busy} stale={!!failure} checking={checking}
+                team={team} teamOrigin={!phone && view.operatorDesk ? view.teamOrigin : undefined}
                 practiceDesk={practiceDesk} phoneOrigin={phone ? undefined : view.phoneOrigin} wallet={wallet} />
             ) : <p role="status">This invitation isn’t available for your profile. Ask the captain for the current link.</p>
           ) : view.weeklyPhone && !view.games.length ? null : <TestnetList view={view} submit={submit} busy={busy || blocked} />}

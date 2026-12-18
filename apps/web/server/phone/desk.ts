@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'node:https'
 import { isIPv4 } from 'node:net'
 import { isAbsolute } from 'node:path'
-import { Problem } from '../payments/booking.ts'
+import { GameChanged, Problem } from '../payments/booking.ts'
 import { type Profile, readProfile } from '../payments/config.ts'
 import { connect } from '../payments/store.ts'
 import { ownerOnly } from '../signer/config.ts'
 import { isPublicOrigin } from '../signer/request.ts'
 import { visitorAccess } from './visitor.ts'
 import { deskAccess } from './desk-access.ts'
+import { playerInviteCode, validateTeamOrigin } from './access.ts'
 import { body, invitationPage, limitRequests } from './proxy.ts'
 
 type Settings = {
@@ -19,6 +20,7 @@ type Settings = {
   origin: string
   webPort: number
   listenPort?: number
+  teamOrigin?: string
 }
 
 function deskSource(ip = '', judge = false) {
@@ -58,10 +60,13 @@ export async function startDesk(path: string) {
   if (!isAbsolute(certificate)) throw new Error('Use an absolute certificate path.')
   const p = readProfile(profile)
   const url = deskOrigin(p, settings)
+  const teamOrigin = settings.teamOrigin === undefined ? undefined : validateTeamOrigin(p, settings.teamOrigin, webPort)
+  if (teamOrigin === origin) throw new Error('Use separate player and staff ports.')
   const judge = !!p.judge
   const tls = { cert: readFileSync(certificate), key: readFileSync(key) }
   const db = connect(p.database)
-  const access = judge ? visitorAccess(db, p, origin) : deskAccess(db, p, origin)
+  const staff = judge ? null : deskAccess(db, p, origin)
+  const access = staff ?? visitorAccess(db, p, origin)
   const limit = limitRequests()
   const server = createServer({ ...tls, requestTimeout: 15_000, headersTimeout: 10_000 }, async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -78,6 +83,21 @@ export async function startDesk(path: string) {
         k === 'forwarded' || k.startsWith('x-forwarded-'))) return res.writeHead(403).end()
       limit(`all/${source}`, 500)
       if (req.method === 'GET' && req.url === '/') return res.writeHead(303, { Location: judge ? '/live' : '/dashboard/testnet' }).end()
+      // Only the authenticated operator can hand out one game's player credentials.
+      // Keep them out of the pooled game view, invitation URL, logs and history.
+      const code = teamOrigin && !judge && /^\/api\/player-code\?id=([a-f0-9]{48})$/.exec(req.url ?? '')
+      if (code && staff && req.method === 'POST') {
+        if (req.headers['x-quorate-actor'] !== 'V') return res.writeHead(403).end()
+        limit(`handoff/${source}`, 30)
+        const input = JSON.parse(await body(req, origin, 256))
+        if (!input || typeof input.seat !== 'string' || !/^P0[1-9]$/.test(input.seat) || Object.keys(input).length !== 1)
+          throw new Problem('Choose a player from P01 to P09.')
+        const { view } = await staff(code[1], req.headers.cookie)
+        const slot = view.game?.inventory
+        if (view.actor !== 'V' || view.game?.id !== code[1] || !slot?.calendarReference || slot.practice)
+          return res.writeHead(403).end()
+        return res.writeHead(200).end(JSON.stringify({ seat: input.seat, code: playerInviteCode(p, code[1], input.seat) }))
+      }
       const api = /^\/api\/testnet(?:\?id=([a-f0-9]{48}))?$/.exec(req.url ?? '')
       if (!api || (req.method !== 'GET' && req.method !== 'POST')) {
         await invitationPage(req, res, webPort, true, judge)
@@ -94,12 +114,15 @@ export async function startDesk(path: string) {
       }
       const actor = req.headers['x-quorate-actor']
       const { view, setCookie } = await access(api[1] ?? null, req.headers.cookie, input, typeof actor === 'string' ? actor : undefined)
+      if (teamOrigin && !judge && 'operatorDesk' in view && view.operatorDesk && view.actor === 'V' &&
+        view.game?.inventory?.calendarReference && !view.game.inventory.practice) view.teamOrigin = teamOrigin
       if (setCookie) res.setHeader('Set-Cookie', setCookie)
       res.writeHead(200).end(JSON.stringify(view))
     } catch (error) {
       if (res.headersSent) return res.destroy()
       const client = error instanceof Problem || error instanceof SyntaxError
       res.writeHead(client ? 409 : 503).end(JSON.stringify({
+        ...(error instanceof GameChanged && { refreshGame: true }),
         error: error instanceof Problem ? error.message : judge ? 'We couldn’t verify the game. Refresh to check the latest payments.' :
           'Refresh the private desk and check the latest booking.',
       }))

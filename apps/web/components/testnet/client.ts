@@ -7,10 +7,11 @@ const offline = 'We couldn’t reach Fiber testnet. Check your connection and re
 const uncertain = 'We couldn’t verify that request. Refresh to check its status before trying again.'
 
 export type Submit = (command: Command) => Promise<boolean>
+class GameChanged extends Error {}
 
 async function request(url: string, command?: Command, actor?: string | null): Promise<TestnetView> {
   let response: Response
-  let data: TestnetView & { error?: string }
+  let data: TestnetView & { error?: string; refreshGame?: boolean }
   try {
     response = await fetch(url, {
       cache: 'no-store',
@@ -25,6 +26,7 @@ async function request(url: string, command?: Command, actor?: string | null): P
   } catch {
     throw new Error(command ? uncertain : offline)
   }
+  if (response.status === 409 && data.refreshGame === true) throw new GameChanged(data.error)
   if (!response.ok) throw new Error(data.error || (command ? uncertain : offline))
   return data
 }
@@ -34,6 +36,7 @@ export function useTestnet(id?: string) {
   const [view, setView] = useState<TestnetView | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
+  const [notice, setNotice] = useState('')
   const [stale, setStale] = useState('')
   const [checking, setChecking] = useState(false)
   const revision = useRef(0)
@@ -50,7 +53,10 @@ export function useTestnet(id?: string) {
       if (ticket !== revision.current) return
       setView(data)
       setStale('')
-      if (manual) setFailure('')
+      if (manual) {
+        setFailure('')
+        setNotice('')
+      }
     } catch (reason) {
       if (ticket === revision.current) setStale(reason instanceof Error ? reason.message : offline)
     } finally {
@@ -106,6 +112,7 @@ export function useTestnet(id?: string) {
     const ticket = ++revision.current
     setBusy(true)
     setFailure('')
+    setNotice('')
     try {
       const actor = command.action === 'login' || command.action === 'logout' ? null : view?.actor
       const scoped = view?.phone || command.action === 'inbox' || command.action === 'support'
@@ -129,6 +136,21 @@ export function useTestnet(id?: string) {
       }
       return true
     } catch (reason) {
+      // A rejected version permits a fresh read, never a replay of the player's decision.
+      if (ticket === revision.current && id && reason instanceof GameChanged) {
+        try {
+          const fresh = await request(url)
+          if (ticket !== revision.current) return false
+          setView(fresh)
+          setStale('')
+          if (fresh.actor === view?.actor && fresh.game?.id === id)
+            setNotice('The game changed. We refreshed the details. Review them before you decide again.')
+          focusBooking()
+          return false
+        } catch {
+          if (ticket === revision.current) setStale(offline)
+        }
+      }
       if (ticket === revision.current) {
         setFailure(reason instanceof Error ? reason.message : uncertain)
         if (command.action !== 'inbox') focusBooking()
@@ -140,5 +162,5 @@ export function useTestnet(id?: string) {
     }
   }
 
-  return { view, failure: stale || failure, busy, checking, submit, refresh: () => read(true, interactive) }
+  return { view, failure: stale || failure, notice, busy, checking, submit, refresh: () => read(true, interactive) }
 }

@@ -27,7 +27,7 @@ async function collection(tx: Tx, p: Profile, g: RecordGame, original: RecordGam
   }
 }
 
-async function inspect(tx: Tx, p: Profile, g: RecordGame, now: number) {
+export async function inspectVenueGame(tx: Tx, p: Profile, g: RecordGame, now: number) {
   const { inventory: i, slot, engine } = g
   const terms = slot.inventory
   requireMatch(i && terms?.practice === false && terms.mode === 'operator' && i.practice === false &&
@@ -99,7 +99,7 @@ export async function venueStatus(db: DB, p: Profile) {
       const g = decode(row.data)
       requireMatch(validId(g.id) && g.id === row.id && g.pool === p.pool &&
         row.slot === slotKey({ ...p, slot: g.slot, inventory: g.slot.inventory }))
-      const step = await inspect(tx, p, g, clock.instant.getTime())
+      const step = await inspectVenueGame(tx, p, g, clock.instant.getTime())
       games.push({ run: digest(g.id).slice(0, 12), step, review: g.inventory?.review?.status ?? null })
     }
     let offer = 'none'

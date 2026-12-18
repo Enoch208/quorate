@@ -90,7 +90,7 @@ async function start(args: string[]) {
       if (req.url === '/session') {
         const { auth } = input
         check(typeof auth === 'string')
-        const seat = signIn(auth, input.code, req.headers.cookie)
+        const seat = signIn(auth, input.code, input.actor, req.headers.cookie)
         stops.get(seat)?.()
         cookie(seat.issue(auth), 43200)
         return json({ peer, venue: venue.key, chain: testnetChain, pinned: seat.binding()?.pubkey,

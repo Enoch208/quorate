@@ -78,7 +78,7 @@ export async function start(code?: string) {
   await credentials(code)
   // Require a successful readback of the non-extractable key before pairing.
   const { key, iv, data, auth, actor } = await credentials()
-  const session = await post<Session>('/session', { auth, code })
+  const session = await post<Session>('/session', { auth, code, actor })
   const { peer, venue, chain, pinned, phoneOrigin } = session
   ensure(actor === session.actor && (actor === undefined || /^P(0[1-9]|10)$/.test(actor)))
   ensure(chain === '0x10639e0895502b5688a6be8cf69460d76541bfa4821629d86d62ba0aae3f9606')
@@ -121,7 +121,7 @@ export async function start(code?: string) {
     throw new Error('Peer offline.')
   }
   async function renew() {
-    const current = await post<Session>('/session', { auth })
+    const current = await post<Session>('/session', { auth, actor })
     ensure(current.actor === actor && current.chain === chain && current.peer === peer && current.venue === venue && current.pinned === info.pubkey &&
       current.phoneOrigin === phoneOrigin && localStorage.getItem('identity') === fingerprint)
   }

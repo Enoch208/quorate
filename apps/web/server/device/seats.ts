@@ -117,13 +117,14 @@ export function registry(configs: ReturnType<typeof settings>) {
   function available(code: unknown) {
     return seats.find(s => s.binding()?.auth === null && validPairingCode(s.cfg, code))
   }
-  function signIn(auth: unknown, code: unknown, cookie?: string) {
+  function signIn(auth: unknown, code: unknown, actor: unknown, cookie?: string) {
     check(valid(auth))
     const fingerprint = digest(auth)
     const prior = seats.find(s => s.binding()?.auth === fingerprint)
     const seat = prior ?? available(code)
     check(seat)
     if (seat.cfg.actor) {
+      check(actor === seat.cfg.actor)
       const current = authenticated(cookie)
       check(!current || current === seat)
       check(code === undefined || (typeof code === 'string' && match(seat.cfg.code, code)))

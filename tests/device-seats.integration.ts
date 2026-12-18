@@ -109,6 +109,11 @@ test('ten independent HTTPS browser vaults sign only their own requests, reconne
   t.after(() => browser.close())
   const anonymous = await browser.newContext({ ignoreHTTPSErrors: true })
   assert.equal((await anonymous.request.get(`${origin}/sdk.js`)).status(), 403)
+  const headers = { Origin: origin, 'Sec-Fetch-Site': 'same-origin' }
+  const wrongSeat = await anonymous.request.post(`${origin}/session`, {
+    headers, data: { code: configs[0].cfg.code, auth: random(32), actor: 'P02' },
+  })
+  assert.equal(wrongSeat.status(), 403)
   const bootstrap = await anonymous.newPage()
   await bootstrap.goto(`${origin}/#pair=${configs[0].cfg.code}`)
   await bootstrap.getByRole('heading', { name: 'Create your wallet' }).waitFor()
@@ -159,8 +164,7 @@ test('ten independent HTTPS browser vaults sign only their own requests, reconne
     const gateway = endpoint({ url: `http://${bind}:${gatewayPort}`, key: owner.pubkey, token })
     await gateway.verify()
     await assert.rejects(gateway.rpc('send_payment', {}))
-    const headers = { Origin: origin, 'Sec-Fetch-Site': 'same-origin' }
-    const replay = await anonymous.request.post(`${origin}/session`, { headers, data: { auth: random(32), code } })
+    const replay = await anonymous.request.post(`${origin}/session`, { headers, data: { auth: random(32), code, actor } })
     assert.equal(replay.status(), 403)
     for (const wrong of [other.link(other.cfg.actor), link(other.cfg.actor)]) {
       const denied = await context.request.post(`${origin}/review`, { headers, data: { link: wrong } })

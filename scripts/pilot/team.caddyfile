@@ -1,0 +1,27 @@
+www.usequorate.xyz {
+	header -Server
+	@players path /dashboard/testnet/* /api/team /_next/static/* /_next/image
+	handle @players {
+		reverse_proxy https://quorate-tail:8757 {
+			header_up Host {host}
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Proto
+			header_up -X-Forwarded-Host
+			header_up -Via
+			header_up -Forwarded
+			transport http {
+				tls_server_name team-desk.internal
+				tls_trust_pool inline {
+					trust_der TEAM_CERTIFICATE_DER
+				}
+			}
+		}
+	}
+	@private path /api/* /dashboard/testnet /pair /review /decision/* /setup /wallet /owner /live
+	handle @private {
+		respond 404
+	}
+	handle {
+		redir https://usequorate.xyz{uri} permanent
+	}
+}

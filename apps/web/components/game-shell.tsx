@@ -8,7 +8,9 @@ import { Fixture } from './fixture'
 import { Icon } from './icon'
 
 export function focusBooking() {
+  const trigger = document.activeElement
   requestAnimationFrame(() => {
+    if (document.activeElement !== trigger && document.activeElement !== document.body) return
     document.querySelector<HTMLElement>('.booking h1')?.focus({ preventScroll: true })
     window.scrollTo({ top: 0, behavior: 'instant' })
   })

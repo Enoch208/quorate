@@ -58,6 +58,8 @@ async function fixture(page: Page, current: LiveGame | null, actor: string | nul
 }
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const afterPaint = (page: Page) => page.evaluate(() =>
+  new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 
 test('test profile publishes a fixed offer, shares a clean URL and disconnects', async ({ page }) => {
   const { view, commands } = await fixture(page, null, null)
@@ -345,8 +347,20 @@ test('disconnecting during a pending approval clears role controls and wallet da
   view.practiceDesk = true
   await page.goto(invitation)
   await expect(page.getByRole('link', { name: 'Review in wallet' })).toBeVisible()
+  // Start entering the next code as soon as the disconnected view is interactive.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const input = document.querySelector<HTMLInputElement>('.fiber-access input:enabled')
+      if (!input) return
+      observer.disconnect()
+      input.focus()
+    })
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true })
+  })
   await button(page, 'Disconnect').click()
   await expect(page.getByLabel('Access code')).toBeEnabled()
+  await afterPaint(page)
+  await expect(page.getByLabel('Access code')).toBeFocused()
   await expect(page.getByRole('link', { name: 'Review in wallet' })).toHaveCount(0)
   await expect(page.getByLabel('Practice role')).toHaveCount(0)
   expect(commands).toEqual([{ action: 'logout' }])
@@ -533,6 +547,8 @@ test('opening a wallet receipt goes straight to the original claim after login a
   await page.getByLabel('Access code').fill('sample-player')
   await button(page, 'View invitation').click()
   const heading = page.getByRole('heading', { name: 'Your receipt' })
+  await expect(heading).toBeVisible()
+  await afterPaint(page)
   await expect(heading).toBeFocused()
   await expect(heading).toBeInViewport()
   await expect(button(page, 'Claim 7.20 test CKB')).toBeInViewport()

@@ -123,7 +123,10 @@ export function useTestnet(id?: string) {
         setView(data)
       }
       setStale('')
-      if (command.action !== 'inbox' && command.action !== 'support' && command.action !== 'weekly') focusBooking()
+      const openingReceipt = command.action === 'login' && id && window.location.hash === '#receipt'
+      if (!openingReceipt && command.action !== 'inbox' && command.action !== 'support' && command.action !== 'weekly') {
+        focusBooking()
+      }
       return true
     } catch (reason) {
       if (ticket === revision.current) {

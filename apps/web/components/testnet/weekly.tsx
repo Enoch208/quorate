@@ -104,12 +104,13 @@ export function WeeklyPanel({ weekly, busy, submit, offline, expanded }: Props) 
   const status = weekly.expired ? 'Ended' : current ? current.status === 'paused' ? 'Paused' : 'Active' : rule ? 'Revoked' : 'Set up'
   const send = async (command: WeeklyCommand) => {
     if (busy || (step && version !== step.version)) return
+    const trigger = document.activeElement
     if (await submit(command)) {
       const result = { save: 'Schedule saved.', pause: 'Schedule paused.', resume: 'Schedule resumed.',
         skip: 'Week skipped.', restore: 'Week restored.', revoke: 'Schedule revoked.' }
       setNotice(result[command.operation])
       setStep(null)
-      requestAnimationFrame(() => summary.current?.focus())
+      if (document.activeElement === trigger || document.activeElement === document.body) summary.current?.focus()
     }
   }
   const change: Change = (operation, extra = {}) => {

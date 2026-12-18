@@ -10,6 +10,14 @@ Return to the original wallet tab in the same browser. Keep the private network 
 
 Keep site data and the original profile. Clearing storage can strand the signing keys. If the browser lacks shared memory or the other required features, stop before pairing. The [browser tests](../tests/device-browser.integration.ts) exercise reconnection using a simulated SDK. The WebKit test build lacked shared memory, so it only verified the unsupported-browser message. Physical phones require their own check.
 
+### If the wallet stays on Opening channel
+
+Keep the original tab in the foreground with the screen awake. A disconnect before acceptance can leave a request on the phone after the venue has dropped its offer.
+
+- **Channel request stalled** — Tap **Cancel stalled request** once. The wallet checks both peers and the unspent grant before withdrawing the request. Wait for **Ready to open a channel**. Opening a new channel takes a separate tap and uses the same grant.
+- **Opening channel** or **Confirming** — Leave the wallet connected. Once the venue records acceptance, preserve the channel even if the phone goes offline. A committed funding transaction still needs both peers to exchange readiness messages.
+- **Check channel status** — Reconnect in the original browser. If the message persists, ask the operator to check the channel records below. Keep the wallet, the original grant and both acceptance records intact.
+
 ## Run a practice booking
 
 1. Keep the host running and connect the phone to the same private network. Scan the current single-use pairing QR in a regular browser. Choose **Create device wallet**. Stay in that browser for the entire run.
@@ -74,7 +82,7 @@ From the operator's private shell, use `QUORATE_ENABLE_TESTNET=1 pnpm fiber:devi
 | `registering` or `wallet-unreachable` | Bring the original wallet tab to the foreground. Reconnect in the same profile if needed. |
 | `awaiting-funding` | Check for an existing grant at the paired funding lock before sending anything. Verify the confirmed cell using step 2. |
 | `funded` | Choose **Open channel** once on the phone. |
-| `channel-requested` | Review the offer and use the operator acceptance procedure in step 3. |
+| `channel-requested` | Review the offer and use the operator acceptance procedure in step 3. If the venue has no offer, check the phone for **Channel request stalled**. |
 | `acceptance-unresolved` | Preserve the journal and reconcile the original channel with both wallets. Never repeat the venue contribution. |
 | `confirming` | Keep both wallets connected while the channel opens. |
 | `ready` | Use the practice invitation or a fresh operator-issued game link. Review the fixture and amount in the wallet before approving. |

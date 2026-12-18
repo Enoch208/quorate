@@ -1,5 +1,7 @@
 # Ten-player field trial
 
+For ten people signing from their own phones without Tailscale, use the [independent phone trial](independent-phones.md).
+
 Use this route for a real group with a manually managed pitch. Each of nine players reviews a limit from their phone. Quorate signs with nine separate managed wallets. P10 approves and signs from the original paired browser. All payments are Fiber testnet payments. Keep the venue's normal payment method separate. Test CKB has no cash value.
 
 ## Run the game

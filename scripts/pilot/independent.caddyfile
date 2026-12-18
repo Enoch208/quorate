@@ -1,0 +1,23 @@
+WALLET_ORIGIN {
+	header -Server
+	@wallet path / /style.css /font.woff2 /inter.woff2 /client.js /node.js /connection.js /review.js /sdk.js /available /session /identity /setup /opening /review /decision /control
+	handle @wallet {
+		reverse_proxy https://quorate-tail:8766 {
+			header_up Host {http.request.hostport}
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Proto
+			header_up -X-Forwarded-Host
+			header_up -Via
+			header_up -Forwarded
+			transport http {
+				tls_server_name independent.internal
+				tls_trust_pool inline {
+					trust_der INDEPENDENT_CERTIFICATE_DER
+				}
+			}
+		}
+	}
+	handle {
+		respond 404
+	}
+}

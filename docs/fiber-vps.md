@@ -1,5 +1,7 @@
 # Private Fiber testnet pilot
 
+For ten people signing from their own phones without Tailscale, use the [independent phone trial](independent-phones.md).
+
 The pilot uses one private Linux host. A phone opens the owner desk over Tailscale HTTPS. The Mac is needed for the initial network approval and to hand over the private address and owner code. The phone creates and stores its signing identity locally.
 
 For a ten-person game with nine managed test wallets and one paired phone, use the [field trial guide](field-trial.md). The separate player entry point accepts game-specific codes. Staff and the P10 wallet stay private.

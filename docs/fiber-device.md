@@ -1,5 +1,7 @@
 # Browser wallet on Fiber testnet
 
+For ten people signing from their own phones without Tailscale, use the [independent phone trial](independent-phones.md).
+
 Use this mode when the tenth player should control a Fiber node in their own browser. P10 generates the Fiber and CKB signing keys locally. The operator runs the venue, nine prepared players and, optionally, a separate substitute. The operator supplies the browser software and the test grant. The browser trusts the software served from that origin. Test CKB has no cash value.
 
 The [Mac signer](fiber-testnet.md#phone-invitations) uses a different profile. In that mode a phone signs an approval and a Mac node signs the transfer. An invite for one mode cannot migrate an existing payment to the other.

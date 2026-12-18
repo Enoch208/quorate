@@ -13,7 +13,11 @@ async function main() {
   const p = readProfile(undefined, mode === 'probe')
   const players = channelPlayers(p)
   const db = connect(p.database)
-  const port = createFiber(workerNodes(p), testnetChain)
+  const port = createFiber(workerNodes(p), testnetChain, p.independent)
+  async function capacity(id: string) {
+    await port.ready(id, 'V', football[2].share)
+    await port.ready('V', id, p.independent ? football[2].share : paidGame.credit)
+  }
   try {
     await migrate(db)
     if (mode === 'probe') {
@@ -24,12 +28,9 @@ async function main() {
       return
     }
     if (mode === 'check') {
-      for (const player of players) {
-        await port.ready(player, 'V', football[2].share)
-        await port.ready('V', player, paidGame.credit)
-      }
+      for (const player of players) await capacity(player)
       process.stdout.write(`Verified capacity in both directions on ${players.length} test channels.\n`)
-      if (!(await certified(db, p, port))) throw new Error('No successful payment probe for this channel.')
+      if (!(await certified(db, p, port))) throw new Error('No successful payment probe for the venue verification channel.')
       return
     }
     let closing = false
@@ -48,11 +49,15 @@ async function main() {
           ready = await certified(db, p, port)
           if (ready && !admitted) {
             const [slot] = await db`SELECT id FROM q_games WHERE pool=${p.pool} LIMIT 1`
-            for (const id of players) {
-              if (slot) await port.snapshot(id, 'V')
-              else {
-                await port.ready(id, 'V', football[2].share)
-                await port.ready('V', id, paidGame.credit)
+            // A published slot proves admission under this exact set of device
+            // identities. After restart one sleeping phone must not block the
+            // other nine from reconnecting and claiming their refunds.
+            if (p.independent) {
+              if (!slot) await Promise.all(players.map(capacity))
+            } else {
+              for (const id of players) {
+                if (slot) await port.snapshot(id, 'V')
+                else await capacity(id)
               }
             }
             admitted = true

@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { display, football, paidGame, pitch } from '@quorate/domain'
-import type { createFiber } from '../fiber/index.ts'
+import { createFiber, testnetChain } from '../fiber/index.ts'
 import { createGame } from './booking.ts'
 import { digest, type Profile } from './config.ts'
 import { add } from './engine-model.ts'
@@ -15,7 +15,8 @@ type Probe = {
   snapshots: Snapshot[]
   history: { hash: string; at: number; sender: string; receiver: string }[]
 }
-export const probeKey = (p: Profile) => digest(encode(['v0.11.0-rc2', p.nodes.V.key, p.nodes.P01.key]))
+const channelKey = (venue: string, peer: string) => digest(encode(['v0.11.0-rc2', venue, peer]))
+export const probeKey = (p: Profile) => channelKey(p.nodes.V.key, p.nodes.P01.key)
 
 function verify(snapshots: Snapshot[], expected: bigint) {
   const a = snapshots[0]
@@ -38,15 +39,22 @@ function verify(snapshots: Snapshot[], expected: bigint) {
 }
 
 export async function certified(db: DB, p: Profile, port: Port) {
-  const [row] = await db`SELECT data FROM q_probes WHERE pool=${probeKey(p)} AND passed=true`
+  // The venue's two-way payment proof belongs to its original probe channel.
+  // Browser channels have their own admission checks and never inherit its keys.
+  const reference = p.independent ? p.verificationPeer : undefined
+  if (p.independent && !reference) return false
+  const key = reference ? channelKey(p.nodes.V.key, reference.key) : probeKey(p)
+  const [row] = await db`SELECT data FROM q_probes WHERE pool=${key} AND passed=true`
   if (!row) return false
   const data = JSON.parse(row.data)
   const last = data.snapshots.at(-1)
-  const snapshot = await port.snapshot('P01', 'V')
+  const reader = reference ? createFiber({ V: p.nodes.V, P01: reference }, testnetChain, true) : port
+  const snapshot = await reader.snapshot('P01', 'V')
   return last.channelId === snapshot.channelId && last.outpoint === snapshot.outpoint
 }
 
 export async function probe(db: DB, p: Profile, port: Port) {
+  if (p.independent) throw new Error('Use the separate venue verification channel for a payment probe.')
   const key = probeKey(p)
   const sql = await db.reserve()
   let locked = false

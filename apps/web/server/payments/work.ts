@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { validPrice } from './price.ts'
 import { FiberError } from '../fiber/rpc.ts'
-import type { Profile } from './config.ts'
+import { type Profile, requiresSignature } from './config.ts'
 import { expireReplacements } from './engine-replacement.ts'
 import { apply, type Leg } from './engine.ts'
 import { approve, decision } from './interactive.ts'
@@ -13,7 +13,7 @@ type Operation = 'invoice' | 'send' | 'approval' | 'observe' | 'settle' | 'cance
 export type Job = { token: string; op: Operation; leg: Leg; a: Attempt; immediate: boolean }
 type Result = { denied?: boolean; evidence?: Observation; address?: string; failure?: string; decision?: Awaited<ReturnType<typeof decision>> }
 const final = (leg: Leg) => leg.status === 'released' || leg.status === 'paid'
-const deviceReturn = (p: Profile, l: Leg) => p.device === true && l.player === 'P10' && l.kind !== 'hold'
+const deviceReturn = (p: Profile, l: Leg) => p.device === true && requiresSignature(p, l.player) && l.kind !== 'hold'
 
 export function expire(g: RecordGame, now: number) {
   if (g.inventory?.review?.status === 'checking') return
@@ -120,7 +120,7 @@ export async function dispatch(port: FiberPort, p: Profile, job: Job, authorise?
     if (job.immediate !== deviceReturn(p, leg) || (job.immediate && (op === 'cancel' || op === 'settle')))
       throw new FiberError('FIBER_DEVICE_REFUND')
     if (op === 'invoice') {
-      if (p.device && t.from === 'P10') {
+      if (p.device && requiresSignature(p, t.from)) {
         if (t.to !== 'V' || leg.kind !== 'hold' || !p.walletOrigin || !p.phoneOrigin || !port.offer ||
           a.approval?.status !== 'pending' || a.approval.until <= Date.now()) throw new FiberError('SIGNER_REQUIRED')
         return { address: wrapInvoice(p.key, t.hash, await port.offer(t)) }
@@ -130,11 +130,11 @@ export async function dispatch(port: FiberPort, p: Profile, job: Job, authorise?
       return { address: wrapInvoice(p.key, t.hash, await port.invoice(t, preimage)) }
     }
     if (op === 'approval') {
-      const status = await decision(p, a)
+      const status = await decision(p, a, t.from)
       return { decision: status, evidence: status === 'approved' ? await port.observe(t) : undefined }
     }
     if (op === 'send') {
-      if (p.walletOrigin && t.from === 'P10') throw new FiberError('SIGNER_REQUIRED')
+      if (requiresSignature(p, t.from) || (p.independent && !job.immediate)) throw new FiberError('SIGNER_REQUIRED')
       if (!a.address) throw new Error('Missing invoice')
       if (p.standing?.actor === t.from && !authorise) throw new FiberError('STANDING_REQUIRED')
       await port.send(t, decrypt(p.key, `invoice/${t.hash}`, a.address), authorise)

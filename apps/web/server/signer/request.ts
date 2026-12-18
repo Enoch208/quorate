@@ -5,7 +5,7 @@ import type { Slot } from '../../lib/testnet.ts'
 import { check, hash, record, testnetChain } from '../fiber/rpc.ts'
 
 export type WalletRequest = {
-  actor: 'P10'
+  actor: string
   game: string
   slot: Slot
   limit: string
@@ -57,7 +57,7 @@ export function walletLink(origin: string, token: string, request: WalletRequest
   return `${host}/#${payload}.${mac(host, token, payload)}`
 }
 
-export function unpack(origin: string, token: string, value: unknown, payee: string) {
+export function unpack(origin: string, token: string, value: unknown, payee: string, expectedActor = 'P10') {
   check(typeof value === 'string' && value.length < 50000, 'SIGNER_LINK')
   const [payload, tag, extra] = value.split('.')
   check(payload && tag && extra === undefined && match(mac(origin, token, payload), tag), 'SIGNER_LINK')
@@ -69,7 +69,7 @@ export function unpack(origin: string, token: string, value: unknown, payee: str
     !/[\p{Cc}\p{Cf}]/u.test(venue) && (total === regularTotal || total === reducedTotal), 'SIGNER_SLOT')
   check(typeof deadline === 'string' && typeof startsAt === 'string' && Date.parse(deadline) < Date.parse(startsAt)
     && new Date(deadline).toISOString() === deadline && new Date(startsAt).toISOString() === startsAt, 'SIGNER_SLOT')
-  check(actor === 'P10' && typeof game === 'string' && /^[0-9a-f]{48}$/.test(game) &&
+  check(actor === expectedActor && /^P(0[1-9]|10)$/.test(expectedActor) && typeof game === 'string' && /^[0-9a-f]{48}$/.test(game) &&
     raw.payee === payee && typeof late === 'boolean' && typeof until === 'number' && Number.isSafeInteger(until), 'SIGNER_BINDING')
   const rates = priceSchedule(total)
   const cap = rates.find(rate => display(rate.share) === limit)?.share

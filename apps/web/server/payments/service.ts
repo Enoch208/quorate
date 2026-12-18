@@ -6,7 +6,7 @@ import { changeWeekly, weeklyView } from './weekly.ts'
 import { changeCombine, decorateCombine } from './combine.ts'
 import type { Command, TestnetView } from '../../lib/testnet.ts'
 import { command, createGame, Problem, render, validId } from './booking.ts'
-import { hasSubstitute, type Profile } from './config.ts'
+import { hasSubstitute, type Profile, requiresSignature } from './config.ts'
 import { validPrice } from './price.ts'
 import { replayedCalendar, verifyCalendar } from './calendar-store.ts'
 import { review } from './interactive.ts'
@@ -40,7 +40,7 @@ export async function service(
   const online = await operating(db, p.pool)
   const view: TestnetView = {
     enabled: true,
-    wallet: p.walletOrigin && actor === 'P10' ? 'interactive' : 'prepared',
+    wallet: requiresSignature(p, actor) ? 'interactive' : 'prepared',
     actor,
     slot: p.operatorDesk || p.practiceDigest ? null : p.slot,
     games: [],
@@ -175,7 +175,7 @@ export async function service(
         game.canJoin = false
         game.warning = view.weekly.block
       }
-      view.game = actor === 'P10' && p.walletOrigin ? review(p, g, game, online) : game
+      view.game = requiresSignature(p, actor) ? review(p, g, game, online, actor) : game
     }
   }
   if (id && !view.game) throw new Problem('This invitation is unavailable for this test wallet.')

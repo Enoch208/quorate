@@ -51,9 +51,9 @@ export function payable(offer: Awaited<ReturnType<typeof readInvoice>>) {
   return offer.address
 }
 
-export async function issue(pair: Pair, t: Transfer, preimage?: string) {
+export async function issue(pair: Pair, t: Transfer, preimage?: string, independent = false) {
   if (preimage !== undefined) {
-    check(pair.venuePays && t.from === 'V' && t.to === 'P10', 'FIBER_DEVICE_REFUND')
+    check(pair.venuePays && t.from === 'V' && (independent ? /^P(0[1-9]|10)$/.test(t.to) : t.to === 'P10'), 'FIBER_DEVICE_REFUND')
     verifySecret(preimage, t)
   }
   const existing = await readInvoice(pair, t)

@@ -3,6 +3,7 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { display, pitch } from '@quorate/domain'
 import type { Slot } from '../../lib/testnet.ts'
 import { createFiber, testnetChain } from '../fiber/index.ts'
+import { endpoint } from '../fiber/rpc.ts'
 import { type Judge, judgeConfig } from './judge-config.ts'
 import { type Standing, standingConfig } from './standing-config.ts'
 import { isPublicOrigin } from '../signer/request.ts'
@@ -13,6 +14,8 @@ export type Profile = {
   judge?: Judge
   standing?: Standing
   device?: boolean
+  independent?: boolean
+  verificationPeer?: NodeConfig
   phoneOrigin?: string
   operatorDesk?: boolean
   practiceDigest?: string
@@ -29,6 +32,29 @@ export const digest = (data: string) => createHash('sha256').update(data).digest
 export const players = Array.from({ length: 10 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`)
 export const identities = ['V', ...players]
 const hex = /^[a-f0-9]{64}$/
+const localGateway = /^http:\/\/127\.0\.0\.1:[1-9]\d{3,4}$/
+
+export function requiresSignature(p: Profile, actor: string | null) {
+  return p.independent ? actor !== null && players.includes(actor) : Boolean(p.walletOrigin && actor === 'P10')
+}
+
+// The previously tested peer is a read-only channel reference. It must never
+// replace one of the ten browser gateways, even while a player is offline.
+function independentNodes(nodes: Profile['nodes'], peer: NodeConfig | undefined, key: string) {
+  if (!peer) throw new Error('Provide a separate verified channel for the venue.')
+  const pins = new Set([key, nodes.V.token, peer.token])
+  const verification = endpoint(peer)
+  createFiber(nodes, testnetChain, true)
+  for (const actor of identities) {
+    const node = nodes[actor]
+    if (node.key === verification.key || new URL(node.url).href === verification.address)
+      throw new Error('Keep the venue verification channel separate from the players.')
+    if (actor === 'V') continue
+    if (!localGateway.test(node.url) || !node.token || !hex.test(node.token) || pins.has(node.token))
+      throw new Error('Each browser needs its own private signing gateway and token.')
+    pins.add(node.token)
+  }
+}
 
 export function hasSubstitute(p: Profile) {
   return Boolean((p.operatorDesk || p.practiceDigest) && p.nodes.P11 && p.codes.P11)
@@ -44,7 +70,7 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
     throw new Error('Choose a locally owned private configuration file with mode 600.')
   }
   const { nodes, codes, key, chain, slot, database, inventory, walletOrigin, phoneOrigin, practiceDigest: rawDigest, operatorDesk,
-    device, standing: rawStanding, exactEight, judge: rawJudge } = JSON.parse(readFileSync(path, 'utf8'))
+    device, independent, verificationPeer, standing: rawStanding, exactEight, judge: rawJudge } = JSON.parse(readFileSync(path, 'utf8'))
   const judge = judgeConfig(rawJudge)
   const practiceDigest = judge && rawDigest === undefined && typeof key === 'string' ? digest(`practice/${key}`) : rawDigest
   if (
@@ -58,6 +84,9 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   const keys = new Set<string>()
   const grants = new Set<string>()
   const substitute = Object.hasOwn(nodes, 'P11') || Object.hasOwn(codes, 'P11')
+  if ((independent !== undefined || verificationPeer !== undefined) &&
+    (independent !== true || device !== true || operatorDesk !== true || rawStanding !== undefined || pair || substitute))
+    throw new Error('Use a dedicated venue profile with ten browser wallets.')
   if (judge && (substitute || !practiceDigest || inventory?.practice !== true || rawStanding !== undefined ||
     operatorDesk !== undefined || device !== undefined || phoneOrigin !== undefined || walletOrigin !== undefined ||
     exactEight !== undefined || slot?.reduction !== undefined || (slot?.total !== undefined && slot.total !== display(pitch))))
@@ -117,12 +146,12 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   if (device !== undefined && (device !== true || !phoneOrigin || !walletOrigin))
     throw new Error('A browser node needs separate HTTPS invitation and wallet origins.')
   if (walletOrigin !== undefined) {
-    const local = /^http:\/\/127\.0\.0\.1:[1-9]\d{3,4}$/
     const gateway = nodes.P10
-    if (typeof walletOrigin !== 'string' || (!phoneOrigin && !local.test(walletOrigin)) || !URL.canParse(walletOrigin) ||
-      !gateway || !local.test(gateway.url) || !URL.canParse(gateway.url) || gateway.url === walletOrigin ||
+    if (typeof walletOrigin !== 'string' || (!phoneOrigin && !localGateway.test(walletOrigin)) || !URL.canParse(walletOrigin) ||
+      !gateway || !localGateway.test(gateway.url) || !URL.canParse(gateway.url) || gateway.url === walletOrigin ||
       typeof gateway.token !== 'string' || !hex.test(gateway.token)) throw new Error('Check the local signer and gateway.')
   }
+  if (independent) independentNodes(nodes, verificationPeer, key)
   const calendar = offer ? inventoryConfig(inventory, offer) : undefined
   if (slot?.exactEight !== undefined || (exactEight !== undefined && (
     exactEight !== true || !calendar || slot.reduction !== undefined || substitute || practiceDigest !== undefined ||
@@ -140,13 +169,15 @@ export function readProfile(path = process.env.QUORATE_FIBER_CONFIG, pair = fals
   if (walletOrigin) scope.push(walletOrigin, nodes.P10.url)
   if (phoneOrigin) scope.push('phone', phoneOrigin)
   if (device) scope.push('device')
+  if (independent) scope.push('independent.v1', ...players.map(actor => nodes[actor].url))
   if (practiceDigest) scope.push('local-practice')
   if (judge) scope.push('judge.v1')
   if (operatorDesk) scope.push('operator-desk')
   return {
     nodes, codes, key: Buffer.from(key, 'hex'), pool: digest(JSON.stringify(scope)),
     slot: offer && { ...offer, inventory: calendar, ...(exactEight && { exactEight: true }) },
-    database, standing, inventory: calendar, walletOrigin, phoneOrigin, practiceDigest, operatorDesk, device, ...(judge && { judge }),
+    database, standing, inventory: calendar, walletOrigin, phoneOrigin, practiceDigest, operatorDesk, device,
+    ...(independent && { independent, verificationPeer }), ...(judge && { judge }),
   }
 }
 
@@ -163,6 +194,10 @@ export function guideToken(p: Profile, actor: string) {
   return [actor, expires, signature(p, actor, expires, true), 'practice'].join('.')
 }
 
+function deskActor(p: Profile, actor: string) {
+  return p.independent ? actor === 'V' || actor === 'P01' : !(p.phoneOrigin && actor === 'P10')
+}
+
 export function login(p: Profile, code: string, local = false) {
   if (p.judge) return null
   const input = Buffer.from(digest(code))
@@ -171,7 +206,7 @@ export function login(p: Profile, code: string, local = false) {
     return ['P01', expires, signature(p, 'P01', expires, true), 'practice'].join('.')
   }
   const actor = accounts(p).find(id => timingSafeEqual(input, Buffer.from(p.codes[id])))
-  if (!actor || (p.phoneOrigin && actor === 'P10')) return null
+  if (!actor || !deskActor(p, actor)) return null
   return [actor, expires, signature(p, actor, expires)].join('.')
 }
 
@@ -180,13 +215,13 @@ export function identify(p: Profile, session = '', local = false) {
   const [actor, expires, mac, scope] = parts
   if (p.judge && scope !== 'practice') return null
   if (parts.length !== 3 && !(parts.length === 4 && scope === 'practice' && local && p.inventory?.practice && p.practiceDigest)) return null
-  if ((p.phoneOrigin && actor === 'P10') || !accounts(p).includes(actor) || !/^\d{13}$/.test(expires) || Number(expires) <= Date.now() || !hex.test(mac ?? ''))
+  if (!deskActor(p, actor) || !accounts(p).includes(actor) || !/^\d{13}$/.test(expires) || Number(expires) <= Date.now() || !hex.test(mac ?? ''))
     return null
   return timingSafeEqual(Buffer.from(mac), Buffer.from(signature(p, actor, expires, scope === 'practice'))) ? actor : null
 }
 
 export function switchRole(p: Profile, session: string, role: string, local: boolean) {
-  if (p.judge || (p.phoneOrigin && role === 'P10')) return null
+  if (p.judge || !deskActor(p, role)) return null
   if (!accounts(p).includes(role) || !session.endsWith('.practice') || !identify(p, session, local)) return null
   const expires = session.split('.')[1]
   return [role, expires, signature(p, role, expires, true), 'practice'].join('.')

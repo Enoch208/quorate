@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto'
 import type { Slot } from '../../lib/testnet.ts'
-import type { Profile } from './config.ts'
+import { type Profile, requiresSignature } from './config.ts'
 import type { Engine, Leg } from './engine.ts'
 import type { Enrollment } from './standing-log.ts'
 import type { Inventory } from './inventory.ts'
@@ -85,7 +85,7 @@ export function grant(p: Profile, game: RecordGame, leg: Leg) {
     secret,
     signed: authorise(p, game, leg, hash),
     stage: 'planned',
-    approval: p.walletOrigin && leg.player === 'P10' && leg.kind === 'hold'
+    approval: requiresSignature(p, leg.player) && leg.kind === 'hold'
       ? { status: 'pending', until: Date.parse(game.engine.batch?.late ? game.slot.startsAt : game.slot.deadline) }
       : undefined,
     next: 0,
@@ -93,8 +93,9 @@ export function grant(p: Profile, game: RecordGame, leg: Leg) {
 }
 
 export function check(p: Profile, g: RecordGame, l: Leg, a: Attempt) {
-  const interactive = Boolean(p.walletOrigin && l.kind === 'hold' && l.player === 'P10')
-  if (p.pool !== g.pool || Boolean(a.approval) !== interactive || a.signed !== authorise(p, g, l, a.hash)) {
+  const interactive = requiresSignature(p, l.player)
+  if ((p.independent && !interactive) || p.pool !== g.pool || Boolean(a.approval) !== (interactive && l.kind === 'hold') ||
+    a.signed !== authorise(p, g, l, a.hash)) {
     throw new Error('Payment approval mismatch.')
   }
 }

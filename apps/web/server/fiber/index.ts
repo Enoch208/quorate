@@ -40,7 +40,7 @@ async function observePair(pair: Pair, t: Transfer): Promise<Observation> {
   return { ...result, status: 'unknown' }
 }
 
-export function createFiber(nodes: Record<string, NodeConfig>, chain: string) {
+export function createFiber(nodes: Record<string, NodeConfig>, chain: string, independent = false) {
   check(chain === testnetChain, 'FIBER_NETWORK')
   const peers = new Map<string, Endpoint>()
   for (const [id, config] of Object.entries(nodes)) {
@@ -72,17 +72,20 @@ export function createFiber(nodes: Record<string, NodeConfig>, chain: string) {
     },
     async offer(t) {
       const venue = peers.get('V')
-      check(venue && t.from === 'P10' && t.to === 'V' && peers.has(t.from), 'FIBER_DEVICE_OFFER')
+      check(venue && (independent ? /^P(0[1-9]|10)$/.test(t.from) : t.from === 'P10') &&
+        t.to === 'V' && peers.has(t.from), 'FIBER_DEVICE_OFFER')
       hash(t.hash)
       hex(t.amount)
       check(await venue.verify() <= t.amount, 'FIBER_MINIMUM')
       return issue({ sender: venue, receiver: venue, venuePays: false }, t)
     },
     async invoice(t, preimage) {
+      check(!independent || (t.from === 'V' && preimage !== undefined), 'FIBER_DEVICE_REFUND')
       const pair = await validate(t)
-      return issue(pair, t, preimage)
+      return issue(pair, t, preimage, independent)
     },
     async send(t, address, authorise) {
+      check(!independent || t.from === 'V', 'SIGNER_REQUIRED')
       const pair = await validate(t)
       const { payer, offer, lock, channel } = await state(pair, t)
       check(payer === 'Missing' && lock.cleared, 'FIBER_ALREADY_SENT')

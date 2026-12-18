@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto'
 import type { LiveGame, TestnetView } from '../../lib/testnet.ts'
+import { publicTeamOrigin } from '../../lib/team-origin.ts'
 import { Problem, validId } from '../payments/booking.ts'
 import { players, type Profile } from '../payments/config.ts'
 import { isPublicOrigin } from '../signer/request.ts'
@@ -19,6 +20,13 @@ export function validateTeamOrigin(p: Profile, teamOrigin: string, webPort?: num
   if (hostname !== new URL(p.phoneOrigin).hostname || Number(port) < 1024 || Number(port) === webPort ||
     [p.phoneOrigin, p.walletOrigin].some(origin => new URL(origin).port === port)) throw invalid()
   return teamOrigin
+}
+
+export function validatePublicTeam(p: Profile, origin: string) {
+  if (origin !== publicTeamOrigin || !teamProfile(p) ||
+    [p.walletOrigin, p.phoneOrigin].some(value => !value || new URL(value).hostname === new URL(origin).hostname))
+    throw new Error('Use the dedicated player site and a separate operator profile.')
+  return publicTeamOrigin
 }
 
 export function playerInviteCode(p: Profile, id: string, actor: string): string {

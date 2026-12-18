@@ -10,6 +10,7 @@ import { isPublicOrigin } from '../signer/request.ts'
 import { visitorAccess } from './visitor.ts'
 import { deskAccess } from './desk-access.ts'
 import { playerInviteCode, validateTeamOrigin } from './access.ts'
+import { validatePublicTeam } from './team.ts'
 import { body, invitationPage, limitRequests } from './proxy.ts'
 
 type Settings = {
@@ -21,6 +22,7 @@ type Settings = {
   webPort: number
   listenPort?: number
   teamOrigin?: string
+  publicTeamOrigin?: string
 }
 
 function deskSource(ip = '', judge = false) {
@@ -60,7 +62,10 @@ export async function startDesk(path: string) {
   if (!isAbsolute(certificate)) throw new Error('Use an absolute certificate path.')
   const p = readProfile(profile)
   const url = deskOrigin(p, settings)
-  const teamOrigin = settings.teamOrigin === undefined ? undefined : validateTeamOrigin(p, settings.teamOrigin, webPort)
+  if (settings.publicTeamOrigin !== undefined && settings.teamOrigin !== undefined)
+    throw new Error('Choose one invitation site.')
+  const teamOrigin = settings.publicTeamOrigin !== undefined ? validatePublicTeam(p, settings.publicTeamOrigin)
+    : settings.teamOrigin === undefined ? undefined : validateTeamOrigin(p, settings.teamOrigin, webPort)
   if (teamOrigin === origin) throw new Error('Use separate player and staff ports.')
   const judge = !!p.judge
   const tls = { cert: readFileSync(certificate), key: readFileSync(key) }

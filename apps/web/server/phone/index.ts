@@ -11,6 +11,8 @@ import { isPublicOrigin } from '../signer/request.ts'
 import { access, cookieName, deviceCookieName, teamCookieName, validateTeamOrigin } from './access.ts'
 import { body, invitationPage, limitRequests, walletPage } from './proxy.ts'
 import { weeklyAccess, weeklyCookieName } from './weekly.ts'
+import { publicTeamOrigin } from '../../lib/team-origin.ts'
+import { validatePublicTeam } from './team.ts'
 
 type Settings = {
   bind: string
@@ -20,17 +22,23 @@ type Settings = {
   webPort: number
   signerPort?: number
   teamOrigin?: string
+  publicTeamOrigin?: string
+  listenPort?: number
 }
 
-async function invitation(req: IncomingMessage, res: ServerResponse, db: DB, profiles: Profile[], origin: string, port: number, teamOrigin?: string) {
+async function invitation(req: IncomingMessage, res: ServerResponse, db: DB, profiles: Profile[], origin: string,
+  port: number, limit: ReturnType<typeof limitRequests>, teamOrigin?: string) {
   const [p] = profiles
-  const match = /^\/api\/testnet(?:\?id=([a-f0-9]{48}))?$/.exec(req.url ?? '')
+  const match = teamOrigin === publicTeamOrigin
+    ? /^\/api\/team\?id=([a-f0-9]{48})$/.exec(req.url ?? '')
+    : /^\/api\/testnet(?:\?id=([a-f0-9]{48}))?$/.exec(req.url ?? '')
   if (!match || (!p.standing && !match[1]) || !['GET', 'POST'].includes(req.method ?? ''))
     return invitationPage(req, res, port, Boolean(p.standing))
   if (teamOrigin && (req.headers['sec-fetch-site'] !== 'same-origin' || (req.headers.origin && req.headers.origin !== origin)))
     return res.writeHead(403).end()
   const id = match[1]
   const data = req.method === 'POST' ? JSON.parse(await body(req, origin, 2048)) : undefined
+  if (teamOrigin === publicTeamOrigin && data?.action === 'login') limit('team-logins', 36)
   const name = teamOrigin ? teamCookieName : p.standing ? weeklyCookieName : p.device ? deviceCookieName : cookieName
   const token = credential(req.headers.cookie, name)
   const header = req.headers['x-quorate-actor']
@@ -80,11 +88,18 @@ export async function startPhone(path: string) {
   if (process.env.QUORATE_ENABLE_TESTNET !== '1') throw new Error('Phone signing is disabled.')
   ownerOnly(path)
   const cfg: Settings = JSON.parse(readFileSync(path, 'utf8'))
-  const { bind, profiles: files, webPort, signerPort, teamOrigin } = cfg
+  const { bind, profiles: files, webPort, signerPort, listenPort } = cfg
+  const published = cfg.publicTeamOrigin !== undefined
   if (!privateAddress(bind) || !Array.isArray(files) || !files.length)
     throw new Error('Use a private network interface and a phone profile.')
   const profiles = files.map(file => readProfile(file))
-  const origins = phoneOrigins(profiles, webPort, signerPort, teamOrigin)
+  if (published && (bind !== '127.0.0.1' || profiles.length !== 1 || cfg.teamOrigin !== undefined ||
+    signerPort !== undefined || !listenPort || !Number.isInteger(listenPort) || listenPort < 1024 ||
+    listenPort > 65535 || listenPort === webPort || !Number.isInteger(webPort) || webPort < 1024 || webPort > 65535))
+    throw new Error('Use an isolated loopback listener behind the public player site.')
+  if (!published && listenPort !== undefined) throw new Error('Only the public player proxy needs a listener port.')
+  const teamOrigin = cfg.publicTeamOrigin === undefined ? cfg.teamOrigin : validatePublicTeam(profiles[0], cfg.publicTeamOrigin)
+  const origins = published ? [publicTeamOrigin] : phoneOrigins(profiles, webPort, signerPort, teamOrigin)
   if (profiles[0].standing && process.env.QUORATE_STANDING_NODE)
     throw new Error('Keep the managed node on the worker only.')
   ownerOnly(cfg.key)
@@ -100,17 +115,24 @@ export async function startPhone(path: string) {
       res.setHeader('X-Frame-Options', 'DENY')
       res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
       res.setHeader('Content-Type', 'application/json')
+      if (published) res.setHeader('X-Robots-Tag', 'noindex, nofollow')
       try {
+        if (published && (req.socket.remoteAddress !== '127.0.0.1' || req.headers.via !== undefined ||
+          (req.headers.origin !== undefined && req.headers.origin !== origin))) return res.writeHead(403).end()
         if ((teamOrigin && !privateAddress(req.socket.remoteAddress)) || req.headers.host !== host || req.headersDistinct.host?.length !== 1 ||
           Object.keys(req.headers).some(k => k === 'forwarded' || k.startsWith('x-forwarded-'))) {
           res.writeHead(403).end()
           return
         }
         const source = req.socket.remoteAddress
-        limit(`${index}/all/${source}`, 500)
-        if (req.method === 'POST') limit(`${index}/write/${source}`, 30)
+        // The public proxy has one loopback address for all nine phones. Give
+        // assets and 1.5-second polls their own budget, separate from logins.
+        limit(`${index}/all/${source}`, published ? 1500 : 500)
+        if (req.method === 'POST') {
+          limit(`${index}/write/${source}`, published ? 120 : 30)
+        }
         if (req.url === '/pair') limit(`pair/${source}`, 6)
-        if (!index) await invitation(req, res, db, profiles, origin, webPort, teamOrigin)
+        if (!index) await invitation(req, res, db, profiles, origin, webPort, limit, teamOrigin)
         else if (signerPort) await walletPage(req, res, signerPort, origin)
         else res.writeHead(403).end()
       } catch (error) {
@@ -122,7 +144,7 @@ export async function startPhone(path: string) {
         }))
       }
     })
-    return { server, port: Number(port || 443) }
+    return { server, port: listenPort ?? Number(port || 443) }
   })
   async function stop() {
     await Promise.all(servers.map(({ server }) => new Promise<void>(done => {

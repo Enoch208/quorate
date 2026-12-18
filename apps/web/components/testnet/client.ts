@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Command, TestnetView } from '../../lib/testnet'
+import { publicTeamOrigin } from '../../lib/team-origin'
 import { focusBooking } from '../game-shell'
 
 const endpoint = '/api/testnet'
@@ -13,8 +14,9 @@ async function request(url: string, command?: Command, actor?: string | null): P
   let response: Response
   let data: TestnetView & { error?: string; refreshGame?: boolean }
   try {
-    response = await fetch(url, {
-      cache: 'no-store',
+    const target = location.origin === publicTeamOrigin ? url.replace(endpoint, '/api/team') : url
+    response = await fetch(target, {
+      cache: 'no-store', redirect: 'error',
       signal: AbortSignal.timeout(command ? 30_000 : 12_000),
       ...(command && {
         method: 'POST',

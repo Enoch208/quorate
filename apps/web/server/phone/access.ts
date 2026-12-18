@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Command, TestnetView } from '../../lib/testnet.ts'
+import { publicTeamOrigin } from '../../lib/team-origin.ts'
 import { Problem, validId } from '../payments/booking.ts'
 import { digest, type Profile } from '../payments/config.ts'
 import { service } from '../payments/service.ts'
@@ -7,7 +8,7 @@ import { inboxCommand } from '../payments/inbox.ts'
 import { phoneSupport } from '../payments/support.ts'
 import { phoneWeekly } from '../payments/weekly.ts'
 import type { DB } from '../payments/store.ts'
-import { playerInviteCode, playerView, teamPlayers, teamProfile, validateTeamOrigin } from './team.ts'
+import { playerInviteCode, playerView, teamPlayers, teamProfile, validatePublicTeam, validateTeamOrigin } from './team.ts'
 
 export { playerInviteCode, validateTeamOrigin }
 
@@ -63,7 +64,8 @@ export async function access(
   const denied = () => new Problem('Check the invitation and your player access code.')
   if (teamOrigin !== undefined) {
     if (profiles.length !== 1) throw denied()
-    validateTeamOrigin(profiles[0], teamOrigin)
+    if (teamOrigin === publicTeamOrigin) validatePublicTeam(profiles[0], teamOrigin)
+    else validateTeamOrigin(profiles[0], teamOrigin)
   }
   const name = teamOrigin ? teamCookieName : profiles[0]?.device ? deviceCookieName : cookieName
   const empty: TestnetView = {
@@ -86,12 +88,14 @@ export async function access(
     if (input) throw denied()
     return { view: empty }
   }
-  const [row] = await db`SELECT pool, data::jsonb->'inventory' @> '{"mode":"operator","practice":false}'::jsonb AS venue
+  const [row] = await db`SELECT pool, data::jsonb->'inventory' @> '{"mode":"operator","practice":false}'::jsonb AS venue,
+      data::jsonb->'inventory'->>'grantedAt' IS NOT NULL AS granted
     FROM q_games WHERE id=${id}`
   const matches = candidates.filter(c => c.profile.pool === row?.pool)
   if (matches.length !== 1) throw denied()
   const { profile, owner } = matches[0]
   const prepared = owner !== 'P10'
+  if (teamOrigin === publicTeamOrigin && !row.granted) throw denied()
   if (prepared && (!row.venue || (login && Object.values(profile.codes).includes(login.toString())))) throw denied()
   if (input && !login) {
     if (actor !== owner || (prepared && (!['join', 'leave', 'claim'].includes(input.action) || 'weeklyVersion' in input))) throw denied()

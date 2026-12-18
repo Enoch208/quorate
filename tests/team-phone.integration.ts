@@ -7,6 +7,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
+import { publicTeamOrigin } from '../apps/web/lib/team-origin.ts'
 import type { TestnetView } from '../apps/web/lib/testnet.ts'
 import { testnetChain } from '../apps/web/server/fiber/rpc.ts'
 import { readProfile } from '../apps/web/server/payments/config.ts'
@@ -17,7 +18,7 @@ import { startPhone } from '../apps/web/server/phone/index.ts'
 import { db } from './temporary-db.ts'
 import { profile, wallets } from './wallet-fixture.ts'
 
-async function setup(t: TestContext, webPort: number) {
+async function setup(t: TestContext, webPort: number, published = false) {
   const dir = mkdtempSync(join(realpathSync(tmpdir()), 'team-phone-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const save = (name: string, settings: object) => {
@@ -58,10 +59,18 @@ async function setup(t: TestContext, webPort: number) {
   const privateKey = join(dir, 'key.pem')
   execFileSync('openssl', ['req', '-x509', '-nodes', '-days', '1', '-newkey', 'rsa:2048',
     '-keyout', privateKey, '-out', certificate, '-subj', '/CN=127.0.0.1'], { stdio: 'ignore' })
-  const settings = save('settings', {
-    bind: '127.0.0.1', profiles: [file], key: privateKey, certificate, webPort, teamOrigin,
-  })
+  const config = {
+    bind: '127.0.0.1', profiles: [file], key: privateKey, certificate, webPort,
+    ...(published ? { publicTeamOrigin, listenPort: address.port } : { teamOrigin }),
+  }
+  const settings = save('settings', config)
   process.env.QUORATE_ENABLE_TESTNET = '1'
+  if (published) {
+    for (const [i, patch] of [
+      { bind: '100.64.0.1' }, { signerPort: 8001 }, { listenPort: webPort }, { listenPort: 443 },
+      { publicTeamOrigin: 'https://example.invalid' }, { teamOrigin }, { profiles: [file, file] },
+    ].entries()) await assert.rejects(startPhone(save(`invalid-${i}`, { ...config, ...patch })))
+  }
   const server = await startPhone(settings)
   t.after(server.stop)
   return { p, id, teamOrigin, version: held.version, code: playerInviteCode(p, id, 'P01') }
@@ -162,3 +171,68 @@ if (process.env.QUORATE_TEST_WEB_PORT) {
     await page.getByLabel('Access code').waitFor()
   })
 }
+
+test('public team proxy requires a managed code and never grants desk or signer powers', async t => {
+  const { p, id, teamOrigin, version } = await setup(t, 5240, true)
+  const host = new URL(publicTeamOrigin).host
+  const api = `/api/team?id=${id}`
+  const run = (input?: object, extra: Record<string, string> = {}, path = api) =>
+    new Promise<{ status?: number; issued?: string; view: TestnetView }>((resolve, reject) => {
+      // The temporary TLS key is self-signed and the request stays on loopback.
+      const req = request(teamOrigin + path, { method: input ? 'POST' : 'GET', rejectUnauthorized: false,
+        headers: { host, origin: publicTeamOrigin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', ...extra },
+      }, res => {
+        assert.match(res.headers['cache-control'] ?? '', /no-store/)
+        assert.match(String(res.headers['x-robots-tag']), /noindex/)
+        let data = ''
+        res.setEncoding('utf8').on('data', chunk => { data += chunk })
+        res.on('end', () => resolve({
+          status: res.statusCode, issued: res.headers['set-cookie']?.[0], view: data ? JSON.parse(data) : {},
+        }))
+      })
+      req.on('error', reject)
+      req.end(input && JSON.stringify(input))
+    })
+  const anonymous = await run()
+  assert.equal(anonymous.view.actor, null)
+  assert.equal(anonymous.view.game, null)
+  assert.equal(anonymous.view.teamInvite, true)
+  for (const path of ['/api/team', '/api/testnet', `/api/testnet?id=${id}`, '/api/player-code', '/dashboard/testnet',
+    '/api/games', '/pair', '/review', '/decision', '/live', `${api}&role=P01`]) {
+    assert.equal((await run(undefined, {}, path)).status, 404)
+  }
+  for (const [name, value] of Object.entries({ 'X-Forwarded-Host': host, Via: 'gateway', host: 'localhost',
+    'Sec-Fetch-Site': 'same-site', origin: 'https://other.invalid' }))
+    assert.equal((await run(undefined, { [name]: value })).status, 403)
+  for (const code of ['code-P10', 'code-V', 'code-P01', 'practice', playerInviteCode(p, 'f'.repeat(48), 'P01')])
+    assert.equal((await run({ action: 'login', code })).status, 409)
+  const cookies = new Set()
+  for (let i = 1; i <= 9; i++) {
+    const actor = `P0${i}`
+    const r = await run({ action: 'login', code: playerInviteCode(p, id, actor) })
+    assert.equal(r.view.actor, actor)
+    assert.equal(r.view.game?.captain, false)
+    assert.equal(r.view.game?.canClose, false)
+    assert.equal(r.view.game?.inventory?.calendarReference, undefined)
+    assert.equal(r.view.game?.limit, null)
+    assert(r.issued)
+    const cookie = r.issued.split(';')[0]
+    cookies.add(cookie)
+    const headers = { cookie, 'X-Quorate-Actor': actor }
+    assert.equal((await run({ action: 'cancel', version, id }, headers)).status, 409)
+    assert.equal((await run({ action: 'claim', version, id }, { ...headers, 'X-Quorate-Actor': 'V' })).status, 409)
+    assert.equal((await run(undefined, headers)).view.actor, actor)
+    if (i === 1) {
+      const join = { action: 'join', id, version, limit: '7.20' }
+      assert.equal((await run(join, headers)).view.game?.limit, '7.20')
+      assert.equal((await run(join, headers)).status, 409)
+    }
+  }
+  assert.equal(cookies.size, 9)
+  assert.equal((await load(db, p, id))[0].attempts.length, 1)
+  const signIn = { action: 'login', code: playerInviteCode(p, id, 'P09') }
+  // Five rejected codes and nine sessions have already used this minute's budget.
+  for (let i = 14; i < 36; i++) assert.equal((await run(signIn)).status, 200)
+  assert.equal((await run(signIn)).status, 409)
+  assert.equal((await run(undefined, { cookie: String([...cookies][0]) })).view.actor, 'P01')
+})

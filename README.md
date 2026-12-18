@@ -2,31 +2,52 @@
 
 **Can we play tonight at a price everyone can afford?**
 
-Each player sets a private limit. Quorate finds the largest group that can split the fixed pitch fee equally. The captain pays nothing upfront. Nobody pays unless the group can cover the fee. When more players join a paid game, your share falls automatically. Your receipt shows **Owed to you** until the venue pays you back.
+Each player sets a private limit. Quorate finds the largest group that can afford an equal share of the pitch fee. The captain pays nothing upfront. If more players join after payment, everyone’s share falls. Your receipt shows **Owed to you** until the venue pays you back.
 
-## Try it
+**[usequorate.xyz](https://usequorate.xyz/)** · [Play on Fiber testnet](https://live.usequorate.xyz/live) · [Three-minute judge guide](https://usequorate.xyz/evidence#judge-title)
 
-The [hosted demo](https://usequorate.xyz/) simulates bookings and payments in test CKB. No wallet, real money or pitch reservation is involved. Choose **Watch demo**, **Try as a player** or [**Captain a game**](https://usequorate.xyz/games/new).
+## Be the tenth player
+
+Nine people want to play. The pitch costs 72.00 test CKB. At 8.00 each, two players can’t afford it. With you, the price drops to 7.20 for everyone.
+
+1. [Start a practice game](https://live.usequorate.xyz/live) and choose **Play a real testnet game**. We run the venue and all ten wallets. You don’t need a wallet or a sign-in.
+2. Wait for the first nine wallets to confirm their holds. Choose **9.00** and select **Join for up to 9.00 test CKB**. The tenth wallet reserves 7.20, 0.80 and 1.00 test CKB in three separate holds.
+3. On the completed receipt, look under **See my 4 transfers**. The venue collects 7.20 and releases the other two holds without charge. We then cancel the practice booking so you can see the venue send 7.20 back as a separate payment.
+
+Only one live game runs at a time. If it’s busy, [check the eight refunds in recording B](https://usequorate.xyz/evidence?recording=B#check-receipt). Select **Verify recording** to check the signature and wallet balances.
+
+## Try the simulation
+
+Choose **Try as a player** or [**Captain a game**](https://usequorate.xyz/games/new). The simulation uses no wallets and reserves no pitch.
 
 1. On the [home page](https://usequorate.xyz/), choose **See the split**. Switch from **9 interested** to **10 with you** to see the price fall.
 2. In the [booking demo](https://usequorate.xyz/demo), choose **See what happens without me**. Nobody pays. Select **Try joining** and join at 7.20 test CKB. Check the receipt.
 3. In the [refund demo](https://usequorate.xyz/demo/returns), add two players to a separate paid game. You’re owed 1.80 test CKB. Choose **Simulate all eight refunds** to see the money arrive.
 4. Return to either walkthrough in the same tab to see your progress. Only shared games appear in dashboard totals.
-5. On [live.usequorate.xyz](https://live.usequorate.xyz), choose **Play a real testnet game**. Wait for nine prepared wallets to hold their limits. Join at 9.00 and watch the real Fiber testnet collection, the released holds and the refunds arrive, with payment hashes under **See my 4 transfers** and **Other team transfers**. One game runs at a time.
 
-## Three-minute judge route
+## Verify the demo
 
-**[Play on Fiber · choose 9.00](https://live.usequorate.xyz)**. Start a practice game, wait for nine team wallets, then set the tenth wallet’s limit. The team runs all ten wallets. One game runs at a time. If busy, [verify recording B · Refunds](https://usequorate.xyz/evidence?recording=B#check-receipt).
+The [judge guide](https://usequorate.xyz/evidence#judge-title) links to the live game and recorded Fiber testnet runs. These three signed recordings match the examples in the video. Amounts are in test CKB.
 
-Open the [recorded Fiber testnet runs](https://usequorate.xyz/evidence). Each links to an excerpt from the team's records. The [verification guide](docs/verification.md) lists the supporting tests and run IDs. Amounts are in test CKB.
+| In the video | Signed recording | What to check |
+|---|---|---|
+| 1:50 | [A · Booked](https://usequorate.xyz/evidence?recording=A#check-receipt) | Ten players paid 7.20 each. The venue collected 72.00 and released 12.60 in unused holds. |
+| 2:00 | [A0 · Unfilled](https://usequorate.xyz/evidence?recording=A0#check-receipt) | The venue released all 23 holds. Nobody paid. |
+| 2:25 | [B · Late arrivals](https://usequorate.xyz/evidence?recording=B#check-receipt) | Eight players received 1.80 each. The venue kept 72.00. |
+
+Each check verifies one signature and reconciles the balances in that recording without contacting a wallet. On 17 December 2026, we checked all 81 transfers against both wallets and the booking ledger. Your own practice receipt stays on the live site.
+
+[Download the signed records (ZIP)](https://usequorate.xyz/evidence-data/Quorate-check.zip) · [Run the checks offline](docs/receipts/README.md)
+
+### Further testnet results
+
+The [verification guide](docs/verification.md) lists the supporting tests and run IDs.
 
 1. [F05](https://usequorate.xyz/evidence#F05) released 77.40 without charging anyone.
 2. [F19](https://usequorate.xyz/evidence#F19) collected ten shares and cancelled 14 unused holds.
 3. [F07](https://usequorate.xyz/evidence#F07) paid 1.80 back to each of eight earlier players.
 4. [F11](https://usequorate.xyz/evidence#F11) recovered from two worker interruptions without duplicate payments. [Replay three local failure cases](docs/verification.md#replay-a-worker-interruption) and inspect all 100 restarts with simulated wallets.
 5. [F13](https://usequorate.xyz/evidence#F13) kept a refund due while the wallet was offline. The team has yet to test a venue losing and regaining the channel capacity to pay.
-
-[Verify a signed team recording](https://usequorate.xyz/evidence#check-receipt) to reconcile the player balances for three recorded games. A0 was unfilled, A ends with a booking and B shows the late pair in F07. Your live receipt stays on the live site. You can also [run the checks offline](docs/receipts/README.md). On 17 December 2026 we checked the 81 original transfers against both wallets and the booking ledger. These are team practice games. The public check reads the signed records without contacting a wallet.
 
 For a live practice review, the operator can [prepare a separate wallet invitation](docs/fiber-reviewer.md). The reviewer controls the tenth wallet and approves each payment in their browser.
 
@@ -56,7 +77,7 @@ The first Fiber booking needs a funded wallet. Setting one up takes longer than 
 
 ## What runs where?
 
-The hosted demo runs the simulation. In [live practice](https://live.usequorate.xyz), the team runs the venue and all ten wallets. You choose the tenth wallet’s limit. We cancel the practice booking after collection to show a full refund. The team recorded further payments on Fiber testnet. All runs use a practice calendar. No real pitch was booked.
+The homepage offers a simulation. [Live practice](https://live.usequorate.xyz/live) moves test CKB over Fiber using team wallets and a practice calendar. Test CKB has no cash value. We reserved the field shown in the video separately. The practice game cannot reserve a real pitch.
 
 | What you can check here | Status |
 |---|---|
@@ -64,7 +85,7 @@ The hosted demo runs the simulation. In [live practice](https://live.usequorate.
 | Captain and player dashboard | Play through a shared booking with separate browser profiles or sample players |
 | Demo venue, holds, receipts and refunds | The hosted site simulates bookings and payments in test CKB with zero fees. |
 | Public live practice | One real Fiber testnet game at a time. Check the collection, releases and separate refunds on the live receipt. |
-| Private Fiber testnet workspace | Disabled by default. Five [private practice runs](docs/fiber-device.md#verification-record) covered 133 attempts with a browser-controlled P10 wallet. See the [testnet evidence](https://usequorate.xyz/evidence). A physical phone and real pitch still need separate checks. |
+| Private Fiber testnet workspace | Disabled by default. Five [private practice runs](docs/fiber-device.md#verification-record) covered 133 attempts with a browser-controlled P10 wallet. The phone receipt at 2:38 comes from a separate practice game. It shows a confirmed payment and a refund still owed at capture. |
 | Recovery and receipts | Verified two worker restarts and an offline refund on testnet. Players can report a receipt line and follow the venue’s response in their private inbox. |
 | Weekly plans | [Both six-week outcomes](docs/standing.md#six-week-rehearsal) verified on Fiber testnet with managed test wallets and compressed booking windows. Phone payments require separate approval. |
 | Hosted wallet | [One routed return](docs/hosted-rehearsal.md) reached a native signer after reconnect. The receiver gained 1.80 test CKB. |

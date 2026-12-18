@@ -258,7 +258,7 @@ test('changed terms, stale approvals and double-clicks cannot submit a second pa
 test('the bridge and browser reject spending commands and expose only necessary payment evidence', async t => {
   const { node, sends } = wallet(t)
   const params = { payment_hash: hash('a') }
-  for (const method of ['send_payment', 'open_channel', 'settle_invoice', 'cancel_invoice', 'shutdown_channel']) {
+  for (const method of ['send_payment', 'open_channel', 'abandon_channel', 'settle_invoice', 'cancel_invoice', 'shutdown_channel']) {
     assert.throws(() => approvedCall(method, params))
     await assert.rejects(() => observe(node, method, params))
   }

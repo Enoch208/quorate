@@ -15,6 +15,7 @@ import { digest, isPublicOrigin, unpack } from '../signer/request.ts'
 import { bridge, gateway } from './bridge.ts'
 import { pairingOpen, scopeFor, validPairingCode } from './records.ts'
 import { watchPairing } from './renew.ts'
+import { checkOpening } from './provision.ts'
 import { readInvoice, payable } from '../fiber/invoice.ts'
 
 type Config = {
@@ -116,6 +117,10 @@ async function start(path: string) {
         return json({ peer, venue: venue.key, chain: testnetChain, pinned: binding()?.pubkey, phoneOrigin: cfg.phoneOrigin })
       }
       check(authenticated(req.headers.cookie))
+      if (req.url === '/opening') {
+        check(typeof input.withdraw === 'boolean')
+        return json({ clear: await checkOpening(path, input.id, input.withdraw) })
+      }
       if (req.url === '/setup') {
         const row = db.prepare('SELECT funded,invitation FROM onboarding WHERE id=1').get()
         const id = row?.invitation

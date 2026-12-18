@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test, type TestContext } from 'node:test'
 import { deviceDecisions } from '../apps/web/server/device/decisions.ts'
-import { deviceStatus } from '../apps/web/server/device/provision.ts'
+import { accept, checkOpening, deviceStatus } from '../apps/web/server/device/provision.ts'
 import { scopeFor, validPairingCode } from '../apps/web/server/device/records.ts'
 import { watchPairing } from '../apps/web/server/device/renew.ts'
 import { testnetChain } from '../apps/web/server/fiber/rpc.ts'
@@ -294,6 +294,83 @@ test('readiness requires both channel directions and the original acceptance rec
   privateFile(`${file}.channel`, hash)
   await assert.rejects(read, /DEVICE_CHANNEL_CHANGED/)
   assert.deepEqual([...new Set(calls)], ['node_info', 'list_channels'])
+})
+
+test('only a stranded opening can be withdrawn and the venue cannot accept it afterwards', async t => {
+  const { db, file, config, pair } = setup(t)
+  t.mock.restoreAll()
+  const env = process.env
+  process.env = { ...env, QUORATE_ENABLE_TESTNET: '1' }
+  t.after(() => { process.env = env })
+  const lock = { code_hash: hash, hash_type: 'type', args: '0x1234' }
+  pair()
+  db.exec('UPDATE onboarding SET funded=1')
+  db.prepare('UPDATE binding SET funding=?').run(JSON.stringify(lock))
+  const proposal = {
+    channel_id: channel, pubkey: config.venue.key, is_acceptor: false, is_public: false, is_one_way: false,
+    funding_udt_type_script: null, channel_outpoint: null, created_at: '0x1',
+    state: { state_name: 'NegotiatingFunding', state_flags: 'OUR_INIT_SENT|INIT_SENT' },
+    local_balance: '0x4a817c800', remote_balance: '0x0',
+  }
+  const inbound = { ...proposal, pubkey: key, is_acceptor: true, local_balance: '0x0', remote_balance: proposal.local_balance }
+  const state = { pending: false, history: false, spent: false, peer: true, missing: false, accepted: 0, auto: '0x0' }
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    const { method, id, jsonrpc, params } = JSON.parse(String(init.body))
+    const ok = (result: unknown) => Response.json({ id, jsonrpc, result })
+    if (url === 'https://testnet.ckbapp.dev/') {
+      if (method === 'get_block_hash') return ok(testnetChain)
+      if (method === 'get_tip_header') return ok({ number: '0x4' })
+      assert.equal(method, 'get_cells')
+      assert.deepEqual(params[0].script, lock)
+      return ok({ objects: state.spent ? [] : [{
+        block_number: '0x1', output_data: '0x', output: { type: null, lock, capacity: '0x9502f9000' },
+      }] })
+    }
+    const player = url !== `${config.venue.url}/`
+    if (method === 'node_info') return ok({ pubkey: player ? key : config.venue.key, chain_hash: testnetChain,
+      version: '0.11.0-rc2', tlc_min_value: '0x0', auto_accept_channel_ckb_funding_amount: state.auto })
+    if (method === 'list_peers') return ok({ peers: state.peer ? [{ pubkey: key }] : [] })
+    if (method === 'accept_channel') {
+      state.accepted++
+      return ok({ channel_id: hash })
+    }
+    assert.equal(method, 'list_channels')
+    if (player) return ok({ channels: state.missing ? [] : [proposal] })
+    const found = params[0].only_pending ? state.pending : params[0].include_closed && state.history
+    return ok({ channels: found ? [inbound] : [] })
+  })
+  const withdraw = () => checkOpening(file, channel, true)
+  assert.equal(await checkOpening(file, channel, false), true)
+  assert.equal(await checkOpening(file, hash, true), false)
+  for (const change of [{ peer: false }, { pending: true }, { history: true }, { spent: true }, { auto: '0x1' }]) {
+    const before = { ...state }
+    Object.assign(state, change)
+    assert.equal(await withdraw(), false)
+    Object.assign(state, before)
+  }
+  for (const change of [{ created_at: `0x${Date.now().toString(16)}` }, { channel_outpoint: hash },
+    { state: { state_name: 'NegotiatingFunding', state_flags: 'THEIR_INIT_SENT' } }, { local_balance: '0x1' }]) {
+    const before = { ...proposal }
+    Object.assign(proposal, change)
+    assert.equal(await withdraw(), false)
+    Object.assign(proposal, before)
+  }
+  for (const suffix of ['.accept', '.channel']) {
+    privateFile(file + suffix, channel)
+    assert.equal(await withdraw(), false)
+    rmSync(file + suffix)
+  }
+  assert.equal(await withdraw(), true)
+  state.missing = true
+  assert.equal(await withdraw(), true)
+  state.missing = false
+  state.pending = true
+  await assert.rejects(accept(file), /DEVICE_WITHDRAWN/)
+  assert.equal(state.accepted, 0)
+  proposal.channel_id = inbound.channel_id = hash
+  assert.equal(await accept(file), true)
+  assert.equal(state.accepted, 1)
+  assert.equal(await checkOpening(file, hash, true), false)
 })
 
 test('the paired browser audit binds the authorised game, amount, deadline, identity and channel to verified money', t => {

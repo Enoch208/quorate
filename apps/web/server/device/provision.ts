@@ -40,29 +40,88 @@ async function chain(method: string, params: unknown[] = []) {
   return reply.result
 }
 
+async function grantUnspent(funding: ReturnType<typeof registered>['funding']) {
+  check(await chain('get_block_hash', ['0x0']) === testnetChain)
+  const tip = quantity(record(await chain('get_tip_header')).number)
+  const search = { script: funding, script_type: 'lock', script_search_mode: 'exact' }
+  const { objects } = record(await chain('get_cells', [search, 'desc', '0x20']))
+  check(Array.isArray(objects))
+  return objects.some(data => {
+    const cell = record(data)
+    const output = record(cell.output)
+    const lock = record(output.lock)
+    return output.type === null && cell.output_data === '0x' && lock.code_hash === funding.code_hash &&
+      lock.hash_type === funding.hash_type && lock.args === funding.args && quantity(output.capacity) >= 400n * ckb &&
+      tip >= quantity(cell.block_number) + 2n
+  })
+}
+
 export async function confirmFunding(file: string) {
   check(process.env.QUORATE_ENABLE_TESTNET === '1')
   const { db, funding, player } = deviceBinding(file)
   try {
     await player.verify()
-    check(await chain('get_block_hash', ['0x0']) === testnetChain)
-    const tip = quantity(record(await chain('get_tip_header')).number)
-    const search = { script: funding, script_type: 'lock', script_search_mode: 'exact' }
-    const { objects } = record(await chain('get_cells', [search, 'desc', '0x20']))
-    check(Array.isArray(objects))
-    const funded = objects.some(data => {
-      const cell = record(data)
-      const output = record(cell.output)
-      const lock = record(output.lock)
-      return output.type === null && cell.output_data === '0x' && lock.code_hash === funding.code_hash &&
-        lock.hash_type === funding.hash_type && lock.args === funding.args && quantity(output.capacity) >= 400n * ckb &&
-        tip >= quantity(cell.block_number) + 2n
-    })
+    const funded = await grantUnspent(funding)
     if (funded) db.prepare('UPDATE onboarding SET funded=1 WHERE id=1').run()
     return funded
   } finally {
     db.close()
   }
+}
+
+type Journal = ReturnType<typeof deviceBinding>['db']
+
+// The operator and wallet run in separate processes. Serialize a withdrawal
+// with the venue's durable acceptance intent before either side takes action.
+function guardOpening<T>(db: Journal, file: string, run: () => T) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    check(!existsSync(`${file}.accept`) && !existsSync(`${file}.channel`), 'DEVICE_ACCEPTANCE_RECORDED')
+    check(db.prepare('SELECT funded FROM onboarding WHERE id=1 AND invitation IS NULL').get()?.funded === 1)
+    db.exec('CREATE TABLE IF NOT EXISTS withdrawn_openings (id TEXT PRIMARY KEY)')
+    const result = run()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+export async function checkOpening(file: string, temporary: unknown, withdraw: boolean) {
+  check(process.env.QUORATE_ENABLE_TESTNET === '1')
+  const id = hash(temporary)
+  const { db, venue, player, funding } = deviceBinding(file)
+  try {
+    const recorded = () => existsSync(`${file}.accept`) || existsSync(`${file}.channel`)
+    if (recorded() || db.prepare('SELECT funded FROM onboarding WHERE id=1 AND invitation IS NULL').get()?.funded !== 1)
+      return false
+    const [info] = await Promise.all([venue.identity(), player.verify()])
+    if (quantity(info.auto_accept_channel_ckb_funding_amount) !== 0n) return false
+    const [mine, pending, history, peers] = await Promise.all([
+      channels(player, venue.key, false), channels(venue, player.key, true),
+      venue.rpc('list_channels', { include_closed: true }), venue.rpc('list_peers'),
+    ])
+    const existing = record(history).channels
+    const connected = record(peers).peers
+    check(Array.isArray(existing) && Array.isArray(connected))
+    if (pending.length || existing.some(c => record(c).pubkey === player.key) ||
+      !connected.some(p => record(p).pubkey === player.key) || mine.length > 1) return false
+    const [c] = mine
+    if (c && (c.channel_id !== id || c.is_acceptor !== false || c.is_public !== false || c.is_one_way !== false ||
+      c.funding_udt_type_script !== null || c.channel_outpoint || record(c.state).state_name !== 'NegotiatingFunding' ||
+      !['OUR_INIT_SENT', 'OUR_INIT_SENT|INIT_SENT'].includes(String(record(c.state).state_flags)) ||
+      quantity(c.created_at) + 60000n > BigInt(Date.now()) || quantity(c.remote_balance) !== 0n ||
+      quantity(c.local_balance) !== 200n * ckb)) return false
+    if (!withdraw) return !recorded()
+    if (!await grantUnspent(funding)) return false
+    const [offers, live] = await Promise.all([channels(venue, player.key, true), channels(venue, player.key, false)])
+    if (offers.length || live.length) return false
+    return guardOpening(db, file, () => {
+      db.prepare('INSERT OR IGNORE INTO withdrawn_openings VALUES(?)').run(id)
+      return true
+    })
+  } finally { db.close() }
 }
 
 export async function accept(file: string) {
@@ -85,7 +144,10 @@ export async function accept(file: string) {
     check(quantity(v.remote_balance) === 200n * ckb && quantity(v.local_balance) === 0n &&
       quantity(p.local_balance) === 200n * ckb && quantity(p.remote_balance) === 0n)
     // Do not repeat a venue contribution if the first RPC response was lost.
-    writeFileSync(`${file}.accept`, id, { mode: 0o600, flag: 'wx' })
+    guardOpening(db, file, () => {
+      check(!db.prepare('SELECT 1 FROM withdrawn_openings WHERE id=?').get(id), 'DEVICE_WITHDRAWN')
+      writeFileSync(`${file}.accept`, id, { mode: 0o600, flag: 'wx' })
+    })
     const result = record(await venue.rpc('accept_channel', {
       temporary_channel_id: id, funding_amount: hex(150n * ckb),
     }))

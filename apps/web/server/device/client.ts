@@ -11,7 +11,7 @@ const write = (key: string, value: string) => { field(key).textContent = value }
 function display(title: string, status: string) {
   write('title', title)
   write('status', status)
-  for (const id of ['setup', 'open', 'approve', 'decline', 'details', 'retry', 'invite']) field(id).hidden = true
+  for (const id of ['setup', 'open', 'withdraw', 'approve', 'decline', 'details', 'retry', 'invite']) field(id).hidden = true
 }
 
 function action(key: string, run: () => Promise<void>) {
@@ -51,6 +51,32 @@ async function launch() {
   let funded = false
   let invite: string | null = null
   let last = ''
+  async function cancelOpening(id: string) {
+    if (busy || !online) return
+    busy = true
+    const attempt = generation
+    const current = () => online && generation === attempt && localStorage.getItem('opening') === id
+    display('Checking both wallets', 'Keep this tab open while we check the request and the original test grant.')
+    try {
+      ensure(current() && (await post<{ clear: boolean }>('/opening', { id, withdraw: true })).clear)
+      const c = await channel(node, venue)
+      if (c) {
+        ensure(current() && c.channel_id === id && !c.channel_outpoint && c.state.state_name === 'NegotiatingFunding' &&
+          ['OUR_INIT_SENT', 'OUR_INIT_SENT|INIT_SENT'].includes(c.state.state_flags))
+        await node.abandonChannel({ channel_id: c.channel_id })
+        for (let i = 0; i < 15 && await channel(node, venue); i++) await new Promise(r => setTimeout(r, 200))
+      }
+      ensure(!await channel(node, venue) && current())
+      localStorage.removeItem('opening')
+      last = ''
+      funded = false
+      busy = false
+      await refresh()
+    } catch {
+      display('Check channel status', 'We couldn’t confirm cancellation. Keep your wallet data. Reconnect to check the original request.')
+      action('retry', async () => location.reload())
+    }
+  }
   function remember(game: string) {
     ensure(/^[0-9a-f]{48}$/.test(game))
     sessionStorage.setItem('reviewed-game', game)
@@ -73,7 +99,8 @@ async function launch() {
       const c = await channel(node, venue)
       if (!online || version !== generation) return
       const ready = c?.enabled && c.state.state_name === 'ChannelReady'
-      const pending = Boolean(c || localStorage.getItem('opening'))
+      const opening = localStorage.getItem('opening')
+      const pending = Boolean(c || opening)
       if (!busy && ((!ready && !pending && !funded) || (ready && !invite && !sessionStorage.getItem('reviewed-game')))) {
         const stage = await post<{funded: boolean; invite: string | null}>('/setup', {})
         if (!online || version !== generation) return
@@ -86,7 +113,12 @@ async function launch() {
           last = ''
         }
       }
-      const state = ready ? 'Ready' : pending ? 'Confirming' : funded ? 'Funded' : 'Awaiting funds'
+      const stale = !busy && opening && /^0x[a-f0-9]{64}$/.test(opening) &&
+        (!c || (c.channel_id === opening && c.state.state_name === 'NegotiatingFunding' &&
+          Number(c.created_at) + 60_000 <= Date.now())) &&
+        (await post<{ clear: boolean }>('/opening', { id: opening, withdraw: false })).clear
+      if (!online || version !== generation) return
+      const state = ready ? 'Ready' : stale ? 'Stalled' : pending ? 'Confirming' : funded ? 'Funded' : 'Awaiting funds'
       write('state', state)
       write('balance', online && ready ? `${format(BigInt(c.local_balance) - BigInt(c.offered_tlc_balance))} test CKB` : '—')
       if (busy) return
@@ -104,7 +136,12 @@ async function launch() {
         showInvite()
         return
       }
-      if (!c && localStorage.getItem('opening') === 'pending')
+      if (stale && opening) {
+        display('Channel request stalled', 'The venue has no matching request. Cancel this attempt to keep your wallet and use the same test grant. You’ll choose whether to open a new channel.')
+        action('withdraw', () => cancelOpening(opening))
+        return
+      }
+      if (!c && opening === 'pending')
         return display('Check channel status', 'The opening request has no confirmed result. Keep this tab open and ask the operator to check the original request.')
       if (pending) return display('Opening channel', 'Keep this page open while the venue accepts the channel and the testnet confirms it.')
       if (!funded) return display('Waiting for funding', 'The operator must approve your one-time grant of 400 test CKB. Keep this tab open until the transfer confirms.')

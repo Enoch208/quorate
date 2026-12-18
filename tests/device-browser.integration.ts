@@ -26,7 +26,16 @@ export class Fiber {
   async listPeers() {return {peers:localStorage.getItem('asleep') ? [] : [{pubkey:'${venue}'}]}}
   async connectPeer() {localStorage.removeItem('asleep')}
   async nodeInfo() {return {pubkey:'${pubkey}',version:'0.11.0-rc2',chain_hash:'${chain}',default_funding_lock_script:{}}}
-  async listChannels() {return {channels:[{pubkey:'${venue}',is_public:false,is_one_way:false,
+  async abandonChannel({channel_id}) {
+    if (channel_id !== '${hash}') throw new Error('Wrong channel')
+    localStorage.setItem('proposal','cancelled')
+  }
+  async listChannels() {
+    if (localStorage.getItem('proposal') === 'cancelled') return {channels:[]}
+    if (localStorage.getItem('proposal') === 'stalled') return {channels:[{channel_id:'${hash}',pubkey:'${venue}',
+      created_at:'0x1',is_public:false,is_one_way:false,channel_outpoint:null,
+      state:{state_name:'NegotiatingFunding',state_flags:'OUR_INIT_SENT|INIT_SENT'}}]}
+    return {channels:[{pubkey:'${venue}',is_public:false,is_one_way:false,
     enabled:true,state:{state_name:'ChannelReady'},local_balance:'0x4a817c800',offered_tlc_balance:'0x0'}]}}
   async parseInvoice() {return {invoice:{currency:'Fibt',amount:'720000000',signature:'0a'.repeat(104),
     data:{timestamp:String(Date.now()),payment_hash:'${hash}',attrs:[{expiry_time:'0x258'},{feature:[]},
@@ -45,6 +54,8 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
   const decisions: string[] = []
   let checks = 0
   let reviews = 0
+  let withdrawals = 0
+  let permitted = false
   const now = Date.now()
   const request = {
     actor: 'P10', game, amount: '7.20', limit: '7.20', payee: venue, hash, late: false,
@@ -72,6 +83,11 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
     if (path === '/identity') {
       pinned = body.pubkey
       return json({ connected: true })
+    }
+    if (path === '/opening') {
+      assert.equal(body.id, hash)
+      if (body.withdraw) withdrawals++
+      return json({ clear: !body.withdraw || permitted })
     }
     if (path === '/setup') return json({ funded: true, invite: `${phoneOrigin}/dashboard/testnet/${practice}` })
     if (path === '/review') {
@@ -111,6 +127,36 @@ for (const engine of [chromium, webkit]) test(`${engine.name()} device checks br
   await button('Create device wallet').click()
   await heading('Wallet connected')
   assert.equal(new URL(page.url()).hash, '')
+  await page.evaluate(id => {
+    localStorage.setItem('opening', id)
+    localStorage.setItem('proposal', 'stalled')
+  }, hash)
+  await page.reload()
+  await heading('Channel request stalled')
+  const cancel = button('Cancel stalled request')
+  for (const [width, height] of [[320, 720], [375, 812], [390, 844], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    assert(await cancel.isVisible())
+  }
+  assert.equal(withdrawals, 0)
+  await cancel.click()
+  await heading('Check channel status')
+  assert.equal(await page.evaluate(() => localStorage.getItem('opening')), hash)
+  assert.equal(await page.evaluate(() => localStorage.getItem('proposal')), 'stalled')
+  permitted = true
+  await page.reload()
+  await heading('Channel request stalled')
+  await cancel.press('Enter')
+  await heading('Ready to open a channel')
+  assert.equal(withdrawals, 2)
+  assert.equal(await page.evaluate(() => localStorage.getItem('opening')), null)
+  assert.equal(await page.evaluate(() => localStorage.getItem('proposal')), 'cancelled')
+  assert.equal(await page.evaluate(() => localStorage.getItem('sends')), null)
+  assert(await button('Open channel').isVisible())
+  await page.evaluate(() => localStorage.removeItem('proposal'))
+  await page.reload()
+  await heading('Wallet connected')
   await page.evaluate(() => {
     localStorage.setItem('asleep', 'yes')
     window.dispatchEvent(new Event('offline'))

@@ -8,6 +8,31 @@ import type { DB } from '../payments/store.ts'
 const denied = () => new Problem('Check your desk, access code and selected role.')
 const empty: TestnetView = { enabled: true, actor: null, slot: null, games: [], game: null, canCreate: false, reason: null }
 const game = ['id', 'version']
+const staffActions = new Set(['offer', 'reduce', 'publish', 'grant', 'close', 'cancel', 'confirm', 'reject', 'attendance'])
+
+function independentDesk(view: TestnetView) {
+  view.independent = true
+  delete view.phoneOrigin
+  delete view.wallet
+  delete view.weekly
+  delete view.inbox
+  delete view.support
+  const g = view.game
+  if (!g) return
+  delete g.walletRequest
+  delete g.combine
+  delete g.replacement
+  if (view.actor !== 'P01') return
+  delete g.admission
+  delete g.weeklyCeiling
+  delete g.weeklyVersion
+  g.status = 'Not joined'
+  g.canJoin = g.canLeave = g.canClaim = false
+  g.paid = g.held = g.owed = g.released = g.received = '0.00'
+  g.limit = null
+  g.proofs = []
+}
+
 const fields = {
   login: ['code'], logout: [], switch: ['role'],
   offer: ['venue', 'resource', 'timeZone', 'startsAt', 'endsAt', 'deadline'],
@@ -63,6 +88,7 @@ export function deskAccess(db: DB, p: Profile, origin: string) {
       token = login(p, input.code.trim(), practice) ?? ''
     } else if (input) {
       if (!actor || identify(p, token, practice) !== actor) throw denied()
+      if (p.independent && !staffActions.has(input.action)) throw denied()
       if (input.action === 'switch') token = switchRole(p, token, input.role, practice) ?? ''
     }
     const current = identify(p, token, practice)
@@ -73,6 +99,7 @@ export function deskAccess(db: DB, p: Profile, origin: string) {
     }
     const desk = practice && token.endsWith('.practice')
     const view = await service(db, p, current, id, change ? undefined : input, desk && current === 'P01' ? token : '')
+    if (p.independent) independentDesk(view)
     if (desk) view.practiceDesk = true
     if (!change) return { view }
     if (input?.action === 'switch' && !sessions.has(handle)) throw denied()

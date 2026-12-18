@@ -68,6 +68,7 @@ async function respond(request: NextRequest) {
       return NextResponse.json(post ? { error: reason } : disconnected(reason), { headers, status: post ? 503 : 200 })
     }
     const p = readProfile()
+    if (p.independent) throw new Problem('Use your invitation or the private venue desk.')
     const cookie = p.device
       ? p.operatorDesk ? 'quorate-device-operator' : 'quorate-device'
       : p.operatorDesk ? 'quorate-operator' : 'quorate-testnet'

@@ -15,7 +15,7 @@ import { WeeklyPanel } from './weekly'
 import { ReportPanel } from './report'
 import { TestnetGame } from './game'
 import { TestnetList } from './list'
-import { type ApprovalWallet, deviceNotice, phoneNotice, teamNotice } from './wallet'
+import { type ApprovalWallet, deviceNotice, phoneNotice } from './wallet'
 
 const roles = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11', 'V'] as const
 
@@ -72,7 +72,8 @@ function Access({ submit, busy, phone, device, weekly, team }: {
       <div className="fine" id="code-hint">Keep wallet keys and recovery phrases private.</div>
       <button type="submit" disabled={busy} className="pill">{busy ? 'Connecting…' : phone ? 'View invitation' : 'Connect profile'} <Arrow /></button>
       {weekly ? <p className="fine">This managed wallet uses test CKB. Your personal phone wallet stays separate.</p> :
-        phone ? <p className="fine">{team ? teamNotice : device ? deviceNotice : phoneNotice}</p> : <a className="text-link" href="/demo">Try the demo without a code</a>}
+        phone ? <p className="fine">{team ? 'If you paired a wallet, use the same phone and browser. Test CKB has no cash value.' :
+          device ? deviceNotice : phoneNotice}</p> : <a className="text-link" href="/demo">Try the demo without a code</a>}
     </form>
   )
 }
@@ -113,7 +114,11 @@ export function TestnetPortal({ id }: { id?: string }) {
   const phone = view?.phone === true
   const team = phone && view?.teamInvite === true
   const practiceDesk = view?.practiceDesk === true && !view.operatorDesk && !phone
-  const wallet: ApprovalWallet | undefined = team ? undefined : phone ? { kind: 'phone', origin: view.phoneWalletOrigin, device: view.device }
+  const validPlayer = !actor || (team ? view.independent
+    ? /^P(?:0[1-9]|10)$/.test(actor) && view.device && view.wallet === 'interactive' && !!view.phoneWalletOrigin
+    : /^P0[1-9]$/.test(actor) && view.wallet === 'prepared'
+    : actor === 'P10')
+  const wallet: ApprovalWallet | undefined = team && !view.independent ? undefined : phone ? { kind: 'phone', origin: view.phoneWalletOrigin, device: view.device }
     : view?.wallet === 'interactive' ? { kind: 'local' } : undefined
   const blocked = !!(failure || view?.reason)
   const restricted = phone || !!view?.weeklyPhone || (!!id && !view)
@@ -164,13 +169,13 @@ export function TestnetPortal({ id }: { id?: string }) {
       {view?.enabled && (
         <>
           {view.reason && <p className="fiber-warning" role="status">{view.reason}</p>}
-          {phone && (!id || (actor && (team ? !/^P0[1-9]$/.test(actor) : actor !== 'P10'))) ? (
+          {phone && (!id || !validPlayer) ? (
             <p role="status">Open your original invitation and use your own player code.</p>
           ) : !actor ? <Access busy={busy} submit={submit} phone={phone} device={view.device} weekly={view.weeklyPhone} team={team} /> : id ? (
             view.game?.id === id ? (
               <TestnetGame key={`${actor}-${id}`} actor={actor} game={view.game} submit={submit}
                 blocked={blocked || checking} busy={busy} stale={!!failure} checking={checking}
-                team={team} teamOrigin={!phone && view.operatorDesk ? view.teamOrigin : undefined}
+                team={team} independent={view.independent} teamOrigin={!phone && view.operatorDesk ? view.teamOrigin : undefined}
                 practiceDesk={practiceDesk} phoneOrigin={phone ? undefined : view.phoneOrigin} wallet={wallet} />
             ) : <p role="status">This invitation isn’t available for your profile. Ask the captain for the current link.</p>
           ) : view.weeklyPhone && !view.games.length ? null : <TestnetList view={view} submit={submit} busy={busy || blocked} />}

@@ -136,6 +136,7 @@ export type TestnetView = {
   phoneOrigin?: string
   phoneWalletOrigin?: string
   teamInvite?: true
+  independent?: true
   teamOrigin?: string
   device?: boolean
   phone?: boolean

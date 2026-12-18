@@ -2,13 +2,13 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Command, TestnetView } from '../../lib/testnet.ts'
 import { publicTeamOrigin } from '../../lib/team-origin.ts'
 import { Problem, validId } from '../payments/booking.ts'
-import { digest, type Profile } from '../payments/config.ts'
+import { digest, players, type Profile } from '../payments/config.ts'
 import { service } from '../payments/service.ts'
 import { inboxCommand } from '../payments/inbox.ts'
 import { phoneSupport } from '../payments/support.ts'
 import { phoneWeekly } from '../payments/weekly.ts'
 import type { DB } from '../payments/store.ts'
-import { playerInviteCode, playerView, teamPlayers, teamProfile, validatePublicTeam, validateTeamOrigin } from './team.ts'
+import { invitedPlayers, playerInviteCode, playerView, publicProfiles, teamProfile, validateTeamOrigin } from './team.ts'
 
 export { playerInviteCode, validateTeamOrigin }
 
@@ -20,9 +20,10 @@ const cookie = (name: string, token: string) =>
   `${name}=${token}; Max-Age=${token ? lifetime : 0}; Path=/; Secure; HttpOnly; SameSite=Strict`
 
 function signature(p: Profile, id: string, owner: string, expires: string, teamOrigin?: string) {
-  const terms = owner === 'P10'
+  const terms = !p.independent && owner === 'P10'
     ? ['phone-v1', p.pool, p.phoneOrigin, p.walletOrigin, id, owner, p.codes[owner], expires]
-    : ['team-session-v1', p.pool, p.phoneOrigin, p.walletOrigin, teamOrigin ?? p.phoneOrigin, id, owner, p.codes[owner], expires]
+    : [p.independent ? 'device-session-v1' : 'team-session-v1', p.pool, p.phoneOrigin, p.walletOrigin,
+        teamOrigin ?? p.phoneOrigin, id, owner, p.codes[owner], expires]
   return createHmac('sha256', p.key).update(JSON.stringify(terms)).digest('hex')
 }
 
@@ -62,10 +63,11 @@ export async function access(
   db: DB, profiles: Profile[], id: string, token: string, data?: unknown, actor?: string, teamOrigin?: string,
 ): Promise<{ view: TestnetView; setCookie?: string }> {
   const denied = () => new Problem('Check the invitation and your player access code.')
-  if (teamOrigin !== undefined) {
+  if (teamOrigin === publicTeamOrigin) publicProfiles(profiles, teamOrigin)
+  else if (profiles.some(p => p.independent)) throw denied()
+  else if (teamOrigin !== undefined) {
     if (profiles.length !== 1) throw denied()
-    if (teamOrigin === publicTeamOrigin) validatePublicTeam(profiles[0], teamOrigin)
-    else validateTeamOrigin(profiles[0], teamOrigin)
+    validateTeamOrigin(profiles[0], teamOrigin)
   }
   const name = teamOrigin ? teamCookieName : profiles[0]?.device ? deviceCookieName : cookieName
   const empty: TestnetView = {
@@ -79,9 +81,9 @@ export async function access(
   const login = input?.action === 'login' ? Buffer.from(digest(input.code)) : null
   const candidates = profiles.flatMap(p => {
     if (!p.phoneOrigin || !p.walletOrigin) return []
-    const owners = teamOrigin ? teamPlayers : teamProfile(p) ? [...teamPlayers, 'P10'] : ['P10']
+    const owners = teamOrigin ? invitedPlayers(p) : teamProfile(p) ? players : ['P10']
     return owners.filter(owner => login
-      ? timingSafeEqual(login, Buffer.from(owner === 'P10' ? p.codes.P10 : digest(playerInviteCode(p, id, owner))))
+      ? timingSafeEqual(login, Buffer.from(!p.independent && owner === 'P10' ? p.codes.P10 : digest(playerInviteCode(p, id, owner))))
       : authorised(p, id, owner, token, teamOrigin)).map(owner => ({ profile: p, owner }))
   })
   if (!candidates.length) {
@@ -94,12 +96,12 @@ export async function access(
   const matches = candidates.filter(c => c.profile.pool === row?.pool)
   if (matches.length !== 1) throw denied()
   const { profile, owner } = matches[0]
-  const prepared = owner !== 'P10'
+  const scoped = profile.independent || owner !== 'P10'
   if (teamOrigin === publicTeamOrigin && !row.granted) throw denied()
-  if (prepared && (!row.venue || (login && Object.values(profile.codes).includes(login.toString())))) throw denied()
+  if (scoped && (!row.venue || (login && profiles.some(p => Object.values(p.codes).includes(login.toString()))))) throw denied()
   if (input && !login) {
-    if (actor !== owner || (prepared && (!['join', 'leave', 'claim'].includes(input.action) || 'weeklyVersion' in input))) throw denied()
-    if (prepared && input.action === 'join') {
+    if (actor !== owner || (scoped && (!['join', 'leave', 'claim'].includes(input.action) || 'weeklyVersion' in input))) throw denied()
+    if (scoped && input.action === 'join') {
       const [plan] = await db`SELECT 1 FROM q_weekly_rules WHERE pool=${profile.pool} AND actor=${owner} LIMIT 1`
       if (plan) throw new Problem('Ask the captain to check your place before joining.')
     }
@@ -107,7 +109,7 @@ export async function access(
   const view = await service(db, profile, owner, id, login ? undefined : input)
   const expires = String(Date.now() + lifetime * 1000)
   return {
-    view: prepared ? playerView(view) :
+    view: scoped ? playerView(profile, view) :
       { ...view, phone: true, phoneWalletOrigin: profile.walletOrigin, device: profile.device, games: [], slot: null },
     setCookie: login ? cookie(name, `${expires}.${signature(profile, id, owner, expires, teamOrigin)}`) : undefined,
   }

@@ -10,7 +10,7 @@ import { isPublicOrigin } from '../signer/request.ts'
 import { visitorAccess } from './visitor.ts'
 import { deskAccess } from './desk-access.ts'
 import { playerInviteCode, validateTeamOrigin } from './access.ts'
-import { validatePublicTeam } from './team.ts'
+import { invitedPlayers, validatePublicTeam } from './team.ts'
 import { body, invitationPage, limitRequests } from './proxy.ts'
 
 type Settings = {
@@ -62,7 +62,8 @@ export async function startDesk(path: string) {
   if (!isAbsolute(certificate)) throw new Error('Use an absolute certificate path.')
   const p = readProfile(profile)
   const url = deskOrigin(p, settings)
-  if (settings.publicTeamOrigin !== undefined && settings.teamOrigin !== undefined)
+  if ((settings.publicTeamOrigin !== undefined && settings.teamOrigin !== undefined) ||
+    (p.independent && settings.publicTeamOrigin === undefined))
     throw new Error('Choose one invitation site.')
   const teamOrigin = settings.publicTeamOrigin !== undefined ? validatePublicTeam(p, settings.publicTeamOrigin)
     : settings.teamOrigin === undefined ? undefined : validateTeamOrigin(p, settings.teamOrigin, webPort)
@@ -95,8 +96,8 @@ export async function startDesk(path: string) {
         if (req.headers['x-quorate-actor'] !== 'V') return res.writeHead(403).end()
         limit(`handoff/${source}`, 30)
         const input = JSON.parse(await body(req, origin, 256))
-        if (!input || typeof input.seat !== 'string' || !/^P0[1-9]$/.test(input.seat) || Object.keys(input).length !== 1)
-          throw new Problem('Choose a player from P01 to P09.')
+        if (!input || typeof input.seat !== 'string' || !invitedPlayers(p).includes(input.seat) || Object.keys(input).length !== 1)
+          throw new Problem('Choose a player on this invitation.')
         const { view } = await staff(code[1], req.headers.cookie)
         const slot = view.game?.inventory
         if (view.actor !== 'V' || view.game?.id !== code[1] || !slot?.calendarReference || slot.practice)

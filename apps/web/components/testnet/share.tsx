@@ -53,7 +53,7 @@ export function Share({ id, phoneOrigin, mac, venue }: { id: string; phoneOrigin
   )
 }
 
-function PlayerCode({ id }: { id: string }) {
+function PlayerCode({ id, independent }: { id: string; independent?: boolean }) {
   const [seat, select] = useState('P01')
   const [visible, show] = useState(false)
   const [code, setCode] = useState('')
@@ -117,7 +117,7 @@ function PlayerCode({ id }: { id: string }) {
             setStatus('')
             select(event.target.value)
           }}>
-            {Array.from({ length: 9 }, (_, i) => `P0${i + 1}`).map(player => <option key={player}>{player}</option>)}
+            {Array.from({ length: independent ? 10 : 9 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`).map(player => <option key={player}>{player}</option>)}
           </select>
         </label>
         <button type="button" className="plain" aria-expanded={visible} onClick={() => {
@@ -135,15 +135,17 @@ function PlayerCode({ id }: { id: string }) {
   )
 }
 
-export function TeamInvitations({ id, origin }: { id: string; origin: string }) {
+export function TeamInvitations({ id, origin, independent }: { id: string; origin: string; independent?: boolean }) {
   const [status, setStatus] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const url = invited(origin, id)
   if (!url) return <p role="alert">Check the team address and refresh.</p>
   return (
     <section className="fiber-share">
-      <h3>Invite players P01–P09</h3>
-      <p className="fine">Share the team link. Give each player their own code privately. Keep the staff codes to yourself.</p>
+      <h3>Invite players P01–{independent ? 'P10' : 'P09'}</h3>
+      <p className="fine">{independent ?
+        'Share the team link. Send each code privately to the player who paired that seat’s wallet. Keep staff codes private.' :
+        'Share the team link. Give each player their own code privately. Keep the staff codes to yourself.'}</p>
       <div>
         <input ref={input} aria-label="Team invitation link" value={url} readOnly onFocus={e => e.target.select()} />
         <button type="button" className="icon-button" aria-label="Copy team link" onClick={async () => {
@@ -157,7 +159,7 @@ export function TeamInvitations({ id, origin }: { id: string; origin: string }) 
         }}><Icon icon={Copy01Icon} /></button>
       </div>
       <p className="fine" role="status">{status}</p>
-      <PlayerCode key={id} id={id} />
+      <PlayerCode key={id} id={id} independent={independent} />
     </section>
   )
 }

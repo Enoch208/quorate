@@ -104,7 +104,7 @@ export function TestnetList({ view, submit, busy }: Controls & { view: TestnetVi
         </div>
       )}
       <p className="fine fiber-note">
-        {view.wallet === 'interactive' ? 'You approve each outgoing payment in your local wallet.' :
+        {view.independent ? 'Each player signs on their own phone.' : view.wallet === 'interactive' ? 'You approve each outgoing payment in your local wallet.' :
           'Quorate operates this test wallet.'} Test CKB has no cash value. Disconnect when you’ve finished.
       </p>
     </>

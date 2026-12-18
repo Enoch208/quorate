@@ -38,6 +38,7 @@ type Props = {
   wallet?: ApprovalWallet
   phoneOrigin?: string
   team?: boolean
+  independent?: boolean
   teamOrigin?: string
   practiceDesk: boolean
   busy: boolean
@@ -46,7 +47,7 @@ type Props = {
   submit: Submit
 }
 
-export function TestnetGame({ game, actor, checking, wallet, phoneOrigin, practiceDesk, team, teamOrigin, ...controls }: Props) {
+export function TestnetGame({ game, actor, checking, wallet, phoneOrigin, practiceDesk, team, independent, teamOrigin, ...controls }: Props) {
   const phone = wallet?.kind === 'phone'
   const venue = actor === 'V'
   const open = game.state === 'open'
@@ -65,8 +66,8 @@ export function TestnetGame({ game, actor, checking, wallet, phoneOrigin, practi
     : venue ? stage[game.state] : game.status !== 'Not joined' ? game.status : game.captain ? 'Manage the game'
     : open && game.canJoin ? 'Join the game' : stage[game.state]
   const invitations = <>
-    {teamOrigin && venue && !controls.stale && <TeamInvitations id={game.id} origin={teamOrigin} />}
-    {phoneOrigin && (actor === 'P01' || venue) && <Share key={phoneOrigin} id={game.id} phoneOrigin={phoneOrigin} />}
+    {teamOrigin && venue && !controls.stale && <TeamInvitations id={game.id} origin={teamOrigin} independent={independent} />}
+    {!independent && phoneOrigin && (actor === 'P01' || venue) && <Share key={phoneOrigin} id={game.id} phoneOrigin={phoneOrigin} />}
   </>
   const explanation = elapsed ? 'Check your receipt for releases and refunds before trying again.'
     : forming ? 'Both captains must agree on the full roster before anyone can reserve a share.'
@@ -96,12 +97,13 @@ export function TestnetGame({ game, actor, checking, wallet, phoneOrigin, practi
           <h2 aria-live="polite">{title}</h2>
           {!(team && open && game.canJoin) && <p>{explanation}</p>}
           {game.warning && <p role="alert" className="fiber-warning">{game.warning}</p>}
-          {team && <p className="fine fiber-phone-note">{teamNotice}</p>}
-          {phone && <p className="fine fiber-phone-note">{wallet.device ? deviceNotice : phoneNotice}
-            {wallet.device && wallet.origin && <>{' '}<a className="text-link" href={wallet.origin} target="_blank" rel="noopener noreferrer">Use my browser wallet</a></>}
+          {team && !independent && <p className="fine fiber-phone-note">{teamNotice}</p>}
+          {phone && <p className="fine fiber-phone-note">{independent ?
+            `Sign each payment on the phone paired with ${actor}. Keep your wallet tab open.` : wallet.device ? deviceNotice : phoneNotice}
+            {wallet.device && wallet.origin && !(independent && request) && <>{' '}<a className="text-link" href={wallet.origin} target="_blank" rel="noopener noreferrer">Use my browser wallet</a></>}
           </p>}
           {(!teamOrigin || open) && invitations}
-          {share && !phone && !team && <Share id={game.id} mac={!!phoneOrigin} venue={!!game.inventory && !game.inventory.practice} />}
+          {share && !phone && !team && <Share id={game.id} mac={!!phoneOrigin || independent} venue={!!game.inventory && !game.inventory.practice} />}
           {practiceDesk && !phone && actor === 'P01' && <PracticeLineup game={game} {...controls} />}
           <CombinePanel game={game} {...controls} />
           {review && venue && <CalendarCheck game={game} disabled={controls.busy || controls.stale} submit={controls.submit} />}
@@ -113,8 +115,9 @@ export function TestnetGame({ game, actor, checking, wallet, phoneOrigin, practi
         </section>
       </div>
       <p className="fine fiber-note">
-        {!phone && !team && (wallet ? 'You approve each outgoing payment in your local wallet. ' : 'Quorate operates this test wallet. ')}
-        {!team && 'Test CKB has no cash value. '}{game.inventory?.practice ? 'This game uses a practice calendar.' :
+        {!phone && !team && (independent ? 'Each player signs on their own phone. ' :
+          wallet ? 'You approve each outgoing payment in your local wallet. ' : 'Quorate operates this test wallet. ')}
+        {(!team || independent) && 'Test CKB has no cash value. '}{game.inventory?.practice ? 'This game uses a practice calendar.' :
           game.inventory ? 'The venue operator manages the calendar manually. No commercial payment is made.' : 'This reservation is for an internal test.'}
       </p>
       {!phone && !team && <p className="fine fiber-note">{practiceDesk

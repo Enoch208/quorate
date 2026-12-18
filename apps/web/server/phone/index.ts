@@ -12,7 +12,7 @@ import { access, cookieName, deviceCookieName, teamCookieName, validateTeamOrigi
 import { body, invitationPage, limitRequests, walletPage } from './proxy.ts'
 import { weeklyAccess, weeklyCookieName } from './weekly.ts'
 import { publicTeamOrigin } from '../../lib/team-origin.ts'
-import { validatePublicTeam } from './team.ts'
+import { publicProfiles } from './team.ts'
 
 type Settings = {
   bind: string
@@ -63,6 +63,7 @@ function privateAddress(address = '') {
 
 export function phoneOrigins(profiles: Profile[], webPort: number, signerPort?: number, teamOrigin?: string) {
   const [first] = profiles
+  if (profiles.some(p => p.independent)) throw new Error('Use the public invitation site for independent wallets.')
   const port = (n?: number) => typeof n === 'number' && Number.isInteger(n) && n >= 1024 && n <= 65535
   if (teamOrigin !== undefined) {
     if (profiles.length !== 1 || !port(webPort) || signerPort !== undefined)
@@ -93,12 +94,12 @@ export async function startPhone(path: string) {
   if (!privateAddress(bind) || !Array.isArray(files) || !files.length)
     throw new Error('Use a private network interface and a phone profile.')
   const profiles = files.map(file => readProfile(file))
-  if (published && (bind !== '127.0.0.1' || profiles.length !== 1 || cfg.teamOrigin !== undefined ||
+  if (published && (bind !== '127.0.0.1' || cfg.teamOrigin !== undefined ||
     signerPort !== undefined || !listenPort || !Number.isInteger(listenPort) || listenPort < 1024 ||
     listenPort > 65535 || listenPort === webPort || !Number.isInteger(webPort) || webPort < 1024 || webPort > 65535))
     throw new Error('Use an isolated loopback listener behind the public player site.')
   if (!published && listenPort !== undefined) throw new Error('Only the public player proxy needs a listener port.')
-  const teamOrigin = cfg.publicTeamOrigin === undefined ? cfg.teamOrigin : validatePublicTeam(profiles[0], cfg.publicTeamOrigin)
+  const teamOrigin = cfg.publicTeamOrigin === undefined ? cfg.teamOrigin : publicProfiles(profiles, cfg.publicTeamOrigin)
   const origins = published ? [publicTeamOrigin] : phoneOrigins(profiles, webPort, signerPort, teamOrigin)
   if (profiles[0].standing && process.env.QUORATE_STANDING_NODE)
     throw new Error('Keep the managed node on the worker only.')
@@ -125,8 +126,6 @@ export async function startPhone(path: string) {
           return
         }
         const source = req.socket.remoteAddress
-        // The public proxy has one loopback address for all nine phones. Give
-        // assets and 1.5-second polls their own budget, separate from logins.
         limit(`${index}/all/${source}`, published ? 1500 : 500)
         if (req.method === 'POST') {
           limit(`${index}/write/${source}`, published ? 120 : 30)

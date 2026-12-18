@@ -1,42 +1,66 @@
 <div align="center">
 
-<a href="https://youtu.be/uqhrPgrwUqA"><img src="docs/brand/x/quorate-cover.png" width="100%" alt="Quorate — Book a pitch. Split the cost. Watch the 3 minute 11 second demo." /></a>
+<a href="https://usequorate.xyz/"><img src="docs/brand/x/quorate-cover.png" width="100%" alt="Quorate — Book a pitch. Split the cost." /></a>
 
-**[Watch the demo · 3:11](https://youtu.be/uqhrPgrwUqA)** · **[Play on Fiber testnet](https://live.usequorate.xyz/live)** · **[Check a receipt](https://usequorate.xyz/evidence?recording=B#check-receipt)** · **[Open Quorate](https://usequorate.xyz/)**
+**[Try the live game](https://live.usequorate.xyz/live)** · **[Verify a receipt](https://usequorate.xyz/evidence?recording=B#check-receipt)** · **[Judge guide](https://usequorate.xyz/evidence#judge-title)** · **[Open Quorate](https://usequorate.xyz/)**
 
 </div>
 
 # Quorate
 
-**Book a football pitch with friends without asking the captain to front the money.** The captain shares one link. Each player privately sets the most they can pay. Quorate finds the largest group that can afford an equal split. If more players join after payment, the venue owes each early player the difference. Everyone can track their own refund.
+**Ten players say yes in the group chat. Eight send money. Who covers the gap?**
 
-Nine friends can offer **77.40 test CKB** for a pitch that costs **72.00** and still be short a player. Seven can spend 9.00 each. Two can only spend 7.20. A nine-way split costs 8.00, and only seven can cover it. An eight-way split costs 9.00 and still leaves just seven.
+Quorate lets friends book a football pitch without asking the captain to pay for everyone upfront. Each player sets a private spending limit. Quorate finds the largest group that can afford an equal split. If no group qualifies, every hold is released without charge. If more people join after payment, the venue pays the difference back to the original players.
 
-**One more player at 7.20 makes the game affordable for all ten.**
+## Watch the demo
 
-[Judge guide](https://usequorate.xyz/evidence#judge-title) · [Why Fiber](#why-fiber) · [Code and recovery](#inside-a-booking) · [Player feedback](#what-ten-testers-taught-us) · [Run locally](#run-locally)
+https://github.com/user-attachments/assets/adfebd78-30da-4a4c-a6a2-e105edcc7e8c
+
+[Full demo on YouTube · 3:11](https://youtu.be/uqhrPgrwUqA) · [Booking at 1:50](https://youtu.be/uqhrPgrwUqA?t=110) · [Refunds at 2:25](https://youtu.be/uqhrPgrwUqA?t=145) · [Phone receipt at 2:38](https://youtu.be/uqhrPgrwUqA?t=158)
+
+**Team Quorate** · Enoch led engineering. Shafe co-led product, research and outreach. Built for the [Fiber Network Product Hackathon](https://talk.nervos.org/t/show-me-the-use-case-fiber-network-product-hackathon-announcement/11371).
+
+[How it works](#how-one-player-changes-the-price) · [Check the numbers](#verify-the-demo) · [Why Fiber](#why-fiber) · [Architecture](#inside-a-booking) · [Recovery tests](#what-happens-when-a-payment-fails) · [Player feedback](#what-ten-testers-taught-us) · [Run locally](#run-locally)
+
+## How one player changes the price
+
+A captain shares the pitch, fee and joining deadline in the group chat. A player can say **“I’m in at 7.20 test CKB”** without telling the rest of the team what they can afford.
+
+In the demo, seven friends can spend 9.00 each and two can spend 7.20 each. Their limits add up to **77.40 test CKB** for a **72.00** pitch. Why can’t they book?
+
+| Players | Equal share | Who can afford it? | Decision |
+|---:|---:|---|---|
+| 9 | 8.00 | Only seven of the nine | Keep looking |
+| 8 | 9.00 | Still only seven | No smaller split works |
+| **10** | **7.20** | **All ten, including the new player** | **The group can cover the fee** |
+
+**When is it final?** Joining stays open until the captain closes it or the deadline passes. Quorate then checks the holds, collects the agreed shares and releases unused amounts. Players get a pass only after the venue confirms the slot. If the venue declines after collection, each payer is owed a full refund.
 
 ## Be the tenth player
 
-1. [Open live practice](https://live.usequorate.xyz/live) and select **Play a real testnet game**. Wait for nine wallets to confirm their holds. You can use a phone browser without a sign-in or wallet installation.
-2. Choose **9.00** and select **Join for up to 9.00 test CKB**. Watch the venue collect 7.20 and release 1.80 unused.
-3. The practice booking cancels automatically so you can see a refund. Look under **See my 4 transfers**. You should find one collection, two releases and a new payment of 7.20 back to you. **Final cost is 0.00.**
+1. [Open live practice](https://live.usequorate.xyz/live) on your phone or laptop. Select **Play a real testnet game** and wait for the first nine wallets to confirm their holds.
+2. Choose **9.00**, then **Join for up to 9.00 test CKB**. The tenth wallet reserves 9.00. Watch the venue collect 7.20 and release the unused 1.80.
+3. The practice game cancels automatically. Under **See my 4 transfers**, find one collection, two releases and a new payment of 7.20 back to you. Your final cost is **0.00 test CKB**.
 
-This moves test CKB over Fiber using ten team wallets and a practice venue. Test CKB has no cash value. We reserved the field in the video separately. Only one practice game runs at a time. If it’s busy or the daily limit has been reached, the recordings below work immediately.
+The live game uses funded team wallets on Fiber testnet. You can play without an account or wallet installation. Test CKB has no cash value. We reserved the pitch shown in the video separately. The practice calendar cannot book a real slot.
+
+Only one live game runs at a time. If it’s busy or the daily limit has been reached, [check recording B](https://usequorate.xyz/evidence?recording=B#check-receipt) or [try the browser simulation](https://usequorate.xyz/demo).
 
 ## Verify the demo
 
-**Follow player P01.** Open [A](https://usequorate.xyz/evidence?recording=A#check-receipt), select **Verify recording**, then open **Player balances**. Repeat with [B](https://usequorate.xyz/evidence?recording=B#check-receipt). P01 finishes both games at 7.20. Where did the other 1.80 go?
+**Where did P01’s 1.80 go?** Open [recording A](https://usequorate.xyz/evidence?recording=A#check-receipt), choose **Verify recording**, then open **Player balances**. Find P01 and repeat with [recording B](https://usequorate.xyz/evidence?recording=B#check-receipt). The final cost is identical. The money took two different paths.
 
-| Demo chapter | Signed record | P01 paid | Released unused | Received back | Final cost |
-|---|---|---:|---:|---:|---:|
-| [1:50 · Ten join](https://youtu.be/uqhrPgrwUqA?t=110) | [A](https://usequorate.xyz/evidence?recording=A#check-receipt) | 7.20 | 1.80 | 0.00 | **7.20** |
-| [2:00 · Nine fall short](https://youtu.be/uqhrPgrwUqA?t=120) | [A0](https://usequorate.xyz/evidence?recording=A0#check-receipt) | 0.00 | 9.00 | 0.00 | **0.00** |
-| [2:25 · Two join late](https://youtu.be/uqhrPgrwUqA?t=145) | [B](https://usequorate.xyz/evidence?recording=B#check-receipt) | 9.00 | 0.00 | 1.80 | **7.20** |
+| P01 · test CKB | Paid | Released | Repaid | Final cost |
+|---|---:|---:|---:|---:|
+| [A · Ten join](https://usequorate.xyz/evidence?recording=A#check-receipt) | 7.20 | 1.80 | 0.00 | **7.20** |
+| [A0 · Nine fall short](https://usequorate.xyz/evidence?recording=A0#check-receipt) | 0.00 | 9.00 | 0.00 | **0.00** |
+| [B · Two join late](https://usequorate.xyz/evidence?recording=B#check-receipt) | 9.00 | 0.00 | 1.80 | **7.20** |
 
-All amounts are in test CKB. In **A**, the 1.80 never left P01’s wallet. Across the team, the venue collected 72.00 and released 12.60. In **A0**, all 23 holds were released and nobody paid. In **B**, eight players had already paid 9.00 each. Two late arrivals paid 14.40 between them. The venue sent eight payments of 1.80 back and kept **86.40 − 14.40 = 72.00**.
+- **A · Released.** The 1.80 never left P01’s wallet. Across all ten players, the venue collected 72.00 and released 12.60 in unused holds.
+- **A0 · Unfilled.** All 23 holds were released. Nobody paid. [Watch the decision at 2:00](https://youtu.be/uqhrPgrwUqA?t=120).
+- **B · Refunded.** Eight players had already paid 9.00 each. Two late arrivals paid another 14.40 between them. The venue sent eight payments of 1.80 back and kept **86.40 − 14.40 = 72.00**.
 
-The [phone receipt at 2:38](https://youtu.be/uqhrPgrwUqA?t=158) is from a separate practice game. It shows a confirmed payment with a refund still **owed** at the time of filming.
+The phone receipt at 2:38 comes from a separate practice game. The payment had completed and the refund was still **owed** when we filmed it.
 
 <details>
 <summary><strong>Audit all 81 transfers against 70 balance snapshots offline</strong></summary>
@@ -64,11 +88,11 @@ For a spot check in `observations.csv`, look at P01’s final rows. In A, T036 a
 
 </details>
 
-**Scope of the evidence.** We ran these three exercises with team wallets on 15 December 2026 and rechecked both ends of every transfer against our ledger on 17 December. The signatures authenticate Quorate’s reports. The offline tools check their integrity and arithmetic. Transfer IDs are redacted aliases. Independent network verification requires access to the original wallets. [How to audit one channel by hand](docs/receipts/README.md#check-one-channel-by-hand)
+We ran these three exercises with team wallets on 15 December 2026 and rechecked both ends of every transfer against our ledger on 17 December. The signatures authenticate Quorate’s reports. The offline tools check their integrity and arithmetic. Transfer IDs are redacted aliases. Independent network verification requires access to the original wallets. [How to audit one channel by hand](docs/receipts/README.md#check-one-channel-by-hand)
 
-## Read a player’s receipt
+## What the player sees
 
-The [booking simulation](https://usequorate.xyz/demo) shows 1.80 released from a 9.00 limit. The [refund simulation](https://usequorate.xyz/demo/returns) follows an earlier player in a second game, first owed 1.80 and then repaid. These browser examples simulate every transfer.
+The first screen shows a [simulated booking](https://usequorate.xyz/demo) with 1.80 released from a 9.00 limit. The next two follow one player in a [separate refund simulation](https://usequorate.xyz/demo/returns), first owed 1.80 and then repaid.
 
 <p align="center">
   <img src="docs/brand/receipts/released.png" width="32%" alt="Booking simulation. 7.20 collected and 1.80 released unused." />
@@ -110,7 +134,7 @@ flowchart TD
     V -->|Repay after collection| P
 ```
 
-The captain can close joining early or let the deadline pass. At closing, the planner tries ten players first, then nine, then eight. Anyone outside the chosen group gets their holds released. Players get a pass once collection is verified and the venue confirms the slot. Staff must block the actual slot on their calendar. [Venue workflow](docs/venue.md)
+For the 72.00 pitch, the planner tries ten players first, then nine, then eight. It skips any group size without enough eligible players. Everyone outside the selected group gets their holds released. Staff record the real calendar decision in the [venue desk](docs/venue.md).
 
 | Step | What the code does | Start here |
 |---|---|---|
@@ -120,37 +144,58 @@ The captain can close joining early or let the deadline pass. At closing, the pl
 | Recover | Persist attempts in PostgreSQL. On restart, look up the original payment hash with `get_payment` and `get_invoice` before acting again. | [Journal](apps/web/server/payments/journal.ts) · [Worker](apps/web/server/payments/work.ts) |
 | Confirm | Track venue decisions, passes and any repayment due after a refusal. | [Calendar](apps/web/server/payments/calendar.ts) · [Admission](apps/web/server/payments/admission.ts) |
 
-**Failure boundary.** Fiber settles each transfer individually. Collection can stop midway. An uncertain result stays pending while the worker checks both wallets. The venue owes a full repayment if it refuses a slot after collection. An offline wallet or insufficient outbound channel capacity can delay that payment.
+### Who controls the wallets?
 
-**Who controls the keys?** Public practice uses team wallets. In [device mode](docs/fiber-device.md#verification-record), the browser runs `@nervosnetwork/fiber-js` and holds the signing keys. In [F19](https://usequorate.xyz/evidence#F19) the tenth player approved 7.20 in the browser alongside nine prepared wallets. A 9.00 limit can require three approvals. Clearing browser storage can lose the keys. Teammates cannot see one another’s limits. The service can.
+- **Public practice.** Quorate runs the venue and ten funded wallets. A visitor chooses the tenth player’s limit. The practice worker automatically requests refunds after cancellation.
+- **Independent signing.** In [device mode](docs/fiber-device.md#verification-record) the browser runs `@nervosnetwork/fiber-js` and holds the signing keys. In [F19](https://usequorate.xyz/evidence#F19) the tenth player approved one 7.20 hold. A 9.00 limit can require three approvals. Clearing browser storage risks losing those keys.
+- **Privacy.** The service sees each limit to calculate the split. Other players see the offer and their own receipt. Private access links and wallet keys stay out of the shared invitation.
 
 [Wallet modes](docs/walkthroughs.md#who-controls-the-money) · [Independent reviewer setup](docs/fiber-reviewer.md) · [Testnet operator guide](docs/fiber-testnet.md)
 
-### What we exercised
+### What happens when a payment fails
 
-| Test | Observed outcome |
+Fiber settles transfers one at a time. A game can stop halfway through collection. Quorate keeps the original payment hash and checks both wallets before advancing. When the evidence is incomplete, the receipt stays pending and a second claim is blocked.
+
+| Scenario | What we observed |
 |---|---|
-| [Interrupted collection · F11](https://usequorate.xyz/evidence#F11) | The testnet worker resumed after two interruptions without making a duplicate payment. [Replay 100 local restarts with simulated wallets](docs/verification.md#replay-a-worker-interruption). |
-| [Offline refund · F13](https://usequorate.xyz/evidence#F13) | The refund stayed due while the wallet was offline. We still need to test a venue losing and regaining outbound capacity. |
-| [Managed pool](docs/maintenance.md#testnet-record) | 27 testnet fixtures included 25 full games, one unfilled game and one late admission. We verified 260 separate payments to restore the test pool. [Recovery checks](docs/maintenance.md#recovery-checks) cover limits and spare capacity. |
-| [Weekly bookings](docs/standing.md#six-week-rehearsal) | Two six-week scenarios ran on managed testnet wallets with compressed deadlines. The default app has no standing payment authority. |
-| [Routed return](docs/hosted-rehearsal.md) | A separate native signer using `fiber-lsp-sdk` received 1.80 after reconnecting. The venue paid a 0.0018 routing fee. |
+| [Worker stopped twice · F11](docs/fiber-device.md#interrupted-collection-and-refund) | The testnet worker stopped after a collection and again after a refund, before saving either result. It recovered both original payments exactly once. [Inspect the testnet result](https://usequorate.xyz/evidence#F11). |
+| [Player disconnected · F13](https://usequorate.xyz/evidence#F13) | A refund stayed due while the player was offline. Both wallets confirmed receipt after reconnection. We still need a live test of a venue losing and regaining outbound capacity. |
+| [Venue decision uncertain](docs/venue.md#record-the-venues-decision) | The operator workflow keeps the slot under review until staff check the original calendar entry. Players receive passes once staff confirm the booking. A verified refusal creates repayment claims. |
 
-See the [scenario-by-scenario evidence](docs/verification.md#evidence-by-scenario) for run IDs, local tests and outstanding work.
+### What we tested on Fiber
+
+| Testnet exercise | Evidence |
+|---|---|
+| [Independent browser wallet](docs/fiber-device.md#verification-record) | Five practice runs covered 133 transfer attempts. Player ten approved a payment in one game and refused a request in another using a browser wallet. The team prepared the other nine wallets. |
+| [Repeated bookings](docs/maintenance.md#testnet-record) | 27 fixtures included 25 full games, one unfilled game and one late admission. We checked 657 booking, release and repayment attempts. An additional 260 payments restored the test pool. |
+| [Weekly bookings](docs/standing.md#six-week-rehearsal) | Two six-week scenarios used managed wallets and compressed deadlines. The default app has no standing authority to pay. |
+| [Routed return](docs/hosted-rehearsal.md) | A native signer using `fiber-lsp-sdk` came back online and received 1.80. The venue paid a 0.0018 routing fee. |
+
+These are controlled exercises. Some cover the same games. The [verification guide](docs/verification.md#evidence-by-scenario) identifies each recorded run, simulated case and remaining gap. [Replay 100 local interruptions with simulated wallets](docs/verification.md#replay-a-worker-interruption) · [Inspect the pool recovery results](docs/maintenance.md#recovery-checks)
 
 ## What ten testers taught us
 
-We tried Quorate with **10 people outside the team**. One tester asked how they would know when enough people had voted for the decision to be final. We had to explain it. Players need to distinguish **enough people can afford it**, **joining has closed** and **the venue has confirmed**. Testers also suggested a mobile app.
+We tried Quorate with **10 people outside the team**. One asked how they would know when enough people had voted for the decision to be final. We had to explain that a group can afford the game while the invitation is still open and the venue has yet to confirm.
 
-Our next usability test is one question, asked without coaching. **“Would you leave home for the game now?”** We haven’t measured how many testers completed independent payments or came back for a second booking.
+That gives us a concrete usability test. Show a first-time player the receipt at each stage and ask **“Would you leave home for the game now?”** Only a confirmed booking should get a yes.
 
-### First venue pilot
+Testers also asked for a mobile app. We haven’t yet measured how many people complete independent wallet setup, pay without help or return to book again.
 
-We’d start with one Lagos pitch operator and two groups that play weekly. At [Jovis Emirate’s advertised ₦20,000 hourly rate](https://jovisemirate.com/), two dropouts from a team of ten leave a ₦4,000 gap. The captain either covers it or asks the other eight for another ₦500 each. We want to know whether committing at a private limit beats chasing transfers in WhatsApp. [ProPitch](https://propitch.ng/play) is a local alternative for organising a game.
+## Who would pay for Quorate?
 
-1. **One slot.** Have the operator confirm the calendar hold and ten people approve their own testnet payments. Reconcile every receipt with the venue total. Pay the actual pitch bill once through the venue’s usual method. [Ten independent phone wallets](docs/independent-phones.md) · [Managed trial](docs/field-trial.md)
-2. **Three weeks.** Compare captain outlay, reminders, wallet setup dropouts and time to refund against each group’s last WhatsApp booking. Watch for a captain sending the next invitation unprompted.
-3. **One paying venue.** Test a 1% fee on confirmed bookings, reversed on cancellation. That would be ₦200 per ₦20,000 booking before support, hosting and channel costs. Willingness to pay and margins are unproven.
+We’d start with **weekly five-a-side groups in Lagos**. Their headcount changes, but they already have a group chat and often return to the same pitch. At [Jovis Emirate’s advertised ₦20,000 hourly rate](https://jovisemirate.com/), two dropouts leave a captain ₦4,000 short. The other eight must each find another ₦500 or someone covers the difference.
+
+[ProPitch](https://propitch.ng/play) already lets a host organise a game by link. Quorate focuses on the player who can only afford to commit if all ten show up. That player can join early at a fixed maximum. A captain can see whether the game is affordable without asking teammates to publish their budgets.
+
+### The first venue pilot
+
+| Milestone | What would count as progress |
+|---|---|
+| One venue, two captains | An operator blocks a real slot. Ten players approve their own limits on their phones. Every receipt reconciles with the venue total. The group pays the real bill once through the venue’s usual method. |
+| Three weekly games | Compare each captain’s upfront spend, reminders and time to clear refunds against their last WhatsApp booking. Count players who abandon wallet setup. Watch for a captain sharing next week’s invitation unprompted. |
+| A paid repeat | Ask the operator to pay 1% of a confirmed booking, reversed on cancellation. A ₦20,000 booking would earn ₦200 before hosting, support and channel costs. We have yet to validate willingness to pay or margins. |
+
+[Ten independent phone wallets](docs/independent-phones.md) · [Managed field trial](docs/field-trial.md) · [Venue checklist](docs/venue.md)
 
 ## Run locally
 
@@ -191,7 +236,3 @@ bash scripts/review.sh
 On 18 December 2026 a clean local review passed **153 unit tests and 145 payment integration tests** and produced a production build. The live testnet results are [documented separately](docs/verification.md#evidence-by-scenario).
 
 [Browser tests](docs/walkthroughs.md#verify-locally) · [Design rules](DESIGN.md) · [C++ artwork and motion](docs/walkthroughs.md#rebuild-the-artwork) · [All walkthroughs](docs/walkthroughs.md)
-
----
-
-**Team Quorate** · Enoch led engineering. Shafe co-led product, research and outreach. Built for the [Fiber Network Product Hackathon](https://talk.nervos.org/t/show-me-the-use-case-fiber-network-product-hackathon-announcement/11371).

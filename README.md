@@ -4,7 +4,7 @@
 
 Each player sets a private limit. Quorate finds the largest group that can afford an equal share of the pitch fee. The captain pays nothing upfront. If more players join after payment, everyone’s share falls. Your receipt shows **Owed to you** until the venue pays you back.
 
-**[usequorate.xyz](https://usequorate.xyz/)** · [Play on Fiber testnet](https://live.usequorate.xyz/live) · [Three-minute judge guide](https://usequorate.xyz/evidence#judge-title)
+**[usequorate.xyz](https://usequorate.xyz/)** · [Watch the demo (3:11)](https://youtu.be/uqhrPgrwUqA) · [Play on Fiber testnet](https://live.usequorate.xyz/live) · [Three-minute judge guide](https://usequorate.xyz/evidence#judge-title)
 
 **Team** · Quorate — Enoch and Shafe
 
@@ -33,9 +33,9 @@ The [judge guide](https://usequorate.xyz/evidence#judge-title) links to the live
 
 | In the video | Signed recording | What to check |
 |---|---|---|
-| 1:50 | [A · Booked](https://usequorate.xyz/evidence?recording=A#check-receipt) | Ten players paid 7.20 each. The venue collected 72.00 and released 12.60 in unused holds. |
-| 2:00 | [A0 · Unfilled](https://usequorate.xyz/evidence?recording=A0#check-receipt) | The venue released all 23 holds. Nobody paid. |
-| 2:25 | [B · Late arrivals](https://usequorate.xyz/evidence?recording=B#check-receipt) | Eight players received 1.80 each. The venue kept 72.00. |
+| [1:50](https://youtu.be/uqhrPgrwUqA?t=110) | [A · Booked](https://usequorate.xyz/evidence?recording=A#check-receipt) | Ten players paid 7.20 each. The venue collected 72.00 and released 12.60 in unused holds. |
+| [2:00](https://youtu.be/uqhrPgrwUqA?t=120) | [A0 · Unfilled](https://usequorate.xyz/evidence?recording=A0#check-receipt) | The venue released all 23 holds. Nobody paid. |
+| [2:25](https://youtu.be/uqhrPgrwUqA?t=145) | [B · Late arrivals](https://usequorate.xyz/evidence?recording=B#check-receipt) | Eight players received 1.80 each. The venue kept 72.00. |
 
 Each check verifies one signature and reconciles the balances in that recording without contacting a wallet. On 17 December 2026, we checked all 81 transfers against both wallets and the booking ledger. Your own practice receipt stays on the live site.
 

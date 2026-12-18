@@ -39,7 +39,10 @@ const idle = 'Keep this tab open for payments. After requesting a refund, bring 
 const format = (n: bigint) => `${String(n / 100000000n)}.${String(n % 100000000n / 1000000n).padStart(2, '0')}`
 async function launch() {
   display('Connecting…', 'Checking the venue and your Fiber identity.')
-  const wallet = await start(pairing)
+  const waiting = window.setTimeout(() => {
+    write('status', 'Fiber is still starting. Keep this tab open on a steady connection. If you need to reconnect, use this same browser and keep its site data.')
+  }, 15_000)
+  const wallet = await start(pairing).finally(() => window.clearTimeout(waiting))
   const { node, venue, pubkey, phoneOrigin, actor } = wallet
   if (actor) write('network', `Device wallet · Player ${actor}`)
   let reading = false
@@ -156,7 +159,9 @@ async function launch() {
       if (!c && opening === 'pending')
         return display('Check channel status', 'The opening request has no confirmed result. Keep this tab open and ask the operator to check the original request.')
       if (pending) return display('Opening channel', 'Keep this page open while the venue accepts the channel and the testnet confirms it.')
-      if (!funded) return display('Waiting for funding', 'The operator must approve your one-time grant of 400 test CKB. Keep this tab open until the transfer confirms.')
+      if (!funded) return display('Waiting for funding', actor
+        ? 'Keep this tab open while Quorate sends your one-time grant of 400 test CKB and checks the network confirmations.'
+        : 'The operator must approve your one-time grant of 400 test CKB. Keep this tab open until the transfer confirms.')
       display('Ready to open a channel', 'Lock 300 test CKB in a private channel with the venue. You’ll have 200 available and 100 in reserve. Network fees apply.')
       action('open', async () => {
         busy = true
@@ -285,8 +290,11 @@ async function main() {
         return display('Check your setup link', 'Check your connection and reopen your personal setup link. If it has expired or was already used, contact the organiser.')
       }
       if (seat) write('network', `Device wallet · Player ${seat}`)
-      display('Create your wallet', 'Pair this browser and request 400 test CKB to open a channel. The operator reviews this one-time grant. Your wallet keys stay in this browser.')
+      display('Create your wallet', seat
+        ? 'Create your keys on this phone and request 400 test CKB for your channel. Keep this browser’s site data to sign payments and receive refunds.'
+        : 'Pair this browser and request 400 test CKB to open a channel. The operator reviews this one-time grant. Your wallet keys stay in this browser.')
       await new Promise<void>(resolve => action('setup', async () => {
+        display('Preparing your wallet', 'Keeping your signing keys in this browser.')
         await navigator.storage.persist?.().catch(() => false)
         resolve()
       }))

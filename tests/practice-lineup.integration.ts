@@ -7,6 +7,7 @@ import { previewLineup } from '../apps/web/server/payments/practice-lineup.ts'
 import { service } from '../apps/web/server/payments/service.ts'
 import { load, publish, tick } from '../apps/web/server/payments/store.ts'
 import { phoneCommand } from '../apps/web/server/phone/access.ts'
+import { practiceReference, practiceStep } from '../scripts/pilot/practice.mjs'
 import { db, reconnect } from './temporary-db.ts'
 import { profile, wallets } from './wallet-fixture.ts'
 
@@ -83,6 +84,67 @@ test('one confirmed practice review creates 23 holds for the nine team wallets, 
   assert.equal(tenth.attempts.at(-1)?.approval?.status, 'pending')
   assert.equal(tenth.engine.legs.at(-1)?.player, 'P10')
   assert(!tenth.engine.players.some(player => player.id === 'P11'))
+})
+
+test('private practice waits for a phone signature, stops at booking and leaves the phone refund to P10', async t => {
+  const { p, id, desk, current } = await fixture()
+  const w = wallets()
+  const port = { ...w.port, offer: async () => 'test-offer' }
+  const ref = practiceReference(await current())
+  const step = (action: string) => practiceStep(db, p, id, desk, action, ref)
+  await assert.rejects(step('team'))
+  p.device = true
+  p.nodes.P10.url = 'http://localhost:18981/'
+  p.nodes.P10.token = 'test-gateway'
+  await assert.rejects(practiceStep(db, p, id, desk, 'team', 'wrong'))
+  await assert.rejects(practiceStep(db, { ...p, operatorDesk: true }, id, desk, 'team', ref))
+  await assert.rejects(practiceStep(db, p, id, login(p, 'code-P01', true), 'team', ref))
+  assert.equal((await current()).attempts.length, 0)
+  assert.equal((await step('team')).done, false)
+  assert.equal((await step('team')).done, false)
+  assert.equal((await current()).attempts.length, 23)
+  const drain = async () => {
+    for (let i = 0; i < 100; i++) if (!await tick(db, p, port, id)) break
+  }
+  await drain()
+  assert.equal((await step('team')).done, true)
+  assert.equal((await step('book')).done, false)
+  await assert.rejects(step('refund'))
+  assert.equal((await current()).engine.state, 'open')
+  await service(db, p, 'P10', id, { action: 'join', id, version: (await current()).version, limit: '7.20' })
+  assert.equal((await step('book')).done, false)
+  await tick(db, p, port, id)
+  const phone = (await current()).attempts.at(-1)
+  assert(phone?.approval?.status === 'pending' && phone.stage === 'prepared')
+  assert.equal(w.calls.size, 23)
+  assert.equal((await step('book')).done, false)
+  assert.equal((await current()).engine.state, 'open')
+  t.mock.method(globalThis, 'fetch', async (url: URL) => {
+    assert.equal(url.pathname, `/decision/${phone.hash}`)
+    return Response.json({ status: 'approved' })
+  })
+  w.holds.set(phone.hash, { hash: phone.hash, from: 'P10', to: 'V', amount: 720000000n })
+  await drain()
+  assert.equal((await step('book')).done, false)
+  await drain()
+  assert.equal((await step('book')).done, true)
+  assert.equal((await step('book')).done, true)
+  assert.equal((await current()).engine.state, 'booked')
+  assert.equal(w.paid.size, 10)
+  assert.equal(w.released.size, 14)
+  assert.equal((await step('refund')).done, false)
+  for (let n = 0; n < 9; n++) {
+    assert.equal((await step('refund')).done, false)
+    await drain()
+  }
+  assert.equal((await step('refund')).done, true)
+  const receipt = (await service(db, p, 'P10', id)).game
+  assert.equal(receipt?.owed, '7.20')
+  assert.equal(receipt?.received, '0.00')
+  assert.equal(receipt?.canClaim, true)
+  assert.equal(w.paid.size, 19)
+  assert(!Array.from(w.paid.values()).some(t => t.to === 'P10'))
+  assert(!w.calls.has(phone.hash))
 })
 
 test('only the signed local captain desk can approve a current review for this empty practice game', async () => {

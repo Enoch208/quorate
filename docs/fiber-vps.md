@@ -79,6 +79,20 @@ The scripts in [scripts/pilot](../scripts/pilot) supervise an already provisione
 - The restricted testnet sponsor and its locked dependencies live outside Git under `pilot/operations`. It must verify testnet genesis, match the venue key, check the live paired funding lock and return a preview without broadcasting. Only the reviewed hash may be submitted. The controller rejects a different recipient, any amount other than 400 test CKB and fees outside 1–99,999 shannons. Never remove a journal entry to force a retry.
 - Put the expected private DNS suffix in `pilot/tailnet.txt`. Install the two `quorate-phone` units under `~/.config/systemd/user`, enable user lingering, reload the user manager and enable the timer. Its refresh script waits for a matching approved host and HTTPS domain, validates the certificate and key, and starts `quorate-pilot`. It checks every 30 seconds and replaces the certificate during the final week. The original device name, domain, IP and ports must stay stable.
 
+## Run a phone practice game
+
+On the private VPS, run `docker exec quorate-pilot node scripts/pilot/practice.mjs status`. Check the kick-off time and copy the practice reference. It identifies just this invitation. The phone uses its separate **Player P10** code under **Phone wallet → Practice access codes** in the owner desk.
+
+Run each command only when you want that step. Replace `REFERENCE` with the value from the status check.
+
+| Command | What happens |
+| --- | --- |
+| `docker exec quorate-pilot node scripts/pilot/practice.mjs team REFERENCE` | Authorise up to 77.40 test CKB in holds for nine prepared wallets. Wait for all nine before joining on the phone. |
+| `docker exec quorate-pilot node scripts/pilot/practice.mjs book REFERENCE` | Wait for P10 to approve 7.20 test CKB on the phone. Close joining only when all ten holds are verified. Confirm the practice booking after collection and release, then stop. |
+| `docker exec quorate-pilot node scripts/pilot/practice.mjs refund REFERENCE` | Cancel the confirmed practice booking for everyone and request the nine prepared players’ refunds. P10 claims separately on the phone. |
+
+The commands use the private practice desk and the existing payment worker. Each stops after 15 minutes. Check the receipt before resuming the same step on the same invitation. Stopping the command leaves active holds and the joining deadline in place. These actions never reserve a real pitch or sign for P10.
+
 ## Operator checks
 
 Run as the service account on the host. Do not print the complete Tailscale status, registration files, cookies, funding logs or access codes.

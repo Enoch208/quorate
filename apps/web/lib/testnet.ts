@@ -135,6 +135,8 @@ export type TestnetView = {
   inbox?: InboxView
   phoneOrigin?: string
   phoneWalletOrigin?: string
+  teamInvite?: true
+  teamOrigin?: string
   device?: boolean
   phone?: boolean
   weeklyPhone?: true

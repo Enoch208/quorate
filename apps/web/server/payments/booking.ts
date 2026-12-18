@@ -13,6 +13,7 @@ import { fresh } from './work.ts'
 import { guardCombine, recordRecovery } from './combine.ts'
 
 export class Problem extends Error {}
+export class GameChanged extends Problem {}
 export const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{48}$/.test(id)
 export function createGame(p: Profile, owner: string): RecordGame {
   if (!p.slot) throw new Problem('Ask the venue to offer a slot first.')
@@ -142,7 +143,7 @@ export function command(
   input: Extract<Command, { id: string }>,
   online: boolean,
 ) {
-  if (input.version !== g.version) throw new Problem('The game changed. Check the new details before continuing.')
+  if (input.version !== g.version) throw new GameChanged('The game changed. Check the new details before continuing.')
   if (!validPrice(p, g) || (g.engine.reduced && 'weeklyVersion' in input && input.weeklyVersion !== undefined))
     throw new Problem('Check the venue price and approve this invitation separately.')
   guardCombine(g, actor, input)

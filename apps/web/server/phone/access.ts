@@ -7,23 +7,28 @@ import { inboxCommand } from '../payments/inbox.ts'
 import { phoneSupport } from '../payments/support.ts'
 import { phoneWeekly } from '../payments/weekly.ts'
 import type { DB } from '../payments/store.ts'
+import { playerInviteCode, playerView, teamPlayers, teamProfile, validateTeamOrigin } from './team.ts'
+
+export { playerInviteCode, validateTeamOrigin }
 
 const lifetime = 12 * 3600
 export const cookieName = '__Host-quorate-phone'
 export const deviceCookieName = '__Host-quorate-device-invite'
-const cookie = (token: string, device?: boolean) =>
-  `${device ? deviceCookieName : cookieName}=${token}; Max-Age=${token ? lifetime : 0}; Path=/; Secure; HttpOnly; SameSite=Strict`
+export const teamCookieName = '__Host-quorate-team-invite'
+const cookie = (name: string, token: string) =>
+  `${name}=${token}; Max-Age=${token ? lifetime : 0}; Path=/; Secure; HttpOnly; SameSite=Strict`
 
-function signature(p: Profile, id: string, expires: string) {
-  return createHmac('sha256', p.key)
-    .update(JSON.stringify(['phone-v1', p.pool, p.phoneOrigin, p.walletOrigin, id, 'P10', p.codes.P10, expires]))
-    .digest('hex')
+function signature(p: Profile, id: string, owner: string, expires: string, teamOrigin?: string) {
+  const terms = owner === 'P10'
+    ? ['phone-v1', p.pool, p.phoneOrigin, p.walletOrigin, id, owner, p.codes[owner], expires]
+    : ['team-session-v1', p.pool, p.phoneOrigin, p.walletOrigin, teamOrigin ?? p.phoneOrigin, id, owner, p.codes[owner], expires]
+  return createHmac('sha256', p.key).update(JSON.stringify(terms)).digest('hex')
 }
 
-function authorised(p: Profile, id: string, token: string) {
+function authorised(p: Profile, id: string, owner: string, token: string, teamOrigin?: string) {
   const [expires, tag, extra] = token.split('.')
   return !extra && token.length === 78 && /^\d{13}$/.test(expires) && Number(expires) > Date.now() &&
-    /^[a-f0-9]{64}$/.test(tag) && timingSafeEqual(Buffer.from(signature(p, id, expires)), Buffer.from(tag))
+    /^[a-f0-9]{64}$/.test(tag) && timingSafeEqual(Buffer.from(signature(p, id, owner, expires, teamOrigin)), Buffer.from(tag))
 }
 
 export function phoneCommand(data: unknown, id: string): Command {
@@ -53,34 +58,53 @@ export function phoneCommand(data: unknown, id: string): Command {
 }
 
 export async function access(
-  db: DB, profiles: Profile[], id: string, token: string, input?: Command, actor?: string,
+  db: DB, profiles: Profile[], id: string, token: string, data?: unknown, actor?: string, teamOrigin?: string,
 ): Promise<{ view: TestnetView; setCookie?: string }> {
+  const denied = () => new Problem('Check the invitation and your player access code.')
+  if (teamOrigin !== undefined) {
+    if (profiles.length !== 1) throw denied()
+    validateTeamOrigin(profiles[0], teamOrigin)
+  }
+  const name = teamOrigin ? teamCookieName : profiles[0]?.device ? deviceCookieName : cookieName
   const empty: TestnetView = {
-    enabled: true, reason: null, phone: true, device: profiles[0]?.device, actor: null, slot: null, game: null, games: [], canCreate: false,
+    enabled: true, reason: null, phone: true, actor: null, slot: null, game: null, games: [], canCreate: false,
+    ...(teamOrigin ? { teamInvite: true } : { device: profiles[0]?.device }),
   }
   if (!validId(id)) throw new Problem('Open the original invitation.')
-  if (input?.action === 'logout') return { view: empty, setCookie: cookie('', empty.device) }
+  const input = data === undefined ? undefined : phoneCommand(data, id)
+  if (input?.action === 'logout') return { view: empty, setCookie: cookie(name, '') }
   if (!input && !token) return { view: empty }
-  const login = input?.action === 'login'
-  const denied = () => new Problem('Check the invitation and your player access code.')
-  const candidates = profiles.filter(p => p.phoneOrigin && p.walletOrigin && (login
-    ? timingSafeEqual(Buffer.from(digest(input.code)), Buffer.from(p.codes.P10))
-    : authorised(p, id, token)))
+  const login = input?.action === 'login' ? Buffer.from(digest(input.code)) : null
+  const candidates = profiles.flatMap(p => {
+    if (!p.phoneOrigin || !p.walletOrigin) return []
+    const owners = teamOrigin ? teamPlayers : teamProfile(p) ? [...teamPlayers, 'P10'] : ['P10']
+    return owners.filter(owner => login
+      ? timingSafeEqual(login, Buffer.from(owner === 'P10' ? p.codes.P10 : digest(playerInviteCode(p, id, owner))))
+      : authorised(p, id, owner, token, teamOrigin)).map(owner => ({ profile: p, owner }))
+  })
   if (!candidates.length) {
     if (input) throw denied()
     return { view: empty }
   }
-  const [row] = await db`SELECT pool FROM q_games WHERE id=${id}`
-  const profile = candidates.find(p => p.pool === row?.pool)
-  if (!profile) throw denied()
+  const [row] = await db`SELECT pool, data::jsonb->'inventory' @> '{"mode":"operator","practice":false}'::jsonb AS venue
+    FROM q_games WHERE id=${id}`
+  const matches = candidates.filter(c => c.profile.pool === row?.pool)
+  if (matches.length !== 1) throw denied()
+  const { profile, owner } = matches[0]
+  const prepared = owner !== 'P10'
+  if (prepared && (!row.venue || (login && Object.values(profile.codes).includes(login.toString())))) throw denied()
   if (input && !login) {
-    if (actor !== 'P10') throw denied()
-    phoneCommand(input, id)
+    if (actor !== owner || (prepared && (!['join', 'leave', 'claim'].includes(input.action) || 'weeklyVersion' in input))) throw denied()
+    if (prepared && input.action === 'join') {
+      const [plan] = await db`SELECT 1 FROM q_weekly_rules WHERE pool=${profile.pool} AND actor=${owner} LIMIT 1`
+      if (plan) throw new Problem('Ask the captain to check your place before joining.')
+    }
   }
-  const view = await service(db, profile, 'P10', id, login ? undefined : input)
+  const view = await service(db, profile, owner, id, login ? undefined : input)
   const expires = String(Date.now() + lifetime * 1000)
   return {
-    view: { ...view, phone: true, phoneWalletOrigin: profile.walletOrigin, device: profile.device, games: [], slot: null },
-    setCookie: login ? cookie(`${expires}.${signature(profile, id, expires)}`, profile.device) : undefined,
+    view: prepared ? playerView(view) :
+      { ...view, phone: true, phoneWalletOrigin: profile.walletOrigin, device: profile.device, games: [], slot: null },
+    setCookie: login ? cookie(name, `${expires}.${signature(profile, id, owner, expires, teamOrigin)}`) : undefined,
   }
 }

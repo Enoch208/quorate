@@ -1,5 +1,5 @@
 import { display, football, paidGame } from '@quorate/domain'
-import { Arrow } from '../../components/brand'
+import { Arrow, liveGameUrl } from '../../components/brand'
 import { Disclosure } from '../../components/disclosure'
 import type { Scenario } from './runs'
 
@@ -15,7 +15,7 @@ export function JudgeRoute() {
   return (
     <nav className="judge-route" aria-labelledby="judge-title">
       <h2 id="judge-title">Three-minute judge route</h2>
-      <a href="https://live.usequorate.xyz">
+      <a href={liveGameUrl}>
         <b>Live</b><span>Play on Fiber · choose {display(eight.share)} test CKB<br />Ten team wallets. One game at a time.</span><Arrow />
       </a>
       <a href="/evidence?recording=B#check-receipt"><b>Busy?</b><span>Verify recording B · Refunds</span><Arrow /></a>

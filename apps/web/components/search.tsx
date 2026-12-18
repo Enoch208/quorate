@@ -2,10 +2,10 @@ import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon'
 import Search01Icon from '@hugeicons/core-free-icons/Search01Icon'
 import { Icon } from './icon'
 import { type KeyboardEvent, type RefObject, useState } from 'react'
-import { Arrow, price } from './brand'
+import { Arrow, liveGameUrl, price } from './brand'
 
 export const fiberSearch = [
-  ['Live Fiber practice game', 'https://live.usequorate.xyz', 'real testnet CKB'],
+  ['Live Fiber practice game', liveGameUrl, 'real testnet CKB'],
   ['Recorded Fiber runs', '/evidence', 'real live CKB testnet evidence F05 F19 F07 F11 F13'],
 ]
 

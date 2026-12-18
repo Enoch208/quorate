@@ -4,7 +4,7 @@ import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon'
 import Menu01Icon from '@hugeicons/core-free-icons/Menu01Icon'
 import Search01Icon from '@hugeicons/core-free-icons/Search01Icon'
 import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { Logo, Arrow } from './brand'
+import { Logo, Arrow, liveGameUrl } from './brand'
 import { Icon } from './icon'
 import { SiteSearch } from './search'
 
@@ -14,8 +14,10 @@ const captains = [
   ['If the game falls through', '#fallback'],
   ['When more players join', '/demo/returns'],
 ]
+const liveGame = ['Play on Fiber testnet', liveGameUrl]
 const games = [
-  ['Riverside five-a-side', '/demo'],
+  liveGame,
+  ['Booking demo', '/demo'],
   ['Refund demo', '/demo/returns'],
 ]
 
@@ -187,6 +189,7 @@ export function Navigation() {
         </div>
         {shown && (
           <nav aria-label="Mobile">
+            <MenuLinks items={[liveGame]} close={close} />
             <Links close={close} />
           </nav>
         )}

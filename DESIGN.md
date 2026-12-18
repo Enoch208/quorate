@@ -8,7 +8,7 @@ This standard covers the website, booking flow, receipts, overlays, error states
 
 | Surface | Required order | Existing implementation |
 | --- | --- | --- |
-| Homepage | Promise, player and captain actions, simulation note, optional film, price comparison, payment rules and recorded testnet runs, walkthrough, refund example, questions | [Home](apps/web/app/page.tsx) |
+| Homepage | Promise, player and captain actions, optional film, price comparison with simulation context, payment rules and recorded testnet runs, walkthrough, refund example, questions | [Home](apps/web/app/page.tsx) |
 | Price comparison | What changes, player count control, price per player, reason, join action | [Match](apps/web/components/match.tsx) and [phone](apps/web/components/phone.tsx) |
 | Walkthrough | One open explanation, its matching visual and an action that opens the relevant example | [Guide](apps/web/components/guide.tsx) and [scenes](apps/web/components/match-scenes.tsx) |
 | Dashboard | Sidebar, page title, join and create actions, next decision, personal money, week and fixtures | [Workspace](apps/web/components/dashboard/workspace.tsx) and [overview](apps/web/components/dashboard/overview.tsx) |
@@ -27,7 +27,7 @@ Use the closest structure. A new route does not justify a new visual identity. R
 - Keep the fixed campaign header on one line on the public homepage and missing-page screen. Place the radial mark and Quorate wordmark at the left and one contextual link at the right. Align their vertical centres. Keep status banners, promotional copy and extra actions out of this row.
 - Use the shared `.container` for editorial sections. It caps content at 1,560 px with side gutters of `clamp(18px, 5vw, 76px)`. At a 1,800 px viewport, the content edges sit 120 px from each side.
 - Anchor the homepage to the glowing football horizon. Keep the title and support line clear of the brightest edge and place the primary button below it. This full-height opening belongs on the homepage.
-- Keep the player action primary. Pair it with an outlined captain action and a visible simulation note in the hero.
+- Pair the primary player action with an outlined captain action. Only the film control sits below them. Put live Fiber testnet play in the game menu, search and footer. Explain the simulation at the price comparison and on the demo fixture, before a player commits.
 - Give the product visual roughly half the width of a desktop section. The walkthrough uses 41% for the text and 53% for the scene. Keep headings and actions on the same left edge. Stack the scene above the steps at 900 px and below.
 - Use the dashboard workspace for game creation, review, invitations, confirmation, receipts and both interactive demos. Keep the fixture and total alongside the decision. Use 18 px outer gutters and 18 px inner padding on phones.
 - Group related items with 8–16 px gaps. Use 24–40 px between major elements in a group. Start a new editorial section with 48–72 px on mobile or 72–150 px on desktop. Reuse an existing layout rule before creating a new spacing value.

@@ -4,7 +4,7 @@ import { WatchFilm } from '../components/film'
 import { Dawn } from '../components/dawn'
 import { MotionControl } from '../components/motion-control'
 import { Navigation } from '../components/navigation'
-import { Arrow, Header, Logo, Sky } from '../components/brand'
+import { Arrow, Header, liveGameUrl, Logo, Sky } from '../components/brand'
 import { Match } from '../components/match'
 import { Guide } from '../components/guide'
 import { Payments, ReturnsStory, Questions } from '../components/story'
@@ -20,10 +20,6 @@ function Campaign() {
           <div className="hero-roles">
             <a href="/demo" className="pill launch">Try as a player <Arrow /></a>
             <a href="/games/new" className="captain-link">Captain a game</a>
-          </div>
-          <div className="hero-mode">
-            <small>Simulation in test CKB. No wallet needed.</small>
-            <a className="live-link" href="https://live.usequorate.xyz">Or play a real Fiber testnet game</a>
           </div>
           <WatchFilm />
         </div>
@@ -47,7 +43,7 @@ function Footer() {
           <a href="/dashboard/games">My games</a>
           <a href="#game">Riverside five-a-side</a>
           <a href="/demo">Choose your limit</a>
-          <a href="https://live.usequorate.xyz">Play a real testnet game</a>
+          <a href={liveGameUrl}>Play on Fiber testnet</a>
           <a href="/demo/returns">See how refunds work</a>
         </div>
         <div>

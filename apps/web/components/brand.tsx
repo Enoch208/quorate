@@ -3,6 +3,7 @@ import ArrowRight02Icon from '@hugeicons/core-free-icons/ArrowRight02Icon'
 import { Icon } from './icon'
 
 export const price = display(game.share)
+export const liveGameUrl = 'https://live.usequorate.xyz'
 export const testCurrency = 'Test CKB is the currency on the Fiber and CKB test networks. It has no cash value. Try this simulation without a wallet.'
 
 export function Logo({ href = '/' }: { href?: string }) {

@@ -44,16 +44,16 @@ test('phone menu hands off to search and a filtered answer', async ({ page }) =>
   await expect(page.locator('#funds p')).toBeInViewport()
 })
 
-test('the live link leaves room for both the film and the scroll link on short phones', async ({ page }) => {
+test('the hero fits the role buttons, film and scroll link on short phones', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
-  for (const [width, height] of [[320, 660], [375, 812], [390, 844], [540, 830], [540, 831]]) {
+  for (const [width, height] of [[320, 568], [320, 660], [375, 812], [390, 844], [540, 830], [540, 831]]) {
     await page.setViewportSize({ width, height })
+    const roles = await page.locator('.hero-roles').boundingBox()
     const watch = await page.locator('.campaign .watch').boundingBox()
-    const link = await page.locator('.live-link').boundingBox()
     const scroll = await page.locator('.campaign-tools a').boundingBox()
-    expect(link && watch && scroll && link.height >= 44 && link.y + link.height <= watch.y &&
-      watch.y + watch.height <= scroll.y).toBe(true)
+    expect(roles && watch && scroll && roles.y + roles.height + 12 <= watch.y &&
+      watch.height >= 44 && watch.y + watch.height <= scroll.y && scroll.y + scroll.height <= height).toBe(true)
   }
 })
 
